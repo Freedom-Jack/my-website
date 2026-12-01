@@ -11,6 +11,7 @@ one source: `CLAUDE.md` only imports it. Edit rules here, nowhere else. Read thi
 | Changing words on a page             | [CONTENT.md](CONTENT.md); new words in his voice go to [NEW-WORDS.md](NEW-WORDS.md) |
 | Touching the painting, band, a place | [ENGINE.md](src/features/landscape/ENGINE.md)                                       |
 | Running, building, deploying         | [README.md](README.md)                                                              |
+| Posting a note (Writing, LinkedIn)   | [the /post skill](.claude/skills/post/SKILL.md), CONTENT.md "Add a note"            |
 | Writing Next.js code                 | the managed block at the bottom of this file, then `node_modules/next/dist/docs/`   |
 
 ## The site
@@ -43,7 +44,11 @@ way to every page. The footer is a closing line (colophon, "Still the landscape"
 
 What Jack has disliked before: a "webinar" look, bold brush bars, washing the painting out white behind the text,
 birds, cherry blossom, colour themes, anything large lettered on the painting, his name in the painting, his
-photograph, a site that is all about work, "downstream" links at a page's end, a footer that repeats the header.
+photograph, a site that is all about work, "downstream" links at a page's end, a footer that repeats the header,
+a Writing page of plain leaves with a 4:5 card ("not good looking, and not helpful"), topic chips, a grid of covers
+and a slide carousel ("all look cheap"), words that move under the eye while they are read ("very difficult to
+read"), notes unrolled sideways ("why is it side way"), numbered rows ("the rows dont use indexes"), a filter over the
+list rather than at its side, a note's words off-centre beside a rail ("not centered contained").
 
 ## Hard rules (most are checked in CI)
 
@@ -61,8 +66,10 @@ photograph, a site that is all about work, "downstream" links at a page's end, a
   `content/site.ts` is false.
 - Never bypass the corporate web filter. Never change system, security or TLS settings.
 - Every fact, figure and claim about Jack comes from `content/` (the résumé, the pages, the cases). Never invent one.
-  New words in his voice go into [NEW-WORDS.md](NEW-WORDS.md) for his approval. Search and AI data say only what the
-  page says: no hidden text, no instructions to AI agents.
+  New words in his voice go into [NEW-WORDS.md](NEW-WORDS.md) for his approval; a note's words are approved note by
+  note, as a draft he reads before it is published (`/post`). A note's facts come from his own commits, code and
+  docs, and never from his employer's or a client's work. Search and AI data say only what the page says: no hidden
+  text, no instructions to AI agents.
 
 ## Performance (not negotiable)
 
@@ -84,8 +91,8 @@ Vercel builds every pushed branch as a preview; a push to `master` deploys produ
 
 Tests serve the site, not a design: rewrite or delete any test that only guards a layout or feature being replaced.
 Keep the hard-rule checks: `check:compliance`, `check:links`, the résumé PDF gate, the content schemas and the smoke
-spec's hard rules on the rendered pages. Today the layout-bound ones are the band tests (e2e and unit), the Ask and
-pieces specs, and parts of the smoke, a11y and navigation specs. The inscriptions are drawn by a tool kept outside
+spec's hard rules on the rendered pages. Today the layout-bound ones are the band tests (e2e and unit), the Ask,
+pieces and writing specs, and parts of the smoke, a11y and navigation specs. The inscriptions are drawn by a tool kept outside
 the repo (it needs the brush face's outlines); a changed line means drawing its file again. Engine, place and band-number changes also trip
 `build:band -- --check` in `npm run ci` (its hash does not cover the CSS), and a changed title trips CI's
 `build:og -- --check`: re-cut them once the change settles.
@@ -119,6 +126,7 @@ Node 24 (`.node-version`; if `npm` is missing, prefix `PATH="$HOME/.local/share/
 - `npm run check:compliance`, `npm run check:links`, `npm run check:budgets`
 - `npm run build:band`, `build:og`, `build:pdf`, `build:ask`: regenerate assets from a QA build
   (`NEXT_PUBLIC_INK_QA=1 npm run build && npm start -- -p 3100`)
+- `node tools/post.ts commits|figure|check|linkedin`: a note's chores (the `/post` skill)
 - Ports: 3006 dev, 3100 QA build for tools and tests, 3106 Jack's preview.
 - Gotcha: a build into another folder (`NEXT_DIST_DIR=.next-x`) rewrites `tsconfig.json`; restore it with
   `git checkout -- tsconfig.json` or `format:check` fails.

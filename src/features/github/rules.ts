@@ -12,14 +12,19 @@ import { CJK, PHONE } from '@/lib/compliance';
  * snapshot; "Early work" = the rest, newest year first. An empty group renders nothing.
  */
 
-/** Never listed. Personal application materials; and this site's own source, until its public history no longer
+/** Never listed and never linked. Personal application materials (`career-kit`, once `job-application`: its public
+ *  history holds the old résumé's phone number); and this site's own source, until its public history no longer
  *  holds the old résumé file (AGENTS.md, hard rules, the launch gate: content/site.ts showSourceCode). */
-const DENY = new Set(['job-application', 'my-website']);
+const DENY = new Set(['job-application', 'career-kit', 'my-website']);
 const PLACEHOLDER_KB = 10;
 const PLACEHOLDER = /^(tba|to be (announced|anounced)|coming soon)\.?$/i;
 const RECENT_MONTHS = 24;
 const LINE_MAX = 160;
 export const USER = 'Freedom-Jack';
+/** A repository's address on GitHub, or null for one that may not be linked (DENY): a note names the work it came
+ *  from (features/writing), and links it only where Work could list it. */
+export const repoUrl = (name: string): string | null =>
+  DENY.has(name.toLowerCase()) ? null : `https://github.com/${USER}/${name}`;
 
 export const repoSchema = z.object({
   name: z.string(),

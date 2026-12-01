@@ -137,8 +137,8 @@ grammar", the table's column names and the like) are the live site's, unchanged,
 
 ## 5. Writing (`content/pages/writing.ts`)
 
-- `read`: Read the note
-- `from`: From the note
+- `read`: Read the note (now under a long note on Writing)
+- `from`: From the note (gone with the comparison; `from` is now "From", in section 15)
 
 ## 6. Résumé (`content/pages/resume.ts`)
 
@@ -267,3 +267,72 @@ that was held back before). Nothing new was written.
 
 **Still yours to supply**: the 5 to 10 things about yourself you are happy to publish (places you have been,
 interests, a line or two). They go on About and can replace or join Home's "Now".
+
+## 15. Writing: short notes, and the same note on LinkedIn (2026-11-26)
+
+Writing is now your notes, newest first, each read whole on the page, numbered like a series; each has a card for
+LinkedIn made from the note itself. The words around the notes (`content/pages/writing.ts`):
+
+- **new** `series.no`: No. (the number on Writing and on every card: "No. 4 · November 26, 2026")
+- **new** `from`: From (the work a note came from: "From briefbench")
+- **new** `discuss`: Discussed on LinkedIn (under a note, once it is posted there)
+- **new** `earlier`: Earlier notes (the list past the newest six)
+- **new** `linkedin.comment`: On my site, with the others: {url} (the first comment under a note on LinkedIn)
+- **new** `/llms.txt` says Writing holds "short notes from his work, numbered, newest first" and lists them (not shown
+  on a page)
+
+Two notes are drafts, shown in the preview only, written from your commits so you can judge the format with real
+ones. Keep, change or drop each; nothing goes live or to LinkedIn without your yes:
+
+- `content/writing/i-tried-to-test-the-prompting-tips-people-post.mdx` (from briefbench: the 59 tips, none adopted,
+  the 87% of tokens; its figure is the 59 marks)
+- `content/writing/one-painting-one-cut.mdx` (from this site: the footer and the top that stopped matching, and the
+  fix)
+
+## 16. Writing: one note featured, every note in a list with a filter beside it, one reading page (2026-12-01)
+
+The sideways scroll is gone ("still look bad"). Writing now features one note at its head (its plate, a mounted
+sheet with its picture or its closing line and its seals, beside its title and line), then lists every note in
+compact rows, each with its properties in columns (type, topic, project, reading time, date: no numbers), with the
+filter in a column at the side ("filter should be on the side and be more selections"). Every note opens on one
+centred reading page, the same for all. Each note still ends signed and sealed (your seal and one carved from each
+commit's hash), and LinkedIn still takes it as five slides. The words around the notes (`content/pages/writing.ts`),
+all new or changed and all waiting for your yes:
+
+- **changed** `intro` (under "Writing", in your voice): Short notes I write after the work, the way scholars once
+  wrote **colophons** after a painting. Each one is sealed with the commits it came from. (was: "Notes on building AI
+  systems that work outside the demo.", which stays as the page's search description and the feed's)
+- **new** `featured`: Featured (over the note at the head); `read`: Read the note (the way to it)
+- **new** `list`: All notes (the list's heading); {total} notes, {n} of {total} notes (how many it shows); No note
+  matches.; the order (a dropdown): Sort, Newest first, Oldest first, Shortest first, Longest first; the columns:
+  Title, Type, Topic, Project, Read, Date
+- **new** `filter`: Filter (its name), Filters (the phone's button), Clear all, Search the notes, and what it chooses
+  by: Topic, Type, Project, Includes, Reading time, Year; for a long group: Show all {n} ("Show all 14"), Show fewer,
+  and Find… (its own search)
+- **new** `topics` (what a note is about): Agents, Evaluation, This site
+- **new** `kinds` (what kind of note it is): Explainer, Experiment, Fix
+- **new** `includes` (what a note carries besides its words, found in the note itself): A chart, A picture, A table,
+  A quotation, Code, Commits
+- **new** `lengths` (reading time, in bands): 1 min, 2–3 min, 4–7 min, 8 min or more
+- **new** `minutes`: {n} min read (in a note's byline and on the featured note); `min`: {n} min (in the list)
+- **new** `facts`: About this note (beside a note, or after it on a phone), and its lines: Published, Type, Topic,
+  Length ("340 words · 2 min": {n} words), Project, Commits, Changes ("5 files · +211 −15"), Discussed (LinkedIn ↗,
+  once a note is posted there); `contents`: On this page (a note's sections, when it has two or more)
+- **changed** `from`: from (lower case: "from briefbench ca6fcf5..8aff6b6", on the link preview)
+- **new** `after`: after the work, (under your name at a note's end: "after the work, November 22 to 23, 2026")
+- **new** `commit`: Commit, file, files (a commit seal's slip: "4 files · +21 −15"; "Commit" is read out)
+- **new** `series.name`: Notes (on the first LinkedIn slide: "No. 2 · Notes"; the number is on LinkedIn and the link
+  preview only)
+- **new** `linkedin.unroll`: Unroll (on the first slide, with an arrow), `linkedin.sealed`: sealed with {commits}
+  (on the last: "sealed with ca6fcf5 and 8aff6b6")
+- **gone** "Earlier notes" (every note is in the list now), the 4:5 LinkedIn card and its words, the topic tabs and
+  "Choose the notes", the "No." column, the record's "From", "Discussed on LinkedIn" under a note (now a line of its
+  facts).
+
+No. 2 (briefbench) carries words of mine for its tally and its LinkedIn cut (its front matter), from its own
+paragraphs and the earlier figure: "Posted prompting tips", "0 adopted, of the 59 queued so far", and three middle
+slides that quote the note (the second shortens "48 are blocked: they need something a bench cannot fake, like a
+real reviewer or real project history."; the third sets "87%" large and goes on "of the worker tokens were Claude
+Code re-reading its own 22.5K-token starting context on every call.", dropping "In the first pass,"). The notes'
+topics and types are mine too: "What is an AI agent?" Agents, Explainer; "I tried to test the prompting tips people
+post" Evaluation, Experiment; "One painting, one cut" This site, Fix.

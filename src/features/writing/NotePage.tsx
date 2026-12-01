@@ -1,79 +1,51 @@
-import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { site } from '@content/site';
 import { writing } from '@content/pages/writing';
-import { Inscription } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
+import { repoUrl } from '@/features/github/rules';
 import { longDate } from '@/lib/dates';
-import { InlineLink } from '@/lib/inline';
 import { breadcrumbLd } from '@/lib/jsonld';
 import { blogPostingLd } from './jsonld';
+import { componentsFor } from './mdx';
 import type { Note } from './notes';
+import { NoteFigure, NoteSign, minutes } from './parts';
 import styles from './article.module.css';
 
-type Kids = { children?: ReactNode };
-
 /**
- * A quotation with its source (in MDX: <Quote cite="https://…">, its paragraphs, </Quote>): the text's voice, set
- * off by a hairline at its left; its source, named by its address and linked, in the record's voice (in the right
- * margin on wide screens).
+ * One note (/writing/<slug>/), inside the lake: every note in the one form, short or long, made to be read.
+ *
+ * Its head, centred: its type and topic, its title, its line, and the byline (his name, its date, its reading time).
+ * Then its words in one centred column (about 66 characters to a line), everything in it (a picture, a table, the
+ * tally) kept to that column; at its end his signature and its seals. Wide, a rail on
+ * each side that stays in view: at the left its sections ("On this page", for a note with two or more), at the right
+ * its facts ("About this note": published, updated, type, topic, length, project, its commits and what they changed,
+ * where it is discussed; each only where the note has it). Narrow, the sections over the words and the facts after
+ * them. A thin line under the header shows how far it has been read.
+ * Words: content/writing/<slug>.mdx and content/pages/writing.ts.
  */
-function Quote({ cite, children }: Kids & { cite?: string }) {
-  const host = cite ? new URL(cite).host.replace(/^www\./, '') : '';
-  return (
-    <figure className={styles.quote}>
-      <blockquote cite={cite}>{children}</blockquote>
-      {cite ? (
-        <figcaption className="rec">
-          <InlineLink href={cite}>{host}</InlineLink>
-        </figcaption>
-      ) : null}
-    </figure>
-  );
-}
+const count = (n: number) => n.toLocaleString('en-US');
 
-/** A list of two or three things is set side by side, ruled apart, across the page; a longer one is a plain list. */
-function List({ children, ...rest }: Kids) {
-  const n = Children.toArray(children).filter(isValidElement).length;
-  const side = n === 2 ? styles.pair : n === 3 ? styles.trio : null;
-  return (
-    <ul {...rest} role="list" className={side ? `${styles.list} ${styles.cols} ${side}` : styles.list}>
-      {children}
-    </ul>
-  );
-}
+/** One line of the note's facts: its name, what it is. */
+const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div>
+    <dt>{name}</dt>
+    <dd>{children}</dd>
+  </div>
+);
 
-/** An item that opens on its own bold label ("**Perceive:** …") is headed by it: the label stands over the item,
- *  its colon kept for a screen reader and a copy, not drawn. */
-function Item({ children, ...rest }: Kids) {
-  const [first, ...others] = Children.toArray(children);
-  if (isValidElement(first) && first.type === 'strong') {
-    const label = (first as ReactElement<Kids>).props.children;
-    const colon = typeof label === 'string' && label.endsWith(':');
-    return (
-      <li {...rest} className={styles.headed}>
-        <strong>
-          {colon ? label.slice(0, -1) : label}
-          {colon ? <span className="visually-hidden">:</span> : null}
-        </strong>
-        {others}
-      </li>
-    );
-  }
-  return <li {...rest}>{children}</li>;
-}
-
-/**
- * One note (/writing/<slug>/), inside the lake. Its title is inscribed in the painting's sky with its kind and its
- * dates. Under the mist: his name in the left rail, the note in a reading measure (columns 3 to 9), its first
- * paragraph as the opening. What is set side by side (a short list, the comparison) takes the full width, the
- * comparison's aspects hanging in the rail; a quotation's source stands in the right margin. At its end, the way
- * back. Words: content/writing/<slug>.mdx and content/pages/writing.ts.
- */
 export function NotePage({ note }: { note: Note }) {
   const { meta, Body } = note;
+  const updated = meta.modified && meta.modifiedNote ? meta.modified : null;
+  const contents = meta.sections.length >= 2 ? meta.sections : [];
+  const commits = [...(meta.from?.commits ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  const repo = meta.from ? repoUrl(meta.from.repo) : null;
+  const f = writing.facts;
+  const sum = (k: 'files' | 'added' | 'removed') => commits.reduce((n, c) => n + c[k], 0);
+  const [files, added, removed] = [sum('files'), sum('added'), sum('removed')];
   return (
     <PageMain
       page="article"
+      className={styles.page}
       ld={[
         blogPostingLd(meta),
         breadcrumbLd([
@@ -82,36 +54,108 @@ export function NotePage({ note }: { note: Note }) {
         ]),
       ]}
     >
+      <div className={styles.progress} aria-hidden="true" />
       <article aria-labelledby="note-title">
-        <Inscription>
-          <h1 className="title title--long" id="note-title">
+        <header className={`row page-head ${styles.head}`}>
+          {meta.kind || meta.topic ? (
+            <p className={styles.kicker}>
+              {meta.kind ? <span>{writing.kinds[meta.kind]}</span> : null}
+              {meta.topic ? <span>{writing.topics[meta.topic]}</span> : null}
+            </p>
+          ) : null}
+          <h1 className={`title title--long ${styles.title}`} id="note-title">
             {meta.title}
           </h1>
-          <p className="title__under">
-            <span className="nowrap">
-              {meta.kind} · <time dateTime={meta.published}>{longDate(meta.published)}</time>
-            </span>
-            {meta.modified && meta.modifiedNote ? (
-              <>
-                {' · '}
-                <span className="nowrap">
-                  {meta.modifiedNote} <time dateTime={meta.modified}>{longDate(meta.modified)}</time>
-                </span>
-              </>
-            ) : null}
+          <p className={styles.dek}>{meta.description}</p>
+          <p className={styles.byline}>
+            <span className={styles.author}>{site.name}</span>
+            <time dateTime={meta.published}>{longDate(meta.published)}</time>
+            <span>{minutes(meta)}</span>
           </p>
-        </Inscription>
-        <div className={`row sec sec--first ${styles.prose}`}>
-          <p className={`label ${styles.by}`}>{site.name}</p>
-          <Body
-            components={{
-              Quote,
-              ul: List,
-              li: Item,
-              h2: (props: Kids) => <h2 {...props} className="h-brush" />,
-              h3: (props: Kids) => <h3 {...props} className="h-item" />,
-            }}
-          />
+        </header>
+
+        <div className={`row ${styles.body}`}>
+          {contents.length ? (
+            <nav className={styles.contents} aria-labelledby="contents-title">
+              <p id="contents-title" className={styles.railTitle}>
+                {writing.contents}
+              </p>
+              <ol role="list">
+                {contents.map((s, i) => (
+                  <li key={s.id}>
+                    <a href={`#${s.id}`}>
+                      <span className={styles.step} aria-hidden="true">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      {s.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : null}
+
+          <div className={styles.prose} data-prose="">
+            <NoteFigure note={meta} className={styles.figure} eager />
+            <Body components={componentsFor(meta)} />
+            <NoteSign note={meta} where="p" className={styles.sign} />
+          </div>
+
+          <aside className={styles.facts} aria-labelledby="facts-title">
+            <p id="facts-title" className={styles.railTitle}>
+              {f.label}
+            </p>
+            <dl>
+              <Fact name={f.published}>
+                <time dateTime={meta.published}>{longDate(meta.published)}</time>
+              </Fact>
+              {updated ? (
+                <Fact name={meta.modifiedNote!}>
+                  <time dateTime={updated}>{longDate(updated)}</time>
+                </Fact>
+              ) : null}
+              {meta.kind ? <Fact name={f.kind}>{writing.kinds[meta.kind]}</Fact> : null}
+              {meta.topic ? <Fact name={f.topic}>{writing.topics[meta.topic]}</Fact> : null}
+              <Fact name={f.length}>
+                {f.words.replace('{n}', count(meta.words))} · {writing.min.replace('{n}', String(meta.minutes))}
+              </Fact>
+              {meta.from ? (
+                <Fact name={f.from}>{repo ? <a href={repo}>{meta.from.repo}</a> : meta.from.repo}</Fact>
+              ) : null}
+              {commits.length ? (
+                <Fact name={f.commits}>
+                  <ol role="list" className={styles.commits}>
+                    {commits.map((c) => (
+                      <li key={c.sha}>
+                        {repo ? (
+                          <a href={`${repo}/commit/${c.sha}`} className={styles.hash}>
+                            {c.sha.slice(0, 7)}
+                          </a>
+                        ) : (
+                          <span className={styles.hash}>{c.sha.slice(0, 7)}</span>
+                        )}
+                        <span className={styles.subject}>{c.subject}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </Fact>
+              ) : null}
+              {commits.length ? (
+                <Fact name={f.changes}>
+                  {count(files)} {files === 1 ? writing.commit.file : writing.commit.files} · +{count(added)} −
+                  {count(removed)}
+                </Fact>
+              ) : null}
+              {meta.linkedin ? (
+                <Fact name={f.discussed}>
+                  <a href={meta.linkedin} rel="noopener">
+                    {f.linkedin}
+                    <span aria-hidden="true"> ↗</span>
+                  </a>
+                </Fact>
+              ) : null}
+            </dl>
+          </aside>
         </div>
       </article>
     </PageMain>

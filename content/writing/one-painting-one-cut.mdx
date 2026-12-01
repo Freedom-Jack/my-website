@@ -1,0 +1,22 @@
+---
+# A sample note, drafted from this site's commits for Jack to judge the format. A draft: shown in a preview only.
+title: One painting, one cut
+published: '2026-11-26'
+description: My footer stopped matching the painting above it. The painting was fine; the cache was not.
+kind: fix
+topic: site
+from:
+  repo: my-website
+draft: true
+---
+
+My site's footer is a small copy of the same painting that runs across the top of every page. After I re-cut the
+painting, the two stopped matching.
+
+Nothing was wrong with the painting. The image files were cached for a day by their names, so a page could show
+today's painting at the top and yesterday's in the footer.
+
+The fix is old and boring: every file's address now carries the tag of the cut it came from. A new painting means new
+addresses, so a browser can never mix two versions on one page.
+
+Cache what a file is, not what it is called.

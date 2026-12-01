@@ -28,6 +28,54 @@ he has said so far and is open to change when he says otherwise. Update it when 
 - **The band** must not crowd the words: when reading, it rolls up to a ribbon under a header that takes its paper.
 - Writing's design and the Résumé versus Work distinction are still open; Jack directs each page himself, one at a
   time.
+- **Writing is short numbered notes from his work, synced to LinkedIn** (2026-11-26, his ask; the form since
+  replaced by the colophons, below). His words: posts "from my daily works commits on my projects on github", "at max 5 short paragraph
+  ish", "short in language, but with some visual to be eye catching", the same on LinkedIn and the site, ideally
+  "without making commits everytime". Built: each note is one file and an album leaf on Writing (its number in the
+  ink, its date, the work it came from, read whole); its own figure when it has one; a 4:5 card made from the note
+  for LinkedIn (the lake where he writes dissolving into paper, its number, title, line and seal) and a link preview;
+  `/post` drafts a note from his commits, shows it, and on his yes readies the LinkedIn post (text on the clipboard,
+  card in Downloads, the site's address in the first comment). The commit stays (it is what keeps the site fast and
+  every word checked), but `/post` makes it, never him. He posts on LinkedIn himself (the moment and the first
+  hour's replies are his; the API would need a re-login every 60 days). Two sample notes are drafts, for him to
+  judge. The old Writing (one featured note, its comparison, "Under the hood") is gone; the three pieces stay on
+  their case pages.
+- **Writing: one note featured, every note in a compact list with a filter at its side, one centred reading page**
+  (2026-12-01, his asks; awaiting his verdict). History: a stream of leaves and a 4:5 card ("not good looking, and
+  not helpful"); chips, a grid of covers and a carousel ("all look cheap"); the colophons unrolling sideways ("nice
+  looking, but very difficult to read", then, holding still at each note, "still look bad, why is it side way"). His
+  ask: "a feature session. And then a rather compact way to show all the articles, with filters for them. And then
+  once click on any articles, it should bring to a nice easy to read place, with unified format across all of the
+  articles", from research of well-built sites. A first build (featured plate; numbered rows under topic tabs; a
+  note's page with a rail at its left and the words beside it) drew: "Filter should be on the side and be more
+  selections, and feels better, the rows dont use indexes, find some more properties. and then add them to the rows
+  and filter"; "each article pages I dont think the body is design well, it is not centered contained. take some
+  ideas from openai and anthropic news/article tabs". Built, after OpenAI's news and research index and articles and
+  Anthropic's newsroom and articles: the featured note's plate beside its title; every note a ruled row with no
+  number, its title and line, then a column for each property (type, topic, project, reading time, date; on narrow
+  screens one quiet line); the filter in its own column at the left, staying in view (a search; Topic, Type,
+  Project, Includes, Reading time, Year, each choice a box with how many notes it would show; the last four folded;
+  "Clear all"), the count and the order (newest, oldest, shortest, longest) over the list, all kept in the address;
+  on a phone the choices fold under one "Filters" button. A note's page as Anthropic's: the head centred (type and
+  topic, title, line, byline with reading time), the words in one centred 41rem column with everything in it kept to
+  the column, and wide a rail at each edge ("On this page" at the left when it has two sections or more; "About this
+  note" at the right: the project, its commits, when it was updated); narrow, the facts after the words. Kept: his
+  seal and the commits' seals at a note's end, and LinkedIn's slides (the number lives on there and on the link
+  preview only). His next word (2026-12-01): a dropdown "specifically designed like" Anthropic's header menus (a pill
+  inked while open, a rounded sheet of choices under it), "the side filter is too big and the line is too thick
+  vertically", the note's page "feels a bit thinner than openai and anthropic" (measured: the same column, 656 px
+  against 676 and 632, and larger type, 19 px against 17, but about 15% less ink: Hanken Grotesk's strokes are fine
+  at 400 on a tinted paper), "About this note ... a few more useful info lines, dont force it", and a better reading
+  experience from research. Done: Sort is that dropdown; the filter is a narrower, tighter column (and on a phone a
+  rounded sheet, two groups to a row); the reading text is set after Baymard (50 to 75 characters), WCAG 1.4.8 (line
+  spacing at least 1.5, paragraphs clearly apart, never justified), Butterick and the light-type studies: 40rem,
+  weight 440, lines at 1.62, no stranded last words, quieter links (a CSS-only scrollspy for "On this page" waits for
+  the build's CSS parser to know `:target-current`); the facts are published, updated, type, topic, length, project, commits, changes and where it is
+  discussed, each only where the note has it. Then, asked how the filter holds when the categories become many: a
+  group shows its five most used choices (and any chosen), the rest behind "Show all 14", a long group shown whole
+  gets a search of its own, a folded group names what is chosen in it, and the column scrolls on its own with a fade
+  at its foot while there is more (tried with eleven topics and fourteen projects, then taken out). Lessons: reading is vertical and centred; a blog's shape is a solved
+  problem, done well beats done new; the originality goes in the details; measure before saying "thinner".
 
 ## How he works
 

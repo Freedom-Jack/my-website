@@ -8,13 +8,21 @@ import og from '../../public/og/manifest.json';
 export const absolute = (path: string) => new URL(path, `${site.url}/`).toString();
 
 /**
- * The page's link-preview card (public/og/<page>.jpg, cut from the page's own first screen by tools/build-og.ts and
- * recorded in its manifest): Home, Work, Writing, the Résumé and Contact each have their own; a case or a note has
- * its own once it is cut, and its section's until then.
+ * The page's link-preview card. Home, Work, Writing, the Résumé and Contact each have their own (public/og/<page>.jpg,
+ * cut from the page's own first screen by tools/build-og.ts and recorded in its manifest); a case has its own once
+ * it is cut, and its section's until then. A note's is made with the site from the note itself
+ * (/writing/<slug>/og.png: features/writing/card); `title` names it in the alt text.
  */
-export function card(path: string): { url: string; width: number; height: number; alt: string } | null {
+export function card(path: string, title?: string): { url: string; width: number; height: number; alt: string } | null {
   const m = og as { cards: Record<string, { file: string; width: number; height: number; alt: string }> };
   const [section, slug] = path.replace(/^\/|\/$/g, '').split('/');
+  if (section === 'writing' && slug)
+    return {
+      url: `/writing/${slug}/og.png`,
+      width: 1200,
+      height: 630,
+      alt: `${title ? `${/[?!]$/.test(title) ? `“${title}”,` : `${title}:`} ` : ''}a note by ${site.name}, beside the still lake where he writes.`,
+    };
   const ids = !section ? ['home'] : slug ? [`${section}-${slug}`, section] : [section];
   for (const id of ids) {
     const c = m.cards[id];
@@ -34,9 +42,10 @@ export function pageMetadata(
   {
     type = 'website',
     alternates,
-  }: { type?: 'website' | 'profile' | 'article'; alternates?: Metadata['alternates'] } = {},
+    title,
+  }: { type?: 'website' | 'profile' | 'article'; alternates?: Metadata['alternates']; title?: string } = {},
 ): Metadata {
-  const image = card(path);
+  const image = card(path, title);
   // every page advertises the writing's feed (a page's own alternates, the Résumé's PDF and JSON, add to it)
   const types = {
     'application/rss+xml': [{ url: '/writing/feed.xml', title: writing.feed.title }],

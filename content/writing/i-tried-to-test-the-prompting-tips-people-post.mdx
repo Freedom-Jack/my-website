@@ -1,0 +1,62 @@
+---
+# A sample note, drafted from briefbench's commits for Jack to judge the format. A draft: shown in a preview only.
+title: I tried to test the prompting tips people post
+published: '2026-11-26'
+description: 59 posted tips so far. None has earned a place in my prompt skill yet, and most could not be tested fairly at all.
+kind: experiment
+topic: evaluation
+from:
+  repo: briefbench
+  commits:
+    - sha: ca6fcf543c641067d8b7ccdf1007050017a72425
+      date: '2026-11-22'
+      subject: "Bench: bench-1's first table, three tricks (development, not evidence)"
+      files: 4
+      added: 21
+      removed: 15
+    - sha: 8aff6b699b6921ff61cb73ff11c616c1a1015eef
+      date: '2026-11-23'
+      subject: "Docs: status and findings, bench-1's first pass and its usage"
+      files: 1
+      added: 190
+      removed: 0
+# the number made visible, drawn on the sheet where the body says <Tally />
+tally:
+  label: Posted prompting tips
+  big: '0'
+  beside: adopted, of the 59 queued so far
+  marks:
+    - n: 48
+      label: blocked
+    - n: 9
+      label: inconclusive
+    - n: 1
+      label: duplicate
+    - n: 1
+      label: rejected
+  alt: 'Fifty-nine marks, one per posted tip: 48 blocked, 9 inconclusive, 1 duplicate, 1 rejected, and none adopted.'
+# LinkedIn's middle slides (the first is its title, the last its last line, signed and sealed)
+slides:
+  - lead: People post prompting tips every day, and few of them are tested.
+    text: 'So I built briefbench: each tip becomes a claim, run as an add-on to a plain prompt, on tasks where it has room to make a difference.'
+  - tally: true
+    text: '48 are blocked: they need something a bench cannot fake, like a real reviewer or real project history.'
+  - lead: The cost surprised me more than the results.
+    big: '87%'
+    text: of the worker tokens were Claude Code re-reading its own 22.5K-token starting context on every call.
+draft: true
+---
+
+People post prompting tips every day, and few of them are tested. So I built briefbench: each tip becomes a claim,
+run as an add-on to a plain prompt, on tasks where it has room to make a difference.
+
+<Tally />
+
+So far the queue holds 59 tips from posts and articles. None has been adopted. 48 are blocked: they need something a
+bench cannot fake, like a real reviewer or real project history. 9 were inconclusive, mostly ties where both sides
+passed.
+
+The cost surprised me more than the results. In the first pass, 87% of the worker tokens were Claude Code re-reading
+its own 22.5K-token starting context on every call.
+
+So the skill still runs on its first instructions: say what you want, why, and what done looks like.

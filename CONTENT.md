@@ -43,10 +43,18 @@ Each page's title is inscribed in the painting's band, most with one line under 
   role. Then the figure with its measure and basis beside the summary, the body part by part, the way back and the
   cases on either side. Three cases also carry a live piece of "Under the hood" (`case` in `content/craft/hood.ts`
   names the page).
-- **Writing** (`content/pages/writing.ts`). In the band: `title` and `intro`. The newest note stands open (its
-  date, title and `description`, `read`). Under `from`: that note's first table, if it has three columns or more,
-  as a comparison the reader turns row by row. Older notes follow as a list. Then the three live pieces (title from
-  `content/pages/work-craft.ts`, tie from `content/craft/hood.ts`), each linking to its case, and the feed.
+- **Writing** (`content/pages/writing.ts`). Under the band: `title` and `intro`. Then one note featured (`featured`,
+  and `read`, the way to it): the newest marked `featured: true`, else the newest. Then every note as a compact list
+  (`list`: its heading, how many it shows, `sort` (a dropdown), the columns' names, `none` when nothing matches), each row a
+  note's title and line and its properties: its type (`kinds`), its topic (`topics`), its project, its reading time
+  (`min`), its date. Beside the list the filter (`filter`: its name, `clear`, the `search` field's words, what it
+  chooses `by`, and for a long group `more`, `less` and `find`; a group shows its five most used choices first): every property, and what a note includes (`includes`), its reading time in bands (`lengths`) and
+  its year. A note's own page, centred: its type and topic, its title, its line, the byline with its reading time
+  (`minutes`); beside the words its sections (`contents`) and its facts (`facts`: published, updated, type, topic,
+  length in words, the project, its commits and what they changed, where it is discussed, each only where the note
+  has it); at its end his name, `after` and the days of its commits, and its seals (a commit's slip: `commit`).
+  LinkedIn: the first comment
+  under a note (`linkedin.comment`), and its slides' `series`, `unroll` and `sealed`.
 - **Résumé** (`content/resume.json`; labels in `content/pages/resume.ts`). In the band: `title`. The page's own
   heading is his name.
 - **Contact** (`content/pages/contact.ts`). In the band: `title` and the `where` line. Then `intro`, the address,
@@ -125,21 +133,41 @@ belongs on Home.
 
 ## Add a note
 
-1. Copy `content/writing/what-is-an-ai-agent.mdx` to `content/writing/<slug>.mdx` (the address is
-   `/writing/<slug>/`).
-2. Set `title`, `kind` (`Note` or `Essay`), `published` (an ISO date such as `'2026-11-02'`), `description` (the
-   line Writing and Home show) and `metaDescription`. When you later change its words, set `modified` and say what
-   changed in `modifiedNote` (one quiet word, such as "Updated": the byline prints it before the date); the byline
-   and the search data follow.
-3. Write it in Markdown. Use `##` and `###` headings, tables, links, and `<Quote cite="https://…">…</Quote>` for a
-   quotation from a source.
-4. Rebuild the Ask index (see "After any change of words").
-5. Cut its link-preview card, as for a project: `npm run build:og -- --pages writing-<slug>`.
+A note is one file: `content/writing/<slug>.mdx` (the address is `/writing/<slug>/`), and its figure, if it has one,
+in `public/writing/<slug>/`. In Claude Code, `/post` does all of it from his recent commits
+(`.claude/skills/post/SKILL.md`), with `tools/post.ts` for the chores. By hand:
 
-The newest note is the one Writing opens; the others move into the list under it. Writing's comparison is the newest
-note's first table, so a new note without a table of three columns or more leaves Writing without one. Home shows
-the two newest. The feed (`/writing/feed.xml`) and the sitemap pick it up on their own. `content/pages/llms.ts`
-names the notes in words for AI agents, so add the new one there.
+1. Write the front matter: `title`, `published` (an ISO date such as `'2026-11-02'`), `description` (the note in one
+   line: under its title, on its link preview, in the feed and in search), `kind` (what kind of note it is: one of
+   `kinds` in `content/pages/writing.ts`, an explainer, an experiment, a fix) and `topic` (what it is about: one of
+   `topics` there; add one, as new words, if none fits). Optional: `featured: true` (Writing features it), `from`
+   (`repo`, its project in Writing's list and filter, and `commits`: each commit the note is
+   sealed with, as git has it: `sha` in full, `date`, `subject`, `files`, `added`, `removed`;
+   `node tools/post.ts commits` prints them), `tally` (a number made visible, drawn in the page's ink: `label`, `big`,
+   `beside`, `marks` of up to four kinds, `alt`; the body places it with `<Tally />`), `figure` (`file`, `alt`,
+   `caption`), `slides` (LinkedIn's middle slides, when the paragraphs are not the cut), `linkedin` (the address of
+   the same note on LinkedIn, once it is posted there), `keywords`, `metaDescription`
+   (else the description). `draft: true` keeps it to the preview (the dev server and QA builds) and off the live
+   site.
+2. Write it in Markdown: a short note is five short paragraphs at most, its last paragraph its point (the featured
+   plate shows it). Links, `##` headings (two or more give its page "On this page"), lists, tables, code,
+   `<Tally />` and `<Quote cite="https://…">…</Quote>` work too; every note is set in the one reading form.
+3. A figure: `node tools/post.ts figure <picture or drawing.html> <slug> --name <name>.webp` (at least 860 px wide).
+4. Before it is published: `node tools/post.ts check <slug>`; Ask's index, with the dev server up (a unit test
+   fails while it is older than the words): `npm run build:ask -- --base http://127.0.0.1:3006`; in a new month,
+   `updated` in `content/site.ts`.
+5. LinkedIn: `node tools/post.ts linkedin <slug>` gives the post's words (on the clipboard), its slides (a PDF for a
+   document post, and each page as a PNG, in `~/Downloads/note-<n>-<slug>/`) and the first comment (the note's
+   address on the site).
+
+Everything else follows from the file: its number (notes are numbered by the day they were published; only LinkedIn's
+slides and the link preview show it), its row in Writing's list (newest first) with what the filter reads from the
+note itself (its year, its reading time, and what it includes: its tally, its picture, a table, a quotation, code,
+its commits) and, when it is the one featured, its plate, its page, its reading time, its seals
+(one carved from each commit's hash), its link preview (`/writing/<slug>/og.png`, made with the site from the note itself:
+`src/features/writing/card/`), its LinkedIn slides (`tools/slides.ts`), the feed (`/writing/feed.xml`), the sitemap
+and `/llms.txt`. When you later change its words, set `modified` and say what changed in `modifiedNote` (one quiet
+word, such as "Updated"); the byline and the search data follow.
 
 ## After any change of words
 
@@ -158,8 +186,8 @@ they are answered at once, with no model: keep them so (`tests/unit/ask.test.ts`
 
 A link-preview card carries its page's title and the line under it. After changing either, cut the card again from
 a QA build on port 3100: `npm run build:og -- --pages <id>` (`home`, `work`, `writing`, `resume`, `contact`,
-`work-<slug>`, `writing-<slug>`). CI runs `npm run build:og -- --check`, which names the stale ones and any case or
-note without a card of its own.
+`work-<slug>`). CI runs `npm run build:og -- --check`, which names the stale ones and any case without a card of its
+own. A note's link preview is not cut: the site makes it from the note.
 
 ## "In the open" (GitHub)
 

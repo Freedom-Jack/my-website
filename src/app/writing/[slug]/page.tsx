@@ -7,8 +7,8 @@ import { pageMetadata } from '@/lib/seo';
 /** One page per piece: content/writing/<slug>.mdx. Every piece is built ahead; an unknown slug is the 404. */
 export const dynamicParams = false;
 
-export function generateStaticParams() {
-  return noteSlugs().map((slug) => ({ slug }));
+export async function generateStaticParams() {
+  return (await noteSlugs()).map((slug) => ({ slug }));
 }
 
 type Props = { params: Promise<{ slug: string }> };
@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { meta } = await loadNote(slug);
   return pageMetadata({ title: `${site.searchName} · ${meta.title}`, description: meta.metaDescription }, meta.href, {
     type: 'article',
+    title: meta.title,
   });
 }
 

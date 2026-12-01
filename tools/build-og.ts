@@ -2,7 +2,8 @@
  * The link previews: one 1200 × 630 card per page (Open Graph and Twitter images, public/og/<page>.jpg), cut from the
  * real site, so a link shared on LinkedIn, Slack, iMessage or X shows the page's own first screen: its place in the
  * painting, full-bleed, with the page's title inscribed in its sky and the line under it. Nothing else: no header,
- * no body text. src/lib/seo.ts reads public/og/manifest.json and gives every page its card (a case or a note without
+ * no body text. A note's card is not cut here: the site makes it from the note (src/features/writing/card).
+ * src/lib/seo.ts reads public/og/manifest.json and gives every page its card (a case without
  * one falls back to its section's).
  *
  *   NEXT_PUBLIC_INK_QA=1 npm run build && npm start -- -p 3100     a QA build (it exposes the engine as window.__ink)
@@ -31,7 +32,7 @@
  *      card whose inscription leaves the safe area.
  * The manifest records, per card, the file's hash and a hash of the page's inscription as the server sends it (the
  * words on the card), so --check can tell a stale card from the served pages alone.
- * Page ids: home, work, writing, resume, contact, work-<slug> (a case), writing-<slug> (a note).
+ * Page ids: home, work, writing, resume, contact, work-<slug> (a case).
  * Regenerate after any change to a title or its under-line, the type, the band, the engine or a place.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -87,7 +88,7 @@ function cards(): Card[] {
     { id: 'about', route: '/about/', place: 'home' },
     ...(['work', 'writing', 'resume', 'contact'] as const).map((id) => ({ id, route: `/${id}/`, place: id })),
     ...slugs('work').map((s) => ({ id: `work-${s}`, route: `/work/${s}/`, place: 'work' as const })),
-    ...slugs('writing').map((s) => ({ id: `writing-${s}`, route: `/writing/${s}/`, place: 'writing' as const })),
+    // (a note's card is made with the site from the note itself: src/features/writing/card, /writing/<slug>/og.png)
   ];
 }
 
@@ -127,8 +128,6 @@ function altOf(c: Card, w: { title: string; under: string }) {
     return `${w.title}, ${site.jobTitle}: ${scene}, a few columns of Chinese calligraphy and a red seal in its sky.`;
   if (c.id.startsWith('work-')) return `${w.title}: a project by ${site.name}, its title in the sky of ${scene}.`;
   // (a title that ends in ? or ! is quoted, so the alt text does not read "…agent?: a note")
-  if (c.id.startsWith('writing-'))
-    return `${/[?!]$/.test(w.title) ? `“${w.title}”,` : `${w.title}:`} a note by ${site.name}, its title in the sky of ${scene}.`;
   return `${w.title} · ${site.name}: the page's title in the sky of ${scene}.`;
 }
 
