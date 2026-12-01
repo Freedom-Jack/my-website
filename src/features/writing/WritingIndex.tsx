@@ -1,154 +1,235 @@
-import { hood } from '@content/craft/hood';
-import { workCraft } from '@content/pages/work-craft';
 import { writing } from '@content/pages/writing';
 import { Inscription } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
 import { Arrow } from '@/components/ui/Arrow';
-import { Cover } from '@/components/ui/Cover';
-import { allCases } from '@/features/work/cases';
 import { longDate } from '@/lib/dates';
 import { Inline, InlineLink } from '@/lib/inline';
-import { Compare } from './Compare';
-import { allNotes, noteTable, type NoteMeta } from './notes';
+import { NoteFilter, type Facet, type Row } from './NoteFilter';
+import { allNotes, featuredNote, type NoteMeta } from './notes';
+import { NotePlate, minutes } from './parts';
 import styles from './writing.module.css';
 
-/** The worked pieces, in the order a reader meets the ideas: the constraint, its measure, the record. */
-const PIECES = ['mask', 'eval', 'lineage'] as const;
+/** "Nov 26, 2026": the list's dates, short. */
+const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const shortDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${SHORT[m! - 1]} ${d}, ${y}`;
+};
+const min = (n: NoteMeta) => writing.min.replace('{n}', String(n.minutes));
 
-/** A note's kind and dates, in the record's voice. */
-function Dates({ note }: { note: NoteMeta }) {
+/** A note's kind and topic, as words ("Experiment · Evaluation"). */
+function Kicker({ note, className }: { note: NoteMeta; className?: string }) {
+  const parts = [note.kind ? writing.kinds[note.kind] : '', note.topic ? writing.topics[note.topic] : ''];
   return (
-    <p className="rec">
-      <span className="nowrap">
-        {note.kind} · <time dateTime={note.published}>{longDate(note.published)}</time>
-      </span>
-      {note.modified && note.modifiedNote ? (
-        <>
-          {' · '}
-          <span className="nowrap">
-            {note.modifiedNote} <time dateTime={note.modified}>{longDate(note.modified)}</time>
-          </span>
-        </>
-      ) : null}
+    <p className={className}>
+      {parts.filter(Boolean).map((p) => (
+        <span key={p}>{p}</span>
+      ))}
     </p>
   );
 }
 
+/** The featured note: its plate (its picture of the work, or its closing line, signed and sealed) beside its title,
+ *  its line and the way to it. */
+function Featured({ note }: { note: NoteMeta }) {
+  return (
+    <section className={`row ${styles.featured}`} aria-labelledby="featured-title">
+      <p className={styles.featuredLabel}>{writing.featured}</p>
+      <NotePlate note={note} className={styles.featuredPlate} />
+      <div className={styles.featuredText}>
+        <Kicker note={note} className={styles.kicker} />
+        <h2 className={styles.featuredTitle} id="featured-title">
+          <InlineLink href={note.href} className={styles.titleLink}>
+            {note.title}
+          </InlineLink>
+        </h2>
+        <p className={styles.featuredLine}>
+          <Inline text={note.description} />
+        </p>
+        <p className={styles.meta}>
+          <time dateTime={note.published}>{longDate(note.published)}</time>
+          <span>{minutes(note)}</span>
+        </p>
+        <p>
+          <InlineLink href={note.href} className={`go ${styles.go}`}>
+            {writing.read}
+            <Arrow />
+          </InlineLink>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** What the filter chooses by, each choice with the notes that have it (only what some note has is offered). A topic,
+ *  a type and a project are ordered by how many notes have them (the most used first, so a long group's first few,
+ *  which it shows before "Show all", are the ones that matter); the years newest first; what a note includes and its
+ *  reading time in their own order. */
+function facets(notes: NoteMeta[]): Facet[] {
+  const tally = (pick: (n: NoteMeta) => string[]) => {
+    const m = new Map<string, number>();
+    for (const n of notes) for (const v of pick(n)) m.set(v, (m.get(v) ?? 0) + 1);
+    return m;
+  };
+  const byUse = (m: Map<string, number>, label: (id: string) => string) =>
+    [...m.keys()]
+      .map((id) => ({ id, label: label(id) }))
+      .sort((a, b) => m.get(b.id)! - m.get(a.id)! || a.label.localeCompare(b.label));
+  const inOrder = (ids: string[], m: Map<string, number>, label: (id: string) => string) =>
+    ids.filter((id) => m.has(id)).map((id) => ({ id, label: label(id) }));
+  const includes = tally((n) => n.includes);
+  const lengths = tally((n) => [n.length]);
+  const years = tally((n) => [n.year]);
+  return [
+    {
+      id: 'topic',
+      label: writing.filter.by.topic,
+      options: byUse(
+        tally((n) => (n.topic ? [n.topic] : [])),
+        (id) => writing.topics[id]!,
+      ),
+    },
+    {
+      id: 'kind',
+      label: writing.filter.by.kind,
+      options: byUse(
+        tally((n) => (n.kind ? [n.kind] : [])),
+        (id) => writing.kinds[id]!,
+      ),
+    },
+    {
+      id: 'project',
+      label: writing.filter.by.project,
+      options: byUse(
+        tally((n) => (n.from ? [n.from.repo] : [])),
+        (id) => id,
+      ),
+    },
+    {
+      id: 'includes',
+      label: writing.filter.by.includes,
+      options: inOrder(Object.keys(writing.includes), includes, (id) => writing.includes[id]!),
+    },
+    {
+      id: 'length',
+      label: writing.filter.by.length,
+      options: inOrder(
+        writing.lengths.map((l) => l.id),
+        lengths,
+        (id) => writing.lengths.find((l) => l.id === id)!.label,
+      ),
+    },
+    {
+      id: 'year',
+      label: writing.filter.by.year,
+      options: [...years.keys()]
+        .sort()
+        .reverse()
+        .map((id) => ({ id, label: id })),
+    },
+  ].filter((f) => f.options.length > 0);
+}
+
+/** A note's properties, as the filter reads them. */
+const row = (n: NoteMeta): Row => ({
+  key: n.slug,
+  date: n.published,
+  minutes: n.minutes,
+  order: n.number,
+  values: {
+    topic: n.topic ? [n.topic] : [],
+    kind: n.kind ? [n.kind] : [],
+    project: n.from ? [n.from.repo] : [],
+    includes: n.includes,
+    length: [n.length],
+    year: [n.year],
+  },
+  search: [
+    n.title,
+    n.description,
+    n.topic ? writing.topics[n.topic] : '',
+    n.kind ? writing.kinds[n.kind] : '',
+    n.from?.repo ?? '',
+    ...n.includes.map((k) => writing.includes[k]),
+  ]
+    .join(' ')
+    .toLowerCase(),
+});
+
 /**
- * Writing (/writing/): the lake pavilion, where he thinks.
+ * Writing (/writing/): the lake pavilion, where he writes.
  *
- * The title is inscribed in the lake's sky. Under the mist the newest note stands open, not listed: its date in the
- * record's voice, its title large in the brush, its description as the opening and the way in. Then, from that note,
- * its own comparison, which the reader turns aspect by aspect (Compare). Then the three worked pieces that run in
- * the reader's browser on their case pages, as a ruled set: each one's title, its tie to a production claim and the
- * case that holds it. Last, the feed, in the record's voice. Older notes, once there are any, are a ruled list
- * between the comparison and the pieces. Words: content/pages/writing.ts, content/writing/*.mdx,
- * content/craft/hood.ts and content/pages/work-craft.ts.
+ * Its head, then one note featured (the newest marked `featured`, else the newest): its plate beside its title, its
+ * line, its date and the way to it. Then every note as one compact ruled list, newest first: its title and line,
+ * then its properties (its type, its topic, the project it came from, its reading time, its date). Beside the list,
+ * the filter (./NoteFilter, the page's only script): a search, and every property to choose by, each choice with
+ * how many notes it would show; the list's order. Without a script the list is whole and nothing is chosen. A note
+ * opens on its own page, all in one form (NotePage). Then the feed. Words: content/pages/writing.ts and
+ * content/writing/*.mdx.
  */
 export async function WritingIndex() {
-  const [notes, cases] = await Promise.all([allNotes(), allCases()]);
-  const [newest, ...older] = notes;
-  const table = newest ? noteTable(newest.slug) : null;
+  const notes = await allNotes();
+  const featured = featuredNote(notes);
+  const c = writing.list.columns;
+
   return (
-    <PageMain page="writing">
+    <PageMain page="writing" className={styles.page}>
       <Inscription>
         <h1 className="title" id="writing-title">
           {writing.title}
         </h1>
-        <p className="title__under">
+        <p className={`title__under ${styles.intro}`}>
           <Inline text={writing.intro} />
         </p>
       </Inscription>
 
-      {/* the newest note, featured: a wide leaf that opens on the lake */}
-      {newest ? (
-        <section className={`row ${styles.featured}`} aria-labelledby={`note-${newest.slug}`}>
-          <article className={`leaf leaf--link ${styles.feature}`}>
-            <Cover scene="writing" x={78} zoom={150} ratio="auto" className={styles.featureCover} />
-            <div className={`leaf__body ${styles.featureBody}`}>
-              <Dates note={newest} />
-              <h2 className={`brush ${styles.featureTitle}`} id={`note-${newest.slug}`}>
-                <InlineLink href={newest.href} className="leaf__to">
-                  {newest.title}
-                </InlineLink>
-              </h2>
-              <p className="say soft">{newest.description}</p>
-              <p className="leaf__foot">
-                <span className="leaf__go" aria-hidden="true">
-                  {writing.read}
-                  <Arrow />
+      {featured ? <Featured note={featured} /> : null}
+
+      <section className={`row ${styles.all}`} aria-labelledby="all-title">
+        <h2 className={styles.allTitle} id="all-title">
+          {writing.list.title}
+          <sup>{notes.length}</sup>
+        </h2>
+        <NoteFilter facets={facets(notes)} rows={notes.map(row)} />
+        <div className={styles.list}>
+          <div className={styles.head} aria-hidden="true">
+            <span>{c.title}</span>
+            <span>{c.kind}</span>
+            <span>{c.topic}</span>
+            <span>{c.project}</span>
+            <span>{c.read}</span>
+            <span>{c.date}</span>
+          </div>
+          <ol className={styles.notes} role="list" data-notes="">
+            {notes.map((n) => (
+              <li key={n.slug} className={styles.note} data-note={n.slug} data-topic={n.topic} data-kind={n.kind}>
+                <span className={styles.noteText}>
+                  <InlineLink href={n.href} className={styles.noteTitle}>
+                    {n.title}
+                  </InlineLink>
+                  <span className={styles.noteLine}>{n.description}</span>
                 </span>
-              </p>
-            </div>
-          </article>
-          <p className={styles.feed}>
-            <InlineLink href="/writing/feed.xml" className="btn btn--ghost">
-              {writing.feed.link}
-            </InlineLink>
-          </p>
-        </section>
-      ) : null}
-
-      {/* from the note: its own comparison, turned aspect by aspect */}
-      {newest && table && table.head.length >= 3 ? (
-        <Compare id={newest.slug} label={writing.from} head={table.head} rows={table.rows} />
-      ) : null}
-
-      {/* the notes before it: one leaf each */}
-      {older.length ? (
-        <div className={`row sec ${styles.olderSec}`}>
-          <ol className={styles.grid} role="list">
-            {older.map((n, k) => (
-              <li className="leaf leaf--link reveal" key={n.slug}>
-                <Cover scene="writing" x={[30, 55, 92][k % 3]!} zoom={260} />
-                <div className="leaf__body">
-                  <Dates note={n} />
-                  <h2 className="leaf__title">
-                    <InlineLink href={n.href} className="leaf__to">
-                      {n.title}
-                    </InlineLink>
-                  </h2>
-                  <p className="small soft">{n.description}</p>
-                </div>
+                <span className={styles.props}>
+                  <span className={styles.prop}>{n.kind ? writing.kinds[n.kind] : null}</span>
+                  <span className={styles.prop}>{n.topic ? writing.topics[n.topic] : null}</span>
+                  <span className={`${styles.prop} ${styles.project}`}>{n.from?.repo ?? null}</span>
+                  <span className={`${styles.prop} ${styles.read}`}>{min(n)}</span>
+                  <time className={`${styles.prop} ${styles.date}`} dateTime={n.published}>
+                    {shortDate(n.published)}
+                  </time>
+                </span>
               </li>
             ))}
           </ol>
+          <p className={styles.none} data-none="" hidden>
+            {writing.list.none}
+          </p>
+          <p className={styles.feed}>
+            <InlineLink href="/writing/feed.xml" className="rec">
+              {writing.feed.link}
+            </InlineLink>
+          </p>
         </div>
-      ) : null}
-
-      {/* under the hood: three worked pieces, each running on the page of the case it is tied to (they run in the
-          reader's browser: without JavaScript their sections are not on the case pages, so they are not listed) */}
-      <section className="row sec" aria-labelledby="hood-title" data-js-only="">
-        <header className="sec-head">
-          <h2 className="sec-head__title" id="hood-title">
-            {workCraft.hood.title}
-          </h2>
-        </header>
-        <ol className={styles.grid} role="list">
-          {PIECES.map((key, k) => {
-            const piece = hood[key];
-            const held = cases.find((c) => c.slug === piece.case);
-            if (!held) throw new Error(`content/craft/hood.ts: ${key} names a case that does not exist`);
-            return (
-              <li className="leaf leaf--link reveal" key={key}>
-                <Cover scene="case" x={[18, 52, 86][k % 3]!} zoom={260} />
-                <div className="leaf__body">
-                  <h3 className="leaf__title">
-                    <InlineLink href={`${held.href}#hood-${key}`} className="leaf__to">
-                      {workCraft.hood[key].title}
-                    </InlineLink>
-                  </h3>
-                  <p className="small soft">
-                    <Inline text={piece.tie} />
-                  </p>
-                  <p className="leaf__foot">
-                    <span className="chip">{held.title}</span>
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
       </section>
     </PageMain>
   );

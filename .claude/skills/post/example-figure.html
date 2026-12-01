@@ -1,0 +1,109 @@
+<!doctype html>
+<!--
+  A note's figure, drawn as a page: No. 2's chart (briefbench's 59 posted tips, one mark each). Copy it outside the
+  repo, change it, and make the figure with:
+    node tools/post.ts figure drawing.html <slug> --name <name>.webp --size 1200x660
+  The tool adds the house style: the faces Ink (Shippori Mincho B1) and Text (Hanken Grotesk), and the colours
+  var(--paper), var(--ink), var(--ink-2), var(--ink-3), var(--ink-4), var(--line), var(--azure), var(--azure-wash),
+  var(--indigo), var(--jade). Never the seal's red. One idea per figure, legible on a phone: big marks, few words.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        width: 1200px;
+        height: 660px;
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        column-gap: 64px;
+        align-items: center;
+        padding: 0 88px;
+        box-sizing: border-box;
+      }
+      .label {
+        font: 600 15px/1.4 Text;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+      }
+      .big {
+        font: 500 300px/1 Ink;
+        letter-spacing: -0.04em;
+        margin: 8px 0 18px -10px;
+      }
+      .under {
+        font: 400 26px/1.35 Text;
+        color: var(--ink-2);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(10, 44px);
+        gap: 18px;
+        margin: 26px 0 34px;
+      }
+      .m {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        box-sizing: border-box;
+      }
+      .blocked {
+        border: 2px solid var(--ink-4);
+      }
+      .inconclusive {
+        background: var(--azure-wash);
+      }
+      .duplicate {
+        background: var(--ink-4);
+      }
+      .rejected {
+        background: var(--ink);
+      }
+      .legend {
+        display: flex;
+        column-gap: 26px;
+        font: 400 19px/1.3 Text;
+        color: var(--ink-2);
+      }
+      .legend div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .legend .m {
+        width: 20px;
+        height: 20px;
+      }
+      .legend b {
+        font: 500 24px/1 Ink;
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <div class="label">Posted prompting tips</div>
+      <div class="big">0</div>
+      <div class="under">adopted, of the 59<br />queued so far</div>
+    </div>
+    <div>
+      <div class="label">One mark per tip</div>
+      <div class="grid" id="g"></div>
+      <div class="legend">
+        <div><span class="m blocked"></span><b>48</b> blocked</div>
+        <div><span class="m inconclusive"></span><b>9</b> inconclusive</div>
+        <div><span class="m duplicate"></span><b>1</b> duplicate</div>
+        <div><span class="m rejected"></span><b>1</b> rejected</div>
+      </div>
+    </div>
+    <script>
+      const kinds = [...Array(48).fill('blocked'), ...Array(9).fill('inconclusive'), 'duplicate', 'rejected'];
+      for (const k of kinds) {
+        const d = document.createElement('span');
+        d.className = `m ${k}`;
+        document.getElementById('g').append(d);
+      }
+    </script>
+  </body>
+</html>

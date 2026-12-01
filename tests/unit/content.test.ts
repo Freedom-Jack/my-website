@@ -11,6 +11,7 @@ import { publicResume } from '@/features/resume/resume';
 import { caseFrontmatter } from '@/features/work/cases';
 import { noteFrontmatter } from '@/features/writing/notes';
 import { findBreaches } from '@/lib/compliance';
+import { imageSize } from '@/lib/image-size';
 import { mdxFiles } from './frontmatter';
 
 /** Every file under a folder, recursively. */
@@ -52,13 +53,45 @@ describe('content/resume.json (the single source of the résumé, its PDF, resum
 
 describe('content/writing/*.mdx', () => {
   const notes = mdxFiles('content/writing');
-  it('has at least one piece', () => expect(notes.length).toBeGreaterThan(0));
+  it('has at least one piece the live site carries (not a draft)', () =>
+    expect(notes.filter((n) => (n.data as { draft?: boolean }).draft !== true).length).toBeGreaterThan(0));
   for (const n of notes) {
-    it(`${n.file}: front matter`, () => {
+    it(`${n.file}: front matter, and its figure there and large enough for its card`, () => {
       const r = noteFrontmatter.safeParse(n.data);
       expect(r.success, r.success ? '' : r.error.message).toBe(true);
+      if (r.success && r.data.figure) {
+        const file = path.join('public/writing', n.slug, r.data.figure.file);
+        const size = imageSize(readFileSync(file));
+        expect(size, `${file}: a PNG, JPEG or WebP`).not.toBeNull();
+        // the card sets it 860 px wide at most: a smaller file would be blurred there
+        expect(size!.width, `${file} is ${size!.width} px wide`).toBeGreaterThanOrEqual(860);
+      }
     });
   }
+  it('a note that places its tally has one, and its slides ask only for what it has', () => {
+    for (const n of notes) {
+      const r = noteFrontmatter.safeParse(n.data);
+      if (!r.success) continue;
+      if (/<Tally\s*\/>/.test(n.body)) expect(r.data.tally, `${n.file}: <Tally /> without a tally`).toBeDefined();
+      for (const s of r.data.slides ?? []) {
+        if (s.tally) expect(r.data.tally, `${n.file}: a slide asks for its tally`).toBeDefined();
+        if (s.figure) expect(r.data.figure, `${n.file}: a slide asks for its figure`).toBeDefined();
+      }
+      const total = r.data.tally?.marks.reduce((t, m) => t + m.n, 0) ?? 0;
+      if (r.data.tally) expect(total, `${n.file}: a tally with no marks`).toBeGreaterThan(0);
+    }
+  });
+  it('every figure in public/writing/ belongs to a note (none left behind)', () => {
+    const dir = path.join(process.cwd(), 'public/writing');
+    const slugs = new Set(notes.map((n) => n.slug));
+    let left: string[] = [];
+    try {
+      left = readdirSync(dir).filter((d) => !slugs.has(d));
+    } catch {
+      // no figures yet
+    }
+    expect(left).toEqual([]);
+  });
 });
 
 describe('content/work/*.mdx', () => {
@@ -119,7 +152,10 @@ describe('the hard rules, across every content file (AGENTS.md)', () => {
   });
   it('the public email is the one Jack chose', () => expect(site.email).toBe('qxjack@gmail.com'));
   it('the footer\'s "Updated" month (typed by hand) is no older than any content date', () => {
-    const notes = mdxFiles('content/writing').map((n) => n.data as { published: string; modified?: string });
+    // (a draft is not on the live site, so its date does not count)
+    const notes = mdxFiles('content/writing')
+      .map((n) => n.data as { published: string; modified?: string; draft?: boolean })
+      .filter((n) => n.draft !== true);
     const dates = [
       home.meta.modified,
       home.now.month,

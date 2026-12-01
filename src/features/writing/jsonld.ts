@@ -6,12 +6,13 @@ import type { NoteMeta } from './notes';
  *  its link-preview card. */
 export function blogPostingLd(n: NoteMeta) {
   const url = absolute(n.href);
-  const image = card(n.href);
+  const image = card(n.href, n.title);
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: n.title,
     description: n.description,
+    ...(n.linkedin ? { sameAs: [n.linkedin] } : {}),
     datePublished: n.published,
     dateModified: n.modified ?? n.published,
     inLanguage: 'en-CA',

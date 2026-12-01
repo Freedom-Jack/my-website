@@ -379,8 +379,9 @@ export function buildCorpus(): Corpus {
     ]);
   });
 
-  // each note on the lake (Writing's own intro is one short sentence, so it is not a passage)
-  for (const n of mdxFiles('content/writing'))
+  // each note on the lake (Writing's own intro is one short sentence, so it is not a passage); never a draft, which
+  // the live site does not carry (frontMatter reads every scalar as text: `draft: true` is "true")
+  for (const n of mdxFiles('content/writing').filter((f) => String(f.data.draft) !== 'true'))
     emit(
       `note.${n.slug}`,
       `/writing/${n.slug}/`,
