@@ -31,7 +31,7 @@ export const llms = {
     { label: 'Résumé', path: '/resume/', what: 'the résumé' },
     { label: 'Résumé (PDF)', path: '/resume.pdf', what: 'the same résumé as a PDF' },
     { label: 'JSON Resume', path: '/resume.json', what: 'machine-readable résumé' },
-    { label: 'Writing', path: '/writing/', what: 'short notes from his work, numbered, newest first (listed below)' },
+    { label: 'Notes', path: '/writing/', what: 'short notes from his work, numbered, newest first (listed below)' },
     {
       label: 'Contact',
       path: '/contact/',

@@ -1,18 +1,19 @@
 import type { PageWords } from './types';
 
 /**
- * Writing (/writing/) and a note's page. The pieces themselves: content/writing/*.mdx.
+ * Notes (/writing/: the page was Writing; its address and its files keep the old name) and a note's page. The notes
+ * themselves: content/writing/*.mdx.
  */
 export const writing = {
   meta: {
-    title: 'Qijin (Jack) Xu · Writing',
+    title: 'Qijin (Jack) Xu · Notes',
     description:
       'Notes by Qijin (Jack) Xu on building AI systems that work outside the demo: AI agents, RAG, and the production systems around them.',
   },
-  title: 'Writing',
+  title: 'Notes',
   /** Under the title. New words in his voice, for Jack's approval (NEW-WORDS.md). */
   intro:
-    'Short notes I write after the work, the way scholars once wrote **colophons** after a painting. Each one is sealed with the commits it came from.',
+    'Written after the work, the way scholars once wrote **colophons** after a painting. Each one is sealed with the commits it came from.',
 
   /** What a note is about (its front matter's `topic`). New words, for Jack's approval (NEW-WORDS.md). */
   topics: { agents: 'Agents', evaluation: 'Evaluation', site: 'This site' } as Record<string, string>,
@@ -47,6 +48,15 @@ export const writing = {
     shown: '{n} of {total} notes',
     every: '{total} notes',
     none: 'No note matches.',
+    /** while the index of every note is on its way (a choice made, or "Show more", before it has come) */
+    finding: 'Finding the notes…',
+    /** "Show 8 more" ({n}: how many it adds) */
+    more: 'Show {n} more',
+    /** without a script: the numbered pages of the list (`pages` is read out), and a page's name in its title */
+    pages: 'More notes',
+    newer: 'Newer notes',
+    older: 'Older notes',
+    page: 'Page {n}',
     sort: {
       label: 'Sort',
       newest: 'Newest first',
@@ -61,10 +71,11 @@ export const writing = {
     open: 'Filters',
     clear: 'Clear all',
     search: 'Search the notes',
-    /** a long group's choices: "Show all 14" ({n}: how many), "Show fewer", and its own search */
-    more: 'Show all {n}',
-    less: 'Show fewer',
+    /** what a property's row says when nothing in it is chosen; a long property's own search; the phone's sheet's
+     *  way back to the list */
+    any: 'All',
     find: 'Find…',
+    done: 'Done',
     by: {
       topic: 'Topic',
       kind: 'Type',
@@ -112,7 +123,7 @@ export const writing = {
 
   /** The RSS feed (/writing/feed.xml). */
   feed: {
-    title: 'Qijin Xu · Writing',
+    title: 'Qijin Xu · Notes',
     description: 'Notes on building AI systems that work outside the demo.',
     /** The quiet link at the page's end, in the record's voice. */
     link: 'RSS feed',

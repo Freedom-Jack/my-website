@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ComponentType } from 'react';
 import { z } from 'zod';
 import { writing } from '@content/pages/writing';
 import { imageSize } from '@/lib/image-size';
+import type { Entry } from './properties';
 
 /**
  * The writing: one MDX file per note in content/writing/ (its file name is its address, /writing/<file-name>/).
@@ -172,11 +174,19 @@ const DIR = path.join(process.cwd(), 'content', 'writing');
 /** Drafts are built in a preview only (the dev server and QA builds), never on the live site. */
 export const SHOW_DRAFTS = process.env.NEXT_PUBLIC_INK_QA === '1';
 
+/** Addresses under /writing/ that are Writing's own (its numbered pages, /writing/page/2/), so no note may take
+ *  them as its name. */
+const RESERVED = new Set(['page']);
+
 function files(): string[] {
-  return readdirSync(DIR)
+  const slugs = readdirSync(DIR)
     .filter((f) => f.endsWith('.mdx'))
     .map((f) => f.slice(0, -4))
     .sort();
+  for (const s of slugs)
+    if (RESERVED.has(s))
+      throw new Error(`content/writing/${s}.mdx: /writing/${s}/ is Writing's own; name it otherwise`);
+  return slugs;
 }
 
 /** The body's words, front matter and markup aside. */
@@ -316,6 +326,33 @@ export async function loadNote(slug: string): Promise<Note> {
 /** Every note's front matter, newest first. */
 export async function allNotes(): Promise<NoteMeta[]> {
   return (await series()).map((n) => n.meta).reverse();
+}
+
+/** A note as Writing's list knows it (features/writing/properties). */
+export const entryOf = (n: NoteMeta): Entry => ({
+  slug: n.slug,
+  title: n.title,
+  line: n.description,
+  date: n.published,
+  minutes: n.minutes,
+  order: n.number,
+  ...(n.topic ? { topic: n.topic } : {}),
+  ...(n.kind ? { kind: n.kind } : {}),
+  ...(n.from ? { project: n.from.repo } : {}),
+  includes: n.includes,
+  length: n.length,
+  year: n.year,
+});
+
+/**
+ * The build's index of notes (/writing/notes.json): every note as the list knows it, newest first, and a short tag
+ * of its contents. The list asks for it by the tag (/writing/notes.json?v=<tag>), so a browser that holds an index
+ * holds the one this page was built with.
+ */
+export async function noteIndex(): Promise<{ notes: Entry[]; tag: string }> {
+  const notes = (await allNotes()).map(entryOf);
+  const tag = createHash('sha256').update(JSON.stringify(notes)).digest('hex').slice(0, 10);
+  return { notes, tag };
 }
 
 /** The note Writing features: the newest marked `featured`, else the newest. */

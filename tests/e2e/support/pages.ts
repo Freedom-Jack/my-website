@@ -15,7 +15,7 @@ export const ROUTES = [
     page: 'case',
     current: '/work/',
   },
-  { id: 'writing', path: '/writing/', title: 'Qijin (Jack) Xu · Writing', page: 'writing', current: '/writing/' },
+  { id: 'writing', path: '/writing/', title: 'Qijin (Jack) Xu · Notes', page: 'writing', current: '/writing/' },
   {
     id: 'note',
     path: '/writing/what-is-an-ai-agent/',

@@ -16,7 +16,8 @@ export const absolute = (path: string) => new URL(path, `${site.url}/`).toString
 export function card(path: string, title?: string): { url: string; width: number; height: number; alt: string } | null {
   const m = og as { cards: Record<string, { file: string; width: number; height: number; alt: string }> };
   const [section, slug] = path.replace(/^\/|\/$/g, '').split('/');
-  if (section === 'writing' && slug)
+  // (a note's own card; Writing's numbered pages, /writing/page/<n>/, have Writing's)
+  if (section === 'writing' && slug && slug !== 'page')
     return {
       url: `/writing/${slug}/og.png`,
       width: 1200,
