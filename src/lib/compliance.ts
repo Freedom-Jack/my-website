@@ -43,6 +43,12 @@ export const PMP = /\bPMP\b|Project Management Professional/;
 
 /** The old résumé file (it carries a phone number): never linked, never shipped. */
 export const OLD_PDF = /QijinXu_Resume\.pdf/i;
+/**
+ * The one address of that name the site may carry: his career-kit résumé's PDF, linked on his word (2026-12-02: "I
+ * will update the career kit resume, right now just link it"; AGENTS.md, hard rules). Only this exact address; any
+ * other "QijinXu_Resume.pdf" is still the old file.
+ */
+export const CAREER_KIT_PDF = 'https://github.com/Freedom-Jack/career-kit/blob/main/QijinXu_Resume.pdf';
 
 /** A street address: a house number followed by a street word. */
 export const STREET =
@@ -66,7 +72,10 @@ export function findBreaches(text: string, { allowOldPdfRedirect = false, code =
   add('phone', code ? PHONE_IN_CODE : PHONE);
   add('cjk', CJK);
   add('pmp', PMP);
-  if (!allowOldPdfRedirect) add('old-pdf', OLD_PDF);
+  if (!allowOldPdfRedirect) {
+    const m = text.split(CAREER_KIT_PDF).join('').match(OLD_PDF);
+    if (m) out.push({ rule: 'old-pdf', match: m[0] });
+  }
   add('street', STREET);
   add('city', CITY);
   return out;

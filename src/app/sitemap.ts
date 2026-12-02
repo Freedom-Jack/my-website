@@ -5,7 +5,8 @@ import { allNotes } from '@/features/writing/notes';
 import { resume } from '@/features/resume/resume';
 import { absolute } from '@/lib/seo';
 
-/** /sitemap.xml: every page, the PDF and the JSON Resume; never the 404 or the old addresses. */
+/** /sitemap.xml: every page and the JSON Resume; never the 404 or the old addresses (nor /resume.pdf, which
+ *  forwards to his career-kit PDF off the site). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [cases, notes] = await Promise.all([allCases(), allNotes()]);
   const changed = resume.meta.lastModified;
@@ -19,6 +20,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute('/resume/'), lastModified: changed },
     { url: absolute('/contact/'), lastModified: changed },
     { url: absolute('/resume.json'), lastModified: changed },
-    { url: absolute('/resume.pdf'), lastModified: changed },
   ];
 }

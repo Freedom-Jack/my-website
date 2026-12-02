@@ -1,0 +1,129 @@
+/* The record as terraced fields (Terraces.tsx): a drawing across the leaf under the letterhead, its labels the
+   page's own type laid over it. On paper it is left out: the PDF stays the plain document. */
+
+.terraces {
+  padding-block: clamp(0.25rem, 1.2vw, 1rem) clamp(0.5rem, 1.6vw, 1.25rem);
+}
+.figure {
+  grid-column: 1 / -1;
+  position: relative;
+  /* the labels need room at the top for the highest terrace's name */
+  margin-top: 0.5rem;
+}
+.hill {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.label {
+  position: absolute;
+  transform: translateY(-100%);
+  font: 400 var(--t-note) / 1.2 var(--font-record);
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+  white-space: nowrap;
+  pointer-events: none;
+  /* a breath of the leaf's paper around each letter, so a name reads clean where a line of the hill runs behind it */
+  text-shadow:
+    0 0 2px var(--leaf),
+    0 0 3px var(--leaf),
+    0 0 5px var(--leaf);
+}
+.role {
+  /* a hair in from the terrace's wall, standing on its shelf */
+  margin-left: 0.15rem;
+}
+.study {
+  color: var(--ink-3);
+}
+.back {
+  margin-left: 0;
+  transform: translate(-100%, -100%);
+}
+.year {
+  transform: translateX(-50%);
+  font-size: var(--t-label);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+/* where the leaf narrows, the terraces shrink faster than their names: the names a size smaller, the years every
+   other one; on a phone, the phone's own sheet */
+.narrow {
+  display: none;
+}
+@media (max-width: 61.99rem) {
+  .alt {
+    visibility: hidden;
+  }
+  .role,
+  .study {
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 39.99rem) {
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: block;
+  }
+  .terraces {
+    padding-block: 0.25rem 0;
+  }
+}
+
+/* ---------- it draws itself in once, then rests (the house hand's motion) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not(.is-still)) .draw {
+    stroke-dasharray: 1;
+    animation: draw var(--t, 0.9s) cubic-bezier(0.45, 0, 0.2, 1) var(--at, 0s) backwards;
+  }
+  :global(html:not(.is-still)) .fade {
+    animation: fade var(--t, 0.5s) ease-out var(--at, 0s) backwards;
+  }
+  :global(html:not(.is-still)) .press {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: press var(--t, 0.45s) cubic-bezier(0.2, 0.8, 0.3, 1.12) var(--at, 0s) backwards;
+  }
+  :global(html:not(.is-still)) .lay {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: lay var(--t, 0.5s) cubic-bezier(0.3, 0.7, 0.2, 1) var(--at, 0s) backwards;
+  }
+  :global(html:not(.is-still)) .label {
+    animation: fade 0.5s ease-out var(--at, 0s) backwards;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+@keyframes lay {
+  from {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+}
+
+@media print {
+  .terraces {
+    display: none !important;
+  }
+}

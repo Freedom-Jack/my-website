@@ -24,7 +24,7 @@ const REPO = site.showSourceCode ? null : repositoryPattern(site.sourceCodeUrl);
 /** Routes for machines: every address they name is checked like a link. */
 const LISTS = ['/sitemap.xml', '/llms.txt', '/writing/feed.xml'];
 
-const seen = new Map<string, { status: number; ids: Set<string>; links: string[] }>();
+const seen = new Map<string, { status: number; ids: Set<string>; links: string[]; location: string | null }>();
 const queue = ['/', '/no-such-page/']; // the 404 too: its links must lead somewhere
 const queued = new Set(queue);
 const problems: string[] = [];
@@ -39,7 +39,7 @@ async function load(pathname: string) {
   const res = await fetch(new URL(pathname, BASE), { redirect: 'manual' });
   const type = res.headers.get('content-type') || '';
   const html = type.includes('text/html') ? await res.text() : '';
-  const page = { status: res.status, ids: idsOf(html), links: hrefsOf(html) };
+  const page = { status: res.status, ids: idsOf(html), links: hrefsOf(html), location: res.headers.get('location') };
   seen.set(pathname, page);
   return page;
 }
@@ -72,6 +72,13 @@ while (queue.length) {
       continue;
     }
     const target = await load(url.pathname);
+    // (a site address that forwards off the site for now, like /resume.pdf to his career-kit PDF, answers a 307: the
+    // address it forwards to is held to the outside rules instead)
+    const away = target.status === 307 && target.location ? new URL(target.location, BASE) : null;
+    if (away && away.origin !== new URL(BASE).origin) {
+      outsideLink(`${from} (${url.pathname} forwards to)`, away.href, away);
+      continue;
+    }
     // (a fragment on the page itself, like the skip link, is checked against the page whatever its status)
     if (target.status !== 200 && url.pathname !== from)
       problems.push(`${from}: ${url.pathname} answers ${target.status}`);

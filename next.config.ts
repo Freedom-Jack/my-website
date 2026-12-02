@@ -36,15 +36,15 @@ const config: NextConfig = {
     turbopackChunking: { minChunkSize: 200000, maxChunkCountPerGroup: 5, requestCost: 500000 },
   },
   outputFileTracingRoot: process.cwd(),
-  // The pages read content/ at build time; the Work page (revalidated daily) reads it again on the server.
+  // The pages read content/ at build time; the Projects page (revalidated hourly) reads it again on the server.
   outputFileTracingIncludes: { '/work': ['./content/**/*'], '/work/[slug]': ['./content/**/*'] },
   // Every page's canonical URL ends with a slash (/work/, /resume/); files (/resume.pdf) never do.
   trailingSlash: true,
   poweredByHeader: false,
   reactStrictMode: true,
-  // The old site's URLs, as permanent 301s.
+  // The old site's URLs, as permanent 301s; /resume.pdf forwards to his career-kit PDF for now, as a 307.
   async redirects() {
-    return redirects.map((r) => ({ source: r.from, destination: r.to, statusCode: 301 as const }));
+    return redirects.map((r) => ({ source: r.from, destination: r.to, statusCode: r.forNow ? 307 : 301 }));
   },
   async headers() {
     return [
@@ -54,8 +54,8 @@ const config: NextConfig = {
         headers: [{ key: 'Content-Disposition', value: 'inline; filename="Qijin-Xu-Resume.pdf"' }],
       },
       {
-        // the stills, the inscriptions and the link-preview cards: a day in the browser, refreshed behind the scenes
-        source: '/:dir(scenes|images|og|inscriptions)/:path*',
+        // the stills, the inscriptions, the link-preview cards and Home's game pictures: a day in the browser, refreshed behind the scenes
+        source: '/:dir(scenes|images|og|inscriptions|games)/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
       {
@@ -69,6 +69,16 @@ const config: NextConfig = {
           },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()' },
+        ],
+      },
+      {
+        // a project's own pictures (docs/SHOWCASE.md): each address carries the picture's own hash, so it is kept
+        // for good; and a picture opened by itself can do nothing (an SVG is only ever an image here). After the
+        // rule for every path, so this policy is the one that stands.
+        source: '/showcase/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'Content-Security-Policy', value: "default-src 'none'; style-src 'unsafe-inline'; sandbox" },
         ],
       },
     ];
