@@ -1,6 +1,18 @@
+'use client';
+
+import { SEAL_MARK } from '@/components/ui/Seal';
+import { SEAL_GLYPH, SEAL_STONE } from '@/components/ui/seal-shape';
+
 /**
- * The seal's ink filter, shared by every seal on the page (components/ui/Seal): the carved stone's chipped edge and
- * the sparse specks where the ink did not take. Decorative.
+ * What every seal on the page shares (components/ui/Seal), drawn once: the seal itself (the stone, with his
+ * surname's glyph cut out of it by a mask: each seal is a <use> of it) and the seal's ink filter (the carved stone's
+ * chipped edge and the sparse specks where the ink did not take; a commit's seal takes it too:
+ * features/writing/seals). Decorative. (Laid out with no size, never display: none: a drawing referred to from a
+ * hidden tree is not drawn in every browser.)
+ *
+ * A client component, though nothing in it ever changes: a server component's markup is sent twice, once as HTML and
+ * once in the page's data for React, and this drawing twice over was a kilobyte of every page's first packets. As a
+ * client component it is sent once, as HTML, and its outline rides in the script the header's seal already needed.
  */
 export function InkDefs() {
   return (
@@ -19,6 +31,15 @@ export function InkDefs() {
         <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -11 7.7" result="speck" />
         <feComposite in="d" in2="speck" operator="in" />
       </filter>
+      <symbol id={SEAL_MARK} viewBox="0 0 64 64" overflow="visible">
+        <mask id="seal-carve" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+          <rect width="64" height="64" fill="#fff" />
+          <path className="seal__glyph" d={SEAL_GLYPH} />
+        </mask>
+        <g filter="url(#seal-stone)">
+          <path className="seal__stone" mask="url(#seal-carve)" d={SEAL_STONE} />
+        </g>
+      </symbol>
     </svg>
   );
 }

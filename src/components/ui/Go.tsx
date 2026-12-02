@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 import { InlineLink } from '@/lib/inline';
-import { Arrow } from './Arrow';
+import { Way } from './Way';
 
-/** A way on: words on a ruled line and an arrow after them (prose.css .go). */
+/** A way on: a link whose words stand on a rule that runs on into an arrow's head (prose.css .go, ./Way). */
 export function Go({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   return (
     <InlineLink href={href} className={className ? `go ${className}` : 'go'}>
-      <span className="go__words">{children}</span>
-      <Arrow />
+      <Way>{children}</Way>
     </InlineLink>
   );
 }

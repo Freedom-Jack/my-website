@@ -12,9 +12,10 @@ import { tapsAndOverflow } from './support/taps';
  *   - the words on the paper: axe cannot judge contrast over the paper's grain (a background image), so it judges
  *     them again on the plain paper colour, with the band out of the way; what it still cannot decide (a link's
  *     drawn underline, a diagram's words) is sampled from the pixels really painted under it.
- *   - the words on the painting (the header's words, the page's title and the line under it, the next place's name):
- *     sampled from the pixels painted under them, at the page's top, once the band has stood back, and at the page's
- *     end: 4.5:1, or 3:1 for large text (the titles).
+ *   - the words on the painting (the header's words and what Home inscribes in its sky): sampled from the pixels
+ *     painted under them, at the page's top, once the page is being read, and at the page's end: 4.5:1.
+ *   - the ground under the words: as a page is read the painting lies behind it, under most of the paper
+ *     (styles/band.css). The page's faintest ink, the labels', still reads on the darkest of it: 4.5:1.
  *   - tap targets on a phone: every standalone target at least 44 px tall (a link inside a sentence is WCAG 2.5.8's
  *     exception).
  */
@@ -140,28 +141,34 @@ for (const size of [
 }
 
 // ------------------------------------------------------------------ the words on the painting
-/** The header's words (his name, the five places, the Ask's field), then what is inscribed: the line in English and
- *  where it is from. (The page's own title and the way on stand on the paper, where axe judges them.) */
+/** The header's words (his name, the five places, the Ask's field); the page's opening, its title and the lines with
+ *  it (on Home his name and the line about him), which from a small laptop's width up stand in the mist at the
+ *  painting's foot (styles/tokens.css --band-flow); and what is inscribed in Home's sky, the line in English and
+ *  where it is from. All sampled where they stand. (axe judges the opening too, on the plain paper.) */
 const HEADER = '.site-header__name, .site-nav a, .ask-door';
+const OPENING = 'main .page-head :is(h1, p, span, cite, time, a), main #name, main #name + p';
 const LINE = 'main .inscription .inscription__en > span';
 const FROM = 'main .inscription .inscription__en > cite';
 
 async function wordsOnThePainting(page: Page, route: Route, where: 'top' | 'settled' | 'end') {
   const fail: string[] = [];
   const read: string[] = [];
-  const sample = async (sel: string, need?: number) => {
+  const sample = async (sel: string, need?: number, own = false) => {
     const all = page.locator(sel);
     let n = 0;
     for (let i = 0; i < (await all.count()); i++) {
       const el = all.nth(i);
-      // (what a reader sees: laid out, not let out of sight, inside the window)
-      const seen = await el.evaluate((e) => {
+      // (what a reader sees: laid out, not let out of sight, inside the window; `own`: with words of its own, not
+      // only its children's)
+      const seen = await el.evaluate((e, ownWords) => {
+        if (ownWords && ![...e.childNodes].some((c) => c.nodeType === Node.TEXT_NODE && c.textContent?.trim()))
+          return false;
         if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
         for (let x: Element | null = e; x; x = x.parentElement)
           if (Number(getComputedStyle(x).opacity) < 0.99) return false;
         const b = e.getBoundingClientRect();
         return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight;
-      });
+      }, own);
       if (!seen) continue;
       const c = await sampledContrast(page, el, { inPlace: true, need });
       const words = (await el.innerText()).trim().replace(/\s+/g, ' ').slice(0, 28);
@@ -176,13 +183,21 @@ async function wordsOnThePainting(page: Page, route: Route, where: 'top' | 'sett
   // the header's words stand fixed: on the sky at the page's top, on the header's own paper after. Always there,
   // always 4.5:1 (a narrow phone shows the seal alone for his name: the five places and the Ask at the least)
   expect(await sample(HEADER, 4.5), `${route.id}, ${where}: the header's words`).toBeGreaterThanOrEqual(6);
-  if (where === 'top' && route.id === 'home') {
-    // what is inscribed in Home's sky: small text, 4.5:1
+  if (where === 'top') {
+    // the page's opening, where it stands at the page's top: every one of its words (3:1 for the large, 4.5:1 for
+    // the rest)
     expect(
-      await sample(LINE, 4.5),
-      `${route.id}: the inscription's line is in the window at the page's top`,
+      await sample(OPENING, undefined, true),
+      `${route.id}: the opening's words are in the window at the page's top`,
     ).toBeGreaterThan(0);
-    await sample(FROM, 4.5);
+    // what is inscribed in Home's sky: small text, 4.5:1
+    if (route.id === 'home') {
+      expect(
+        await sample(LINE, 4.5),
+        `${route.id}: the inscription's line is in the window at the page's top`,
+      ).toBeGreaterThan(0);
+      await sample(FROM, 4.5);
+    }
   }
   return { fail, read };
 }
@@ -195,7 +210,9 @@ for (const size of [
 ] as const) {
   test.describe(`the words on the painting, ${size.name}`, () => {
     test.use(size.use);
-    test('the header and what is inscribed stay readable as the painting moves', async ({ page }) => {
+    test('the header, the page’s opening and what is inscribed stay readable as the painting moves', async ({
+      page,
+    }) => {
       test.setTimeout(120_000);
       const fail: string[] = [];
       for (const r of ROUTES) {
@@ -205,6 +222,83 @@ for (const size of [
           await scrollTo(page, where === 'top' ? 0 : where === 'settled' ? size.use.viewport.height : 1e6);
           const got = await wordsOnThePainting(page, r, where);
           fail.push(...got.fail);
+        }
+      }
+      expect(fail).toEqual([]);
+    });
+  });
+}
+
+// ------------------------------------------------------------------ the ground under the words
+/**
+ * The contrast of the labels' ink (--ink-3, the faintest the page writes with) against the darkest of the ground as
+ * it is painted now, the words out of the way: the darkest 8 px patch of the window (a glyph stands on a patch, not
+ * on one pixel).
+ */
+async function groundContrast(page: Page) {
+  const style = await page.addStyleTag({
+    content: 'main > *, .tail, .site-header, nextjs-portal { visibility: hidden !important; }',
+  });
+  const png = await page.screenshot({ caret: 'hide' });
+  await style.evaluate((n) => (n as Element).remove());
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d')!;
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const lin = (v: number) => {
+      const x = v / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    };
+    const lum = (r: number, gg: number, b: number) => 0.2126 * lin(r) + 0.7152 * lin(gg) + 0.0722 * lin(b);
+    const n = Math.max(1, Math.round((8 * c.width) / innerWidth));
+    let darkest = 1;
+    for (let y = 0; y + n <= c.height; y += n)
+      for (let x = 0; x + n <= c.width; x += n) {
+        let r = 0;
+        let gg = 0;
+        let b = 0;
+        for (let j = 0; j < n; j++)
+          for (let i = 0; i < n; i++) {
+            const at = ((y + j) * c.width + x + i) * 4;
+            r += d[at]!;
+            gg += d[at + 1]!;
+            b += d[at + 2]!;
+          }
+        darkest = Math.min(darkest, lum(r / (n * n), gg / (n * n), b / (n * n)));
+      }
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--ink-3)';
+    document.body.append(probe);
+    const ink = getComputedStyle(probe)
+      .color.match(/[\d.]+/g)!
+      .map(Number);
+    probe.remove();
+    return Math.round(((darkest + 0.05) / (lum(ink[0]!, ink[1]!, ink[2]!) + 0.05)) * 100) / 100;
+  }, png.toString('base64'));
+}
+
+for (const size of [
+  { name: 'a laptop (1440 × 900)', use: { viewport: { width: 1440, height: 900 } } },
+  { name: 'a phone (390 × 844)', use: PHONE },
+] as const) {
+  test.describe(`the ground under the words, ${size.name}`, () => {
+    test.use(size.use);
+    test('the labels’ ink reads on the darkest of the painting behind the page', async ({ page }) => {
+      const fail: string[] = [];
+      // (Home and About stand at the peaks, the darkest place on the scroll)
+      for (const r of ROUTES.filter((x) => ['home', 'about', 'work', 'note', 'contact'].includes(x.id))) {
+        await page.goto(r.path);
+        await settle(page);
+        for (const where of ['read', 'end'] as const) {
+          await scrollTo(page, where === 'read' ? size.use.viewport.height : 1e6);
+          const c = await groundContrast(page);
+          if (c < 4.5) fail.push(`${r.id}, ${where}: ${c}:1`);
         }
       }
       expect(fail).toEqual([]);

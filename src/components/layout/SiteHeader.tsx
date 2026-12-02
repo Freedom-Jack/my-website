@@ -9,8 +9,7 @@ import { useCurrent } from '@/features/chrome/current';
 /**
  * The header: one bar on every page. His seal and name (the way home: a button, its accessible name "Qijin Xu,
  * home"), the places along the scroll in the painting's order (content/site.ts), and the Ask's field. At a page's
- * top it stands on the painting's sky; as the page is read it takes its paper, with a ribbon of the painting under
- * it (styles/shell.css, styles/band.css).
+ * top it stands on the painting's sky; as the page is read it takes its paper (styles/shell.css).
  */
 export function SiteHeader() {
   const current = useCurrent();
@@ -32,7 +31,9 @@ export function SiteHeader() {
             {site.nav.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} aria-current={current(item.href)} prefetch={false}>
-                  {item.label}
+                  <span className="site-nav__word" data-word={item.label}>
+                    {item.label}
+                  </span>
                 </Link>
               </li>
             ))}

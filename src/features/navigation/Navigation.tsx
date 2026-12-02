@@ -1,10 +1,11 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { normPath, type Place, placeForPath } from '@/features/landscape/places';
 import { landscape } from '@/features/landscape/store';
 import { currentMain, placeOf, targetsOf } from '@/features/landscape/targets';
+import { afterFirstScreen } from '@/features/chrome/first-screen';
 import { quiet } from '@/features/chrome/still';
 import { liftBand } from './band';
 import { fly, warmFlight } from './flight';
@@ -19,6 +20,9 @@ import { cut, enter, exit, restore, travel } from './transition';
  * table before the page arrives, and its figures prepared off the main thread on hover), then the router swaps the
  * page. When the new <main> is in, the page is scrolled (to the top, or its #fragment), the painting is rebound to
  * its band, focus goes to its h1, the route announcer reads its title, and the new words fade in.
+ * A change made on the tail's scroll (components/layout/ScrollMap) keeps the reader at the tail instead: the new page
+ * comes in with its tail where the old one stood, the focus stays on the place pressed, and the scroll in the tail
+ * rolls to the new place.
  * Back/forward: the content is there at once, at the place the reader left it (the position is kept per path for
  * the session), and the painting pans back behind it.
  * Not caught: modified clicks, new tabs, downloads, files (/resume.pdf, /resume.json), other origins.
@@ -53,6 +57,20 @@ interface Pending {
   ctrl: AbortController;
   /** the band, off the scroll's clock for the change (band.ts liftBand) */
   band: { release(): void; cancel(): void };
+  /** a change asked for on the tail's scroll: where the tail's top stood in the window (px). The new page comes in
+   *  with its tail at the same height, so the reader stays at the scroll and watches it roll to the new place. */
+  tail?: number;
+}
+
+/** Bring the tail's top to `y` px down the window (a change made from the tail's scroll: the reader stays there). */
+function holdTail(y: number) {
+  const tail = document.querySelector('.tail');
+  if (!tail) return;
+  const html = document.documentElement;
+  const prev = html.style.scrollBehavior;
+  html.style.scrollBehavior = 'auto';
+  scrollTo({ top: Math.max(0, tail.getBoundingClientRect().top + scrollY - y), behavior: 'instant' });
+  html.style.scrollBehavior = prev;
 }
 
 function eligible(a: HTMLAnchorElement | null, e: MouseEvent | null): URL | null {
@@ -131,7 +149,7 @@ export function Navigation() {
       if (main) travel(landscape.get(), placeOf(main), { back: true });
     };
 
-    const navigate = (url: URL) => {
+    const navigate = (url: URL, fromTail = false) => {
       const old = pending.current;
       if (old) {
         old.ctrl.abort();
@@ -142,8 +160,19 @@ export function Navigation() {
       const dest = placeForPath(url.pathname);
       const ctrl = new AbortController();
       const href = url.pathname + url.search + url.hash;
-      // (the band leaves the scroll's clock for the change: it eases to full size, where the new page's top has it)
-      const p: Pending = { url, dest, watchdog: 0, pushed: false, ctrl, band: liftBand() };
+      // (the band leaves the scroll's clock for the change: it eases to full size, where the new page's top has it.
+      // Not from the tail's scroll: the reader stays at the tail, the painting stays sunk in the paper behind it, and
+      // the scroll in the tail is what rolls to the new place)
+      const tail = fromTail ? document.querySelector('.tail')?.getBoundingClientRect().top : undefined;
+      const p: Pending = {
+        url,
+        dest,
+        watchdog: 0,
+        pushed: false,
+        ctrl,
+        band: tail === undefined ? liftBand() : { release() {}, cancel() {} },
+        tail,
+      };
       pending.current = p;
       savePos(location.pathname);
       router.prefetch(url.pathname + url.search);
@@ -173,8 +202,10 @@ export function Navigation() {
     };
 
     const onClick = (e: MouseEvent) => {
-      const url = eligible(anchorOf(e), e);
+      const a = anchorOf(e);
+      const url = eligible(a, e);
       if (!url) return;
+      const fromTail = !!a?.closest('.scrollmap');
       if (samePage(url)) {
         if (pending.current && !pending.current.pushed) {
           e.preventDefault();
@@ -183,11 +214,12 @@ export function Navigation() {
         }
         if (url.hash) return; // the fragment: the browser's (and Next's) own scroll
         e.preventDefault();
-        if (scrollY > 0) scrollTo({ top: 0, behavior: quiet() ? 'instant' : 'smooth' });
+        // (this page's own place on the tail's scroll: the reader is already there)
+        if (scrollY > 0 && !fromTail) scrollTo({ top: 0, behavior: quiet() ? 'instant' : 'smooth' });
         return;
       }
       e.preventDefault();
-      navigate(url);
+      navigate(url, fromTail);
     };
 
     const onIntent = (e: Event) => {
@@ -205,8 +237,8 @@ export function Navigation() {
       leftAt.current = max > 0 ? scrollY / max : 0;
     };
     // A touch gives no warning before its tap. Where the engine does not run (a narrow window, or a wide one the
-    // probe has left on the still), the flight's strip is fetched once the page has loaded and the browser is idle,
-    // so the first page change flies too. Never under
+    // probe has left on the still), the flight's strip is fetched once the page's first screen is done
+    // (features/chrome/first-screen) and the browser is idle, so the first page change flies too. Never under
     // reduced motion, Still or Save-Data.
     let idle = 0;
     const warm = () => {
@@ -221,8 +253,7 @@ export function Navigation() {
           ? requestIdleCallback(warm, { timeout: 4000 })
           : window.setTimeout(warm, 2500);
     };
-    if (document.readyState === 'complete') whenIdle();
-    else addEventListener('load', whenIdle, { once: true });
+    const offWarm = afterFirstScreen(whenIdle);
 
     addEventListener('popstate', onPop);
     document.addEventListener('click', onClick, true);
@@ -230,7 +261,7 @@ export function Navigation() {
     document.addEventListener('focusin', onIntent);
     document.addEventListener('pointerdown', onIntent, { passive: true });
     return () => {
-      removeEventListener('load', whenIdle);
+      offWarm();
       if (idle) (typeof cancelIdleCallback === 'function' ? cancelIdleCallback : clearTimeout)(idle);
       removeEventListener('popstate', onPop);
       document.removeEventListener('click', onClick, true);
@@ -239,6 +270,14 @@ export function Navigation() {
       document.removeEventListener('pointerdown', onIntent);
     };
   }, [router]);
+
+  // ------------------------------------------------------------------ arriving from the tail: before the first paint
+  // (a change made on the tail's scroll: the new page is another height, so its tail is put back where the old one
+  // stood before anything is painted, and the tail never jumps under the reader's eye)
+  useLayoutEffect(() => {
+    const p = pending.current;
+    if (p?.tail !== undefined && normPath(p.url.pathname) === normPath(pathname)) holdTail(p.tail);
+  }, [pathname]);
 
   // ------------------------------------------------------------------ arriving: the new <main> is in
   useEffect(() => {
@@ -263,6 +302,7 @@ export function Navigation() {
       const prev = html.style.scrollBehavior;
       html.style.scrollBehavior = 'auto';
       if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      else if (kind === 'push' && p?.tail !== undefined) holdTail(p.tail);
       else if (kind === 'push') scrollTo({ top: 0, behavior: 'instant' });
       else scrollTo({ top: savedPos(pathname) ?? 0, behavior: 'instant' }); // (pop: where the reader left this page)
       html.style.scrollBehavior = prev;
@@ -305,7 +345,9 @@ export function Navigation() {
 
     // (Back and Forward return the reader to where they were: the focus is not taken to the title, or the next
     // Tab would throw that place away)
-    if (kind !== 'pop' || target) focusTitle(main, target);
+    // (nor after a change made on the tail's scroll: the reader's place is the scroll, and the focus stays on the
+    // place just pressed; Next's route announcer still says the new page's title)
+    if ((kind !== 'pop' && p?.tail === undefined) || target) focusTitle(main, target);
     if (kind === 'push') void enter(main);
   }, [pathname]);
 

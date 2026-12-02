@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { isSoftware, ROUTES, settle } from './support/pages';
+import { isSoftware, ROUTES, scrollTo, settle } from './support/pages';
 
 // (on a software rasteriser the painting runs still, so the DOM-only route checks answer at once, not minutes in)
 test.beforeEach(async ({ page }) => {
@@ -62,4 +62,21 @@ test('an address that is not a page shows the 404, with a way back', async ({ pa
   expect(res!.status()).toBe(404);
   await expect(page.locator('main')).toHaveAttribute('data-page', 'not-found');
   await expect(page.locator("main a[href='/']").first()).toBeVisible();
+});
+
+test('a place pressed on the tail’s scroll changes the page and keeps the reader at the tail', async ({ page }) => {
+  await page.goto('/work/');
+  await settle(page);
+  await scrollTo(page, 1e6);
+  const tailTop = () => page.evaluate(() => document.querySelector('.tail')!.getBoundingClientRect().top);
+  const before = await tailTop();
+  await page.locator('.tail .scrollmap a[href="/writing/"]').click();
+  await expect(page).toHaveURL(/\/writing\/$/);
+  await expect(page.locator('.tail .scrollmap a[aria-current]')).toHaveAttribute('href', '/writing/');
+  await settle(page);
+  // the tail stands where it stood: the reader has not been taken to the new page's top
+  expect(Math.abs((await tailTop()) - before)).toBeLessThan(4);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  // ...and the focus is still on the scroll, on the place pressed
+  expect(await page.evaluate(() => document.activeElement?.closest('.scrollmap') !== null)).toBe(true);
 });
