@@ -6,7 +6,7 @@ import { pageMetadata } from '@/lib/seo';
 export const metadata: Metadata = pageMetadata(resumePage.meta, '/resume/', {
   alternates: {
     types: {
-      'application/pdf': [{ url: '/resume.pdf', title: 'Résumé (PDF)' }],
+      'application/pdf': [{ url: resumePage.pdfHref, title: 'Résumé (PDF)' }],
       'application/json': [{ url: '/resume.json', title: 'JSON Resume' }],
     },
   },

@@ -1,17 +1,37 @@
-/* The Résumé (/resume/): the terraced fields. A plain document, ruled row on row. Three edges hold every row: the
-   rail (column one: the dates), column three (what he did) and column eight (where, and the second column of a
-   role's highlights). On paper the same document prints black on white, in at most two pages. */
+/* The Résumé (/resume/): the terraced fields. His résumé as a page: the letterhead, the terraces, then each section
+   a ruled block, its name in the rail (columns one to three) and what it holds beside it (four to twelve). On paper
+   the same document prints black on white, in at most two pages. */
 
 /* what only paper needs (the addresses in the letterhead, the closing line) */
 .inPrint {
   display: none;
 }
 
+/* ---------- on a screen the document is one leaf: a sheet of its own paper lying on the page ---------- */
+@media screen {
+  .cv {
+    --gutter: clamp(1.125rem, 3.2vw, 3rem);
+    width: min(100% - 2 * clamp(1rem, 4vw, 4rem), 76rem);
+    margin: clamp(1.25rem, 2.5vw, 2rem) auto 0;
+    padding-block: clamp(1.5rem, 3vw, 2.75rem);
+    background: var(--leaf);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-leaf);
+  }
+  .cv :global(.row) {
+    max-width: none;
+  }
+  .cv :global(.sec--first) {
+    padding-top: 0;
+  }
+}
+
 /* ---------- the letterhead: the first row under the mist ---------- */
 .head {
   row-gap: var(--s-4);
   align-items: end;
-  padding-bottom: clamp(1.25rem, 2.2vw, 2rem);
+  padding-bottom: clamp(1rem, 1.8vw, 1.5rem);
 }
 .who {
   grid-column: 1 / span 8;
@@ -20,11 +40,8 @@
   max-width: none;
   margin-left: -0.03em;
 }
-.jobTitle {
-  margin-top: var(--s-2);
-}
 .cv .facts {
-  grid-column: 1 / span 8;
+  margin-top: var(--s-3);
   color: var(--ink-2);
 }
 /* a run of short items with a middle dot between them. Each item carries its dot in its own left padding, pulled
@@ -37,7 +54,7 @@
   flex-wrap: wrap;
   align-items: center;
   column-gap: var(--dot);
-  margin: -0.875rem -6px;
+  margin: calc(var(--s-3) - 0.875rem) -6px -0.875rem;
   padding: 0.875rem 6px;
   overflow: clip;
 }
@@ -53,14 +70,13 @@
   text-align: center;
   color: var(--ink-4);
 }
-/* (a profile's link is a line of small type: its reach is 44 px tall all the same, without moving a line) */
+/* (a link in that line is small type: its reach is 44 px tall all the same, without moving a line) */
 .facts a {
   padding-block: 0.875rem;
 }
-/* at the right: the PDF, the JSON and the email, and the date */
+/* at the right: the PDF, the JSON, and the date */
 .side {
   grid-column: 10 / -1;
-  grid-row: 1 / span 2;
   display: grid;
   justify-items: start;
 }
@@ -75,84 +91,100 @@
   min-height: 2.75rem;
 }
 
-/* ---------- a section: its name, then its ruled rows ---------- */
+/* ---------- a section: a firm rule over it, its name in the rail, what it holds beside it ---------- */
 .sec {
-  padding-block: clamp(1.5rem, 2.9vw, 2.625rem);
+  row-gap: var(--s-4);
+  align-items: start;
+  padding-block: clamp(1.75rem, 3vw, 2.75rem);
 }
-.sec:last-of-type {
-  padding-bottom: clamp(3rem, 6.4vw, 6rem);
-}
-.cv .secLabel {
+.sec::before {
+  content: '';
   grid-column: 1 / -1;
-  padding-bottom: var(--s-3);
-  color: var(--ink-2);
-}
-.rows {
-  grid-column: 1 / -1;
+  margin-top: calc(clamp(1.75rem, 3vw, 2.75rem) * -1);
+  margin-bottom: clamp(0.5rem, 1.4vw, 1.25rem);
   border-top: 1px solid var(--line-2);
 }
-.line {
+.sec:last-of-type {
+  padding-bottom: clamp(3rem, 6.4vw, 5rem);
+}
+.secName {
+  grid-column: 1 / span 3;
+  font: 500 clamp(1.25rem, 1.6vw, 1.5rem) / 1.2 var(--font-ink);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-synthesis: none;
+}
+.body {
+  grid-column: 4 / -1;
+  min-width: 0;
+}
+
+/* Summary: the opening */
+.cv .opening {
+  max-width: 44rem;
+}
+
+/* Technical Skills: a ruled row a group, its name, then its tools */
+.skills {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.skill {
+  display: grid;
+  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
   column-gap: var(--gap);
   align-items: baseline;
-  padding-block: var(--s-5) var(--s-6);
+  padding-block: var(--s-3);
 }
-.line + .line {
+.skill + .skill {
   border-top: 1px solid var(--line);
 }
-/* the rail: when */
-.cv .when {
-  grid-column: 1 / span 2;
-  grid-row: 1;
-  color: var(--ink-2);
+.skill:first-child {
+  padding-top: 0.125rem;
 }
-.position,
-.what {
-  grid-column: 3 / span 5;
-  grid-row: 1;
+.skill dt {
+  color: var(--ink-3);
 }
-.org,
-.note {
-  grid-column: 8 / -1;
-  grid-row: 1;
-}
-.cv .org {
-  color: var(--ink-2);
+.skill dd {
+  font-size: var(--t-small);
+  line-height: 1.58;
+  color: var(--ink);
 }
 
-/* ---------- Summary: the opening ---------- */
-.summary {
+/* Experience: each employer once, its roles stacked under it; a line of two ends: what, and where or when */
+.employer + .employer {
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+.lineOf {
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--s-5);
+  row-gap: var(--s-1);
 }
-.cv .railLabel {
-  grid-column: 1 / span 2;
+.employerName {
+  font: 500 1.1875rem / 1.3 var(--font-text);
+  letter-spacing: -0.008em;
+  color: var(--ink);
+}
+.cv .right {
   color: var(--ink-2);
+  white-space: nowrap;
 }
-.cv .opening {
-  grid-column: 3 / span 8;
+.roles {
+  margin-top: var(--s-4);
 }
-
-/* ---------- Experience: the position, the organisation under it, the highlights in two columns ---------- */
-.role .position {
-  grid-column: 3 / -1;
+.role + .role {
+  margin-top: var(--s-5);
 }
-.cv .role .org {
-  grid-column: 3 / -1;
-  grid-row: 2;
-  margin-top: var(--s-1);
-}
-/* (where the rail is narrow the dates take two lines: they stand down the role's rows, so the organisation stays
-   close under the position) */
-@media screen and (min-width: 62rem) {
-  .cv .role .when {
-    grid-row: 1 / span 3;
-  }
+.position {
+  font: 500 1.0625rem / 1.35 var(--font-text);
+  color: var(--ink);
 }
 .points {
-  grid-column: 3 / -1;
-  grid-row: 3;
-  margin-top: var(--s-4);
+  margin-top: var(--s-3);
   padding: 0;
   list-style: none;
   font-size: var(--t-small);
@@ -161,10 +193,10 @@
 }
 .pointsTwo {
   columns: 2;
-  column-gap: var(--gap);
+  column-gap: var(--s-6);
 }
 /* a highlight's marker: one short stroke hung in the indent, quiet. A border, so paper prints it; in the flow and
-   unpositioned, so the PDF's text keeps the document's order (see "Paper", below) */
+   unpositioned, so the printed text keeps the document's order (see "Paper", below) */
 .points li {
   padding-left: 1.5rem;
   text-indent: -1.5rem;
@@ -182,74 +214,76 @@
   vertical-align: 0.3em;
   border-top: 1px solid var(--line-2);
 }
+/* a highlight that opens on an award carries the award's mark, as the terraces draw it */
+@media screen {
+  .points li.award::before {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    margin-right: 1.0625rem;
+    margin-left: 0.15rem;
+    vertical-align: 0.08em;
+    border: 0;
+    border-radius: 50%;
+    background: var(--indigo);
+  }
+}
 
-/* ---------- Awards and certifications ---------- */
-.record {
-  padding-block: var(--s-4);
-}
-.what {
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.006em;
+/* the record's counts, inked: in the opening and a role's highlights, each result stands in the painting's own
+   face, a shade darker, over a dab of azurite (as the site's large figures stand), so an eye running down the page
+   finds the numbers and a reader reads straight through them */
+@media screen {
+  .opening b,
+  .points b {
+    position: relative;
+    isolation: isolate;
+    font-family: var(--font-ink);
+    font-weight: 500;
+    font-size: 1.1em;
+    line-height: 1;
+    letter-spacing: -0.012em;
+    font-variant-numeric: lining-nums;
+    font-synthesis: none;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .opening b::before,
+  .points b::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0.12em -0.16em -0.04em -0.12em;
+    border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+    background: radial-gradient(closest-side, rgb(46 121 176 / 0.16), rgb(46 121 176 / 0.06) 70%, rgb(46 121 176 / 0));
+  }
 }
 
-/* ---------- Skills: four ruled columns, on the page's own columns (one, four, seven, ten); the hairline between
-   two groups runs down the middle of the gap ---------- */
-.skills {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: var(--gap);
-  padding-top: var(--s-5);
-  border-top: 1px solid var(--line-2);
+/* Education: the school and where, the degree and when, the honours */
+.honours {
+  margin-top: var(--s-2);
+  color: var(--ink-2);
 }
-.skill {
-  margin-left: calc(var(--gap) / -2);
-  padding-left: calc(var(--gap) / 2);
-  padding-right: var(--s-2);
-  border-left: 1px solid var(--line);
-}
-.skill:first-child {
-  margin-left: 0;
-  padding-left: 0;
-  border-left: 0;
-}
-.skill dt {
-  margin-bottom: var(--s-2);
-  color: var(--ink-3);
-}
-.skill dd {
+
+/* Certifications: one a line */
+.certs {
+  font-size: var(--t-small);
+  line-height: 1.58;
   color: var(--ink);
 }
-
-/* ---------- Education ---------- */
-.school {
-  row-gap: var(--s-1);
-}
-.cv .school .note {
-  --dot: 1.4em;
-}
-.school .org {
-  grid-column: 3 / span 5;
-  grid-row: 2;
-}
-.school .note {
-  grid-row: 1 / span 2;
+.certs li + li {
+  margin-top: var(--s-2);
 }
 
 .foot {
   display: none;
 }
 
-/* ---------- tablets: the rail takes three columns, a role's highlights run in one ---------- */
+/* ---------- tablets: the section's name over what it holds; a role's highlights run in one column ---------- */
 @media screen and (max-width: 61.99rem) {
   .who,
-  .cv .facts {
+  .side {
     grid-column: 1 / -1;
   }
   .side {
-    grid-column: 1 / -1;
-    grid-row: auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -261,68 +295,22 @@
     min-height: 2.75rem;
     padding-block: 0;
   }
-  .cv .railLabel,
-  .cv .opening {
+  .secName,
+  .body {
     grid-column: 1 / -1;
   }
-  .cv .railLabel {
-    padding-bottom: var(--s-3);
-  }
-  .cv .when {
-    grid-column: 1 / span 3;
-  }
-  .position,
-  .what {
-    grid-column: 4 / -1;
-  }
-  .role .position,
-  .cv .role .org {
-    grid-column: 4 / -1;
-  }
-  .org,
-  .note,
-  .school .org {
-    grid-column: 4 / -1;
-    grid-row: 2;
-  }
-  .school .note {
-    grid-row: 3;
-  }
-  .record,
-  .school {
-    row-gap: var(--s-1);
-  }
-  .points {
-    grid-column: 4 / -1;
+  .sec {
+    row-gap: var(--s-3);
   }
   .pointsTwo {
     columns: auto;
   }
-  /* two by two: a hairline between the two rows as between the two columns */
-  .skills {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--s-5);
-  }
-  .skill {
-    padding-bottom: var(--s-2);
-  }
-  .skill:nth-child(odd) {
-    margin-left: 0;
-    margin-right: calc(var(--gap) / -2);
-    padding-left: 0;
-    padding-right: calc(var(--gap) / 2 + var(--s-2));
-    border-left: 0;
-  }
-  .skill:nth-child(n + 3) {
-    padding-top: var(--s-5);
-    border-top: 1px solid var(--line);
-  }
 }
 
-/* ---------- phones: one column; the date stands over its row ---------- */
+/* ---------- phones: a skill group's name over its tools ---------- */
 @media screen and (max-width: 39.99rem) {
-  /* the letterhead's record line breaks where it means to: who and where, then the two profiles (an empty item
-     as wide as the line, ordered between them) */
+  /* the letterhead's record line breaks where it means to: where and the email, then the two profiles (an empty
+     item as wide as the line, ordered between them) */
   .facts::after {
     content: '';
     flex-basis: 100%;
@@ -331,49 +319,17 @@
   .facts .profile {
     order: 2;
   }
-  .line {
+  .skill {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .cv .when,
-  .position,
-  .role .position,
-  .what,
-  .org,
-  .cv .role .org,
-  .note,
-  .school .org,
-  .school .note,
-  .points {
-    grid-column: 1;
-    grid-row: auto;
-  }
-  .cv .when {
-    order: -1;
-    margin-bottom: var(--s-1);
-  }
-  .skills {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0;
-    padding-top: 0;
-  }
-  .skill:nth-child(n) {
-    margin-inline: 0;
-    padding: var(--s-4) 0;
-    border-left: 0;
-  }
-  .skill:nth-child(-n + 2) {
-    border-top: 0;
-  }
-  .skill + .skill {
-    border-top: 1px solid var(--line);
+    row-gap: var(--s-1);
   }
 }
 
 /* ==========================================================================
-   Paper: this stylesheet is the PDF (tools/build-pdf.ts prints the page). Letter and A4, at most two pages, black
-   on white: no painting, no header, no tail, nothing only a screen can use. Everything stays in the
-   normal flow, unpositioned (a positioned box paints after the rest, and a résumé parser reads the paint order),
-   so the PDF's text runs in the document's own order. Lengths are the paper's (mm, pt).
+   Paper: what prints when the page is printed. Letter and A4, at most two pages, black on white: no painting, no
+   drawing, no header, no tail, nothing only a screen can use. Everything stays in the normal flow, unpositioned (a
+   positioned box paints after the rest, and a résumé parser reads the paint order), so the printed text runs in the
+   document's own order. Lengths are the paper's (mm, pt).
    ========================================================================== */
 @media print {
   @page {
@@ -391,7 +347,7 @@
     word-spacing: 0.02em; /* helps a PDF's text extraction find every space */
   }
   .page {
-    --rail: 35mm;
+    --rail: 32mm;
     --hair: 0.35pt solid #777;
     min-height: 0;
     padding-top: 0;
@@ -415,144 +371,125 @@
     color: inherit;
     text-decoration: none;
   }
-  .page :global(:is(.rec, .label, .lead, .small, .soft, .h-item)) {
+  .page :global(:is(.rec, .label, .lead, .small, .soft)) {
     color: #000;
   }
   .page :global(:is(p, li, dd)) {
     orphans: 2;
     widows: 2;
   }
-
-  /* the letterhead: the name and the title at the left, the addresses stacked at the right */
-  .cv .head {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 8mm;
-    align-items: end;
-    padding: 0 0 4.4mm;
-    border-bottom: var(--hair);
+  /* (the counts print in the line's own type) */
+  .page b {
+    font: inherit;
   }
-  .cv .who {
-    grid-column: 1;
+
+  /* the letterhead: the name, then the record line */
+  .cv .head {
+    display: block;
+    padding: 0 0 3.6mm;
   }
   .cv .name {
     margin-left: -0.02em;
-    font-size: 31pt;
+    font-size: 27pt;
     line-height: 1;
     color: #000;
   }
-  .cv .jobTitle {
-    margin-top: 1.6mm;
-    font-size: 12pt;
-    line-height: 1.25;
-    letter-spacing: -0.008em;
-  }
   .cv .facts {
-    grid-column: 2;
-    display: grid;
-    justify-items: end;
-    row-gap: 0.2mm;
-    margin: 0;
+    margin: 1.8mm 0 0;
     padding: 0;
     overflow: visible;
-    font-size: 7.6pt;
+    font-size: 8pt;
     line-height: 1.4;
     color: #000;
   }
-  .cv .facts > li {
+  .cv .facts > li:first-child {
     margin-left: 0;
     padding-left: 0;
   }
-  .cv .facts > li::before {
+  .cv .facts > li:first-child::before {
     content: none;
   }
   .dots > li::before {
     color: #555;
   }
 
-  /* a section: its name, a hairline, its rows */
+  /* a section: a hairline, its name in the rail, what it holds beside it */
   .sec,
   .sec:last-of-type {
-    padding-block: 4.2mm 0;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    row-gap: 0;
+    padding-block: 3mm 0;
+    border-top: var(--hair);
   }
-  .cv .secLabel,
-  .cv .railLabel {
-    padding-bottom: 1.5mm;
-    font-size: 6.9pt;
-    letter-spacing: 0.06em; /* (wider, and a PDF's text comes out as "S U M M A R Y": a résumé parser misses the heading) */
+  .sec::before {
+    content: none;
+  }
+  .secName {
+    grid-column: 1;
+    padding-top: 0.3mm;
+    font: 500 7pt / 1.4 var(--font-text);
+    letter-spacing: 0.06em; /* (wider, and a PDF's text comes out as "S U M M A R Y": a résumé parser misses it) */
+    text-transform: uppercase;
     color: #000;
     break-after: avoid;
   }
-  .rows,
-  .skills {
-    border-top: var(--hair);
-  }
-  .line {
-    grid-template-columns: var(--rail) minmax(0, 1fr);
-    column-gap: 0;
-    padding-block: 2.1mm 2.4mm;
-  }
-  .line + .line {
-    border-top: var(--hair);
-  }
-  .cv .when {
-    grid-column: 1;
-    grid-row: 1;
-    font-size: 7.6pt;
-    line-height: 1.5;
-    color: #000;
-  }
-  .position,
-  .what {
+  .body {
     grid-column: 2;
-    grid-row: 1;
-    font-size: 10.6pt;
-    line-height: 1.3;
-  }
-  .cv .org {
-    grid-column: 2;
-    grid-row: 2;
-    font-size: 7.6pt;
-    color: #000;
-  }
-
-  /* Summary: its name in the rail, the paragraph beside it */
-  .cv .summary {
-    grid-template-columns: var(--rail) minmax(0, 1fr);
-  }
-  .cv .railLabel {
-    grid-column: 1;
-    padding-bottom: 0;
   }
   .cv .opening {
-    grid-column: 2;
+    max-width: none;
     font-size: 9.6pt;
     line-height: 1.44;
     letter-spacing: 0;
   }
 
-  /* Experience: a role is never cut in two (its head, its highlights: one piece on one page) */
+  .skill {
+    grid-template-columns: 34mm minmax(0, 1fr);
+    column-gap: 3mm;
+    padding-block: 0.5mm;
+    border: 0 !important;
+    break-inside: avoid;
+  }
+  .skill dt {
+    font-size: 8pt;
+    color: #000;
+  }
+  .skill dd {
+    font-size: 9.3pt;
+    line-height: 1.4;
+  }
+
+  .employer + .employer {
+    margin-top: 2.4mm;
+    padding-top: 2mm;
+    border-top: var(--hair);
+  }
+  .employerName {
+    font-size: 10.6pt;
+    color: #000;
+  }
+  .cv .right {
+    font-size: 8pt;
+    color: #000;
+  }
+  .roles {
+    margin-top: 1mm;
+  }
   .role {
     break-inside: avoid;
   }
-  .role .position {
-    grid-column: 2;
+  .role + .role {
+    margin-top: 2mm;
   }
-  .cv .role .org {
-    grid-column: 2;
-    margin-top: 0.3mm;
-  }
-  .position,
-  .org,
-  .when {
+  .position {
+    font-size: 9.8pt;
+    line-height: 1.3;
     break-after: avoid;
-    break-inside: avoid;
   }
   .points,
   .pointsTwo {
-    grid-column: 2;
-    grid-row: 3;
     columns: auto;
-    margin-top: 1.3mm;
+    margin-top: 0.8mm;
     font-size: 9.3pt;
     line-height: 1.4;
     color: #000;
@@ -563,63 +500,21 @@
     text-indent: -4mm;
   }
   .points li + li {
-    margin-top: 0.8mm;
+    margin-top: 0.6mm;
   }
   .points li::before {
     width: 2mm;
     margin-right: 2mm;
     border-top: 0.5pt solid #555;
   }
-
-  /* Awards and certifications; Education: the year, the name, the note, in one line */
-  .record,
-  .school {
-    grid-template-columns: calc(var(--rail) - 4mm) minmax(0, 1.7fr) minmax(0, 1fr);
-    column-gap: 4mm;
-    row-gap: 0.3mm;
-    padding-block: 1.25mm 1.35mm;
-    break-inside: avoid;
-  }
-  .what {
-    font-size: 9.6pt;
-  }
-  .note {
-    grid-column: 3;
-    grid-row: 1;
-    font-size: 9pt;
-  }
-  .cv .school .org {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .school .note {
-    grid-row: 1 / span 2;
-  }
-
-  /* Skills: a row a group, its name in the rail */
-  .skills {
-    display: block;
-    padding-top: 1.2mm;
-  }
-  .skill,
-  .skill:first-child {
-    display: grid;
-    grid-template-columns: var(--rail) minmax(0, 1fr);
-    align-items: baseline;
-    margin: 0;
-    padding: 0.9mm 0;
-    border: 0;
-    break-inside: avoid;
-  }
-  .skill dt {
-    margin: 0;
-    font-size: 7.6pt;
-    color: #000;
-  }
-  .skill dd {
+  .honours,
+  .certs {
+    margin-top: 0.6mm;
     font-size: 9.3pt;
-    line-height: 1.4;
     color: #000;
+  }
+  .certs li + li {
+    margin-top: 0.4mm;
   }
 
   .cv .foot {

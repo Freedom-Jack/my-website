@@ -3,7 +3,8 @@ import { fontsReady } from './support/pages';
 
 /**
  * Print: the résumé is the page people print. It prints on two pages at most, on white, without the painting, the
- * header, the way on or the tail (the generated /resume.pdf is the same print: tools/build-pdf.ts gates its words).
+ * header, the way on or the tail (public/resume.pdf is the same print, kept and gated by tools/build-pdf.ts; the
+ * site's /resume.pdf forwards to his career-kit PDF for now).
  */
 test('the résumé prints on two pages at most, without the painting, the header or the tail', async ({ page }) => {
   await page.goto('/resume/');

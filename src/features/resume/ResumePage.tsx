@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { resumePage } from '@content/pages/resume';
 import { site } from '@content/site';
 import { Inscription } from '@/components/page/Inscription';
@@ -5,25 +6,25 @@ import { PageMain } from '@/components/page/PageMain';
 import { Arrow } from '@/components/ui/Arrow';
 import { longDate, monthYear, shortMonthYear } from '@/lib/dates';
 import { Inline } from '@/lib/inline';
+import { fillTokens } from '@/lib/typography';
 import { bareUrl, resume } from './resume';
+import type { Resume } from './schema';
 import styles from './resume.module.css';
+import { Terraces } from './Terraces';
 
 /**
- * The Résumé (/resume/): the terraced fields, his record layer on layer. A plain document, rendered from
- * content/resume.json, ruled row on row.
+ * The Résumé (/resume/): the terraced fields. Jack's own résumé (content/resume.json follows his career-kit
+ * résumé word for word), set as a page in his résumé's own order: Summary, Technical Skills, Experience (each
+ * employer once, its roles stacked under it, newest first), Education, Certifications.
  *
- * The place's name is inscribed in the painting's sky. Under the mist, the letterhead: his name in the brush (the
- * page's h1), his title, the record line (goes by, the city, the two profiles), and at the right the PDF, the JSON,
- * the email and "Updated". Then Summary (the opening), Experience (five ruled rows: the dates in the left rail,
- * the position, the organisation in its own column, the highlights in two columns), Awards and certifications (one
- * ledger, newest first), Skills (four ruled columns) and Education (one ruled row). Three edges hold every row: the
- * rail, column three and column eight.
+ * The place's name is inscribed in the painting's sky. Under the mist, the letterhead as his résumé has it: his name
+ * (the page's h1), the email and the two profiles; at the right his PDF (the career-kit résumé's own, linked where
+ * it lives), the JSON and "Updated". Then the terraces, his record drawn (Terraces.tsx), and the sections: each
+ * a ruled block, its name in the rail at the left, what it holds beside it.
  *
- * This page's print stylesheet is the PDF (tools/build-pdf.ts prints it), so the page and the PDF never disagree:
- * the same elements, the same words, in the same order. Two things are printed in place of what only a screen can
- * use: the addresses a reader of paper needs (the email, the site, the profiles' addresses, in the letterhead) and
- * one closing line (the date and where the live copy is).
- * No phone number, ever: the schema refuses one (features/resume/schema.ts).
+ * Printed, the page is the plain document: no painting, no drawing, black on white, at most two pages; the
+ * addresses a reader of paper needs (the profiles', the site's) and one closing line are printed in place of what
+ * only a screen can use. No phone number, ever: the schema refuses one (features/resume/schema.ts).
  */
 
 function Dates({ start, end }: { start: string; end?: string | undefined }) {
@@ -39,6 +40,49 @@ function Dates({ start, end }: { start: string; end?: string | undefined }) {
 
 const year = (iso: string) => iso.slice(0, 4);
 
+/** The record's counts, inked: a percentage (with its "~" or its "+"), a count with its "+", a "≥" bound, a figure
+ *  in ms, TB or FPS. Only the results; years, dates and plain counts stay in the line's own ink. */
+const FIGURE = /(?<![\w.,])(?:≥\s?\d+(?:\.\d+)?%?|~?\d{1,3}(?:,\d{3})*(?:\.\d+)?(?:\s?%\+?|\+|\s?(?:ms|TB|FPS)\b))/g;
+const counted = (text: string) => fillTokens(text).replace(FIGURE, '**$&**');
+
+/** A highlight that opens on an award ("CGI Impact Award 2026: …") carries the award's mark, as the terraces do. */
+const AWARD = /^CGI Impact Award \d{4}:/;
+
+type Role = Resume['work'][number];
+
+/** The roles under each employer, in the record's order (his résumé names an employer once). */
+function byEmployer(work: Role[]) {
+  const out: { name: string; roles: Role[] }[] = [];
+  for (const w of work) {
+    const last = out[out.length - 1];
+    if (last && last.name === w.name) last.roles.push(w);
+    else out.push({ name: w.name, roles: [w] });
+  }
+  return out;
+}
+
+/** A section: a rule over it, its name in the rail, what it holds beside it. */
+function Section({
+  id,
+  name,
+  className,
+  children,
+}: {
+  id: string;
+  name: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`row ${styles.sec} ${className ?? ''}`} aria-labelledby={id}>
+      <h2 className={styles.secName} id={id}>
+        {name}
+      </h2>
+      <div className={styles.body}>{children}</div>
+    </section>
+  );
+}
+
 export function ResumePage() {
   const r = resume;
   const t = resumePage;
@@ -51,11 +95,6 @@ export function ResumePage() {
       </time>
     </>
   );
-  // one ledger, newest first: an award says what it was for, a certification who issued it
-  const records = [
-    ...r.awards.map((a) => ({ year: year(a.date), name: a.title, note: a.note ?? a.awarder })),
-    ...r.certificates.map((c) => ({ year: year(c.date), name: c.name, note: c.issuer })),
-  ].sort((a, b) => b.year.localeCompare(a.year));
 
   return (
     <PageMain page="resume" className={styles.page} printName={false}>
@@ -64,35 +103,33 @@ export function ResumePage() {
       </Inscription>
 
       <article className={styles.cv} aria-labelledby="cv-name">
-        {/* the letterhead: the first row under the mist */}
+        {/* the letterhead, as his résumé has it */}
         <header className={`row sec--first ${styles.head}`}>
           <div className={styles.who}>
             <h1 className={`title title--long ${styles.name}`} id="cv-name">
               {r.basics.name}
             </h1>
-            <p className={`lead ${styles.jobTitle}`}>{r.basics.label}</p>
-          </div>
-          {/* No phone number and no city: never on the public résumé or its PDF (AGENTS.md, hard rules). */}
-          <ul className={`rec ${styles.dots} ${styles.facts}`} role="list">
-            <li>{t.goesBy.replace('{name}', site.goesBy)}</li>
-            {/* (paper only: on screen the email stands at the right and the reader is already here) */}
-            <li className={styles.inPrint}>
-              <a href={`mailto:${r.basics.email}`}>{r.basics.email}</a>
-            </li>
-            <li className={styles.inPrint}>
-              <a href={`${site.url}/`}>{host}</a>
-            </li>
-            {r.basics.profiles.map((p) => (
-              <li className={styles.profile} key={p.network}>
-                <a href={p.url}>
-                  <span className={styles.onScreen}>{p.network}</span>
-                  <span className={styles.inPrint}>{bareUrl(p.url)}</span>
-                </a>
+            {/* No phone number and no city: never on the public résumé (AGENTS.md, hard rules). */}
+            <ul className={`rec ${styles.dots} ${styles.facts}`} role="list">
+              <li>
+                <a href={`mailto:${r.basics.email}`}>{r.basics.email}</a>
               </li>
-            ))}
-          </ul>
+              {r.basics.profiles.map((p) => (
+                <li className={styles.profile} key={p.network}>
+                  <a href={p.url}>
+                    <span className={styles.onScreen}>{p.network}</span>
+                    <span className={styles.inPrint}>{bareUrl(p.url)}</span>
+                  </a>
+                </li>
+              ))}
+              {/* (paper only: on screen the reader is already here) */}
+              <li className={styles.inPrint}>
+                <a href={`${site.url}/`}>{host}</a>
+              </li>
+            </ul>
+          </div>
           <div className={styles.side}>
-            <a className="btn" href="/resume.pdf">
+            <a className="btn" href={t.pdfHref}>
               {t.pdf}
               <Arrow />
             </a>
@@ -100,108 +137,91 @@ export function ResumePage() {
               <a href="/resume.json" type="application/json">
                 {t.json}
               </a>
-              <a href={`mailto:${r.basics.email}`}>{r.basics.email}</a>
             </p>
             <p className="rec">{updated}</p>
           </div>
         </header>
 
-        {/* Summary: the opening */}
-        <section className={`row ${styles.sec} ${styles.summary}`} aria-labelledby="cv-summary-title">
-          <h2 className={`label ${styles.railLabel}`} id="cv-summary-title">
-            {t.sections.summary}
-          </h2>
+        {/* the record as terraced fields: a role a terrace, rising along the years (a picture of the rows below) */}
+        <Terraces />
+
+        <Section id="cv-summary-title" name={t.sections.summary}>
           <p className={`lead ${styles.opening}`}>
-            <Inline text={r.basics.summary} />
+            <Inline text={counted(r.basics.summary)} />
           </p>
-        </section>
+        </Section>
 
-        {/* Experience: a ruled row a role, the dates in the rail */}
-        <section className={`row ${styles.sec}`} aria-labelledby="cv-exp-title">
-          <h2 className={`label ${styles.secLabel}`} id="cv-exp-title">
-            {t.sections.experience}
-          </h2>
-          <ol className={styles.rows} role="list">
-            {r.work.map((w) => (
-              <li className={`${styles.line} ${styles.role}`} key={`${w.position}-${w.startDate}`}>
-                <h3 className={`h-item ${styles.position}`}>{w.position}</h3>
-                <p className={`rec ${styles.org}`}>{w.name}</p>
-                <p className={`rec ${styles.when}`}>
-                  <Dates start={w.startDate} end={w.endDate} />
-                </p>
-                <ul className={w.highlights.length > 1 ? `${styles.points} ${styles.pointsTwo}` : styles.points}>
-                  {w.highlights.map((h) => (
-                    <li key={h}>
-                      <Inline text={h} />
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* Awards and certifications: one ledger, newest first */}
-        <section className={`row ${styles.sec}`} aria-labelledby="cv-certs-title">
-          <h2 className={`label ${styles.secLabel}`} id="cv-certs-title">
-            {t.sections.certifications}
-          </h2>
-          <ul className={styles.rows} role="list">
-            {records.map((a) => (
-              <li className={`${styles.line} ${styles.record}`} key={`${a.name}-${a.year}`}>
-                <p className={`rec ${styles.when}`}>
-                  <time dateTime={a.year}>{a.year}</time>
-                </p>
-                <p className={styles.what}>{a.name}</p>
-                <p className={`small soft ${styles.note}`}>{a.note}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Skills: four ruled columns */}
-        <section className={`row ${styles.sec}`} aria-labelledby="cv-skills-title">
-          <h2 className={`label ${styles.secLabel}`} id="cv-skills-title">
-            {t.sections.skills}
-          </h2>
+        <Section id="cv-skills-title" name={t.sections.skills}>
           <dl className={styles.skills}>
             {r.skills.map((s) => (
               <div className={styles.skill} key={s.name}>
                 <dt className="rec">{s.name}</dt>
-                <dd className="small">{s.keywords.join(', ')}</dd>
+                <dd>{s.keywords.join(', ')}</dd>
               </div>
             ))}
           </dl>
-        </section>
+        </Section>
 
-        {/* Education: one ruled row */}
-        <section className={`row ${styles.sec}`} aria-labelledby="cv-edu-title">
-          <h2 className={`label ${styles.secLabel}`} id="cv-edu-title">
-            {t.sections.education}
-          </h2>
-          <ul className={styles.rows} role="list">
-            {r.education.map((e) => (
-              <li className={`${styles.line} ${styles.school}`} key={e.institution}>
-                <h3 className={`h-item ${styles.position}`}>{e.degree}</h3>
-                <p className={`rec ${styles.org}`}>{e.institution}</p>
-                <p className={`rec ${styles.when}`}>
+        <Section id="cv-exp-title" name={t.sections.experience}>
+          {byEmployer(r.work).map((e) => (
+            <div className={styles.employer} key={e.name}>
+              <p className={styles.lineOf}>
+                <span className={styles.employerName}>{e.name}</span>
+              </p>
+              <ol className={styles.roles} role="list">
+                {e.roles.map((w) => (
+                  <li className={styles.role} key={`${w.position}-${w.startDate}`}>
+                    <div className={styles.lineOf}>
+                      <h3 className={styles.position}>{w.position}</h3>
+                      <p className={`rec ${styles.right}`}>
+                        <Dates start={w.startDate} end={w.endDate} />
+                      </p>
+                    </div>
+                    <ul className={w.highlights.length > 1 ? `${styles.points} ${styles.pointsTwo}` : styles.points}>
+                      {w.highlights.map((h) => (
+                        <li key={h} className={AWARD.test(h) ? styles.award : undefined}>
+                          <Inline text={counted(h)} />
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </Section>
+
+        <Section id="cv-edu-title" name={t.sections.education}>
+          {r.education.map((e) => (
+            <div className={styles.school} key={e.institution}>
+              <p className={styles.lineOf}>
+                <span className={styles.employerName}>{e.institution}</span>
+              </p>
+              <div className={styles.lineOf}>
+                <h3 className={styles.position}>{e.degree}</h3>
+                <p className={`rec ${styles.right}`}>
                   <span className="nowrap">
                     <time dateTime={year(e.startDate)}>{year(e.startDate)}</time> –{' '}
                     <time dateTime={year(e.endDate)}>{year(e.endDate)}</time>
                   </span>
                 </p>
-                {e.score || e.honors?.length ? (
-                  <ul className={`small soft ${styles.dots} ${styles.note}`} role="list">
-                    {e.score ? <li>{t.gpa.replace('{score}', e.score)}</li> : null}
-                    {(e.honors ?? []).map((h) => (
-                      <li key={h}>{h}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
+              </div>
+              {e.score || e.honors?.length ? (
+                <p className={`small ${styles.honours}`}>
+                  {[...(e.score ? [t.gpa.replace('{score}', e.score)] : []), ...(e.honors ?? [])].join('; ')}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </Section>
+
+        <Section id="cv-certs-title" name={t.sections.certifications}>
+          <ul className={styles.certs} role="list">
+            {r.certificates.map((c) => (
+              <li key={c.name}>{c.name}</li>
             ))}
           </ul>
-        </section>
+        </Section>
 
         {/* paper only: the date, and where the live copy is */}
         <footer className={`rec ${styles.foot}`}>
