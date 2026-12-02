@@ -1,14 +1,20 @@
-/* Home (/): his mountain. Two things on the paper: who he is, and Now. */
+/* Home (/): his mountain. Two things on the paper: who he is, with the sword flight; and the games he plays. (Now is
+   off for now; its styles stay for when it comes back.) */
 
-/* ---------- 1: who he is ---------- */
+/* ---------- 1: who he is, and the sword flight under it ----------
+   (his name stands where every page's title does: styles/shell.css .page-head) */
 .who {
-  align-items: end;
+  align-items: center;
+  row-gap: clamp(2rem, 5vw, 3rem);
+  padding-block: var(--band-lead) clamp(2.5rem, 5vw, 4.5rem);
+}
+.words {
+  grid-column: 1 / span 9;
+  display: grid;
   row-gap: var(--s-4);
-  padding-block: clamp(0.5rem, 2vw, 1.75rem) clamp(2.5rem, 5vw, 4.5rem);
 }
 /* the name, signed: the seal stands after it, low, as a painter's does */
 .name {
-  grid-column: 1 / span 6;
   display: inline-flex;
   align-items: flex-end;
   gap: 0.14em;
@@ -17,19 +23,155 @@
   width: 0.3em;
   margin-bottom: 0.2em;
 }
-.role {
-  grid-column: 1 / span 6;
-  grid-row: 2;
-}
 .verb {
-  grid-column: 7 / -1;
-  grid-row: 1 / span 2;
+  margin-top: clamp(0.75rem, 2vw, 1.75rem);
   font-size: clamp(1.375rem, 2.2vw, 2rem);
   line-height: 1.3;
   letter-spacing: -0.01em;
   text-wrap: pretty;
 }
-/* ---------- 2: Now ---------- */
+
+/* The sword flight (flight/Flight): his own mountain, and a cultivator on a flying sword to fly over it. As served
+   it is the painting itself, the band's first picture (already fetched), cut where the flight begins; the flight
+   fades in over it when it comes (`on`), and where it cannot run the painting stays (`off`, or no script). With a
+   mouse the cultivator follows the pointer; on a touch screen "Fly" gives the picture to the finger (`data-flying`,
+   until "Land"), so a page is never caught by it. */
+.flight {
+  grid-column: 1 / -1;
+  display: grid;
+  row-gap: 0.875rem;
+  margin: 0;
+}
+.flightStage {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  border-radius: var(--r);
+  box-shadow: var(--shadow-leaf);
+  background-color: #e2ebf0;
+  background-image: image-set(var(--f-1x) 1x, var(--f-2x) 2x);
+  background-repeat: no-repeat;
+  /* (the flight shows the picture from 5 % to 70 % of its height: fly.ts) */
+  background-size: auto 153.85%;
+  background-position: 0 14.29%;
+  isolation: isolate;
+}
+.flightCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity 500ms var(--ease-out);
+}
+.flight[data-flight='on'] .flightCanvas {
+  opacity: 1;
+}
+.flight[data-flying][data-touch] .flightCanvas {
+  touch-action: none;
+}
+.flightHud {
+  position: absolute;
+  top: 0.875rem;
+  left: 1rem;
+  display: grid;
+  row-gap: 0.4rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms var(--ease-out);
+}
+.flight[data-flight='on'] .flightHud {
+  opacity: 1;
+}
+.flightHud :global(.label) {
+  transition: color 400ms var(--ease-out);
+}
+.flight[data-dark] .flightHud :global(.label) {
+  color: rgb(255 255 255 / 0.92);
+}
+.flight[data-dark] .flightMeter i {
+  background: rgb(255 255 255 / 0.85);
+}
+.flightMeter {
+  display: block;
+  width: 6.5rem;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: rgb(12 21 28 / 0.16);
+}
+.flightMeter i {
+  display: block;
+  height: 100%;
+  background: var(--ink-2);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 420ms var(--ease-out);
+}
+.flightBurst {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  margin: 0;
+  font-family: var(--font-ink);
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow:
+    0 0 4px rgb(255 255 255 / 0.95),
+    0 0 18px rgb(255 255 255 / 0.9);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+.flightStart,
+.flightLand,
+.flightAgain {
+  position: absolute;
+  display: none;
+}
+.flightStart {
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.flightLand {
+  top: 0.625rem;
+  right: 0.75rem;
+  background: rgb(255 255 255 / 0.72);
+}
+.flightAgain {
+  top: 60%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.flight[data-flight='on'][data-touch]:not([data-flying]):not([data-ascended]) .flightStart,
+.flight[data-flight='on'][data-touch][data-flying]:not([data-ascended]) .flightLand,
+.flight[data-flight='on'][data-ascended] .flightAgain {
+  display: inline-flex;
+}
+.flightCaption {
+  max-width: 46rem;
+  font-size: var(--t-small);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.flightHint {
+  color: var(--ink);
+}
+@media print {
+  .flightHud,
+  .flightCaption .flightHint {
+    display: none;
+  }
+}
+
+/* ---------- Now (off for now: no lines) ---------- */
 .now {
   padding-top: 0;
 }
@@ -41,19 +183,221 @@
 .leaves {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(1rem, 1.8vw, 1.75rem);
+}
+
+/* ---------- 2: the games he plays ----------
+   One leaf across the page. At rest it holds a folding screen of his games, standing on the leaf's paper: a panel a
+   game, each a narrow cut of the publisher's own art (tools/build-games.ts) washed in the painting's ink, the panels
+   catching the light by turns as a screen folded in zigzag does. The games he plays with others are ruled lines, each
+   a way to Contact; under them the console games he has played lately, named.
+   With a mouse or a keyboard the game pointed at opens its whole picture over the screen: it comes in washed in ink,
+   then takes its own colour; it goes when the pointer goes, and the screen is there again. The rule that picks it is
+   one per game (HomePage pickCss). On a touch screen, where nothing is pointed at, each game carries a small picture
+   at its head as well. */
+.games {
+  padding-top: 0;
+}
+.card {
+  /* (ink: grey only, so the way back to colour passes through no other hue) */
+  --wash: grayscale(1) contrast(0.88) brightness(1.06);
+  --screen-inset: clamp(0.75rem, 1.4vw, 1.125rem);
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 17rem;
+}
+.screen {
+  position: absolute;
+  inset: var(--screen-inset) 0 var(--screen-inset) var(--screen-inset);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 3px;
+}
+.panel {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  object-fit: cover;
+  border-radius: 2px;
+  background: #dfe5e8;
+  box-shadow: 0 1px 2px rgb(12 21 28 / 0.14);
+  filter: var(--wash);
+}
+.panel:nth-child(even) {
+  filter: var(--wash) brightness(0.9);
+}
+.art {
+  position: absolute;
+  inset: var(--screen-inset) 0 var(--screen-inset) var(--screen-inset);
+  display: none;
+  width: calc(100% - var(--screen-inset));
+  height: calc(100% - 2 * var(--screen-inset));
+  max-width: none;
+  object-fit: cover;
+  border-radius: 2px;
+  opacity: 0;
+  filter: var(--wash);
+  transition:
+    opacity 450ms var(--ease-out),
+    filter 1200ms var(--ease-ink) 250ms,
+    display 450ms allow-discrete;
+}
+:global(html.is-still) .art {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .art {
+    transition: none;
+  }
+}
+.together {
+  display: grid;
+  margin-top: var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+.game {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 3.25rem;
+  padding-block: var(--s-2);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.gameName {
+  font: 500 clamp(1.125rem, 1.4vw, 1.3125rem) / 1.25 var(--font-ink);
+  letter-spacing: -0.005em;
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.gameGo {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: var(--t-small);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-2);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.game:is(:hover, :focus-visible) :is(.gameName, .gameGo) {
+  color: var(--indigo);
+}
+.lately {
+  display: grid;
+  row-gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+.chip {
+  cursor: default;
+  transition:
+    border-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+.chip:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+/* (the touch screen's small pictures: a game's line opens on one, a chip carries a smaller one) */
+.thumb,
+.chipThumb {
+  display: none;
+}
+@media (hover: none) {
+  .thumb {
+    display: block;
+    flex: none;
+    width: 4rem;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #dbe8f0;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .chipThumb {
+    display: block;
+    flex: none;
+    width: 1.75rem;
+    aspect-ratio: 16 / 9;
+    margin: 0 0.45rem 0 -0.4rem;
+    overflow: hidden;
+    border-radius: 3px;
+  }
+  .thumb img,
+  .chipThumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .chip {
+    min-height: 1.875rem;
+  }
 }
 
 @media (max-width: 61.99rem) {
   .nowLine,
-  .name,
-  .role,
-  .verb {
+  .words {
     grid-column: 1 / -1;
-    grid-row: auto;
+  }
+  .flightStage {
+    aspect-ratio: 3 / 2;
   }
   .leaves {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* (the screen stands at the leaf's head, the words under it) */
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage {
+    min-height: 0;
+    aspect-ratio: 16 / 7;
+  }
+  .screen,
+  .art {
+    inset: var(--screen-inset) var(--screen-inset) 0;
+  }
+  .art {
+    width: calc(100% - 2 * var(--screen-inset));
+    height: calc(100% - var(--screen-inset));
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .gameGoWords {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* (the words gone, the arrow alone is the way: a little larger) */
+  .gameGo {
+    font-size: 1.0625rem;
+  }
+  /* (on a phone the picture comes first, its words under it, where "Fly" is explained) */
+  .flightCaption {
+    order: 1;
+  }
+  .flightStage {
+    aspect-ratio: 4 / 5;
+    background-image: var(--f-phone);
+    /* (a phone's flight shows its picture from 10 % to 72 % of its height) */
+    background-size: auto 161.3%;
+    background-position: 0 26.32%;
   }
 }

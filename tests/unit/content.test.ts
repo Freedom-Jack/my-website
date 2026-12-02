@@ -164,6 +164,7 @@ describe('the hard rules, across every content file (AGENTS.md)', () => {
     const dates = [
       home.meta.modified,
       home.now.month,
+      home.games.month,
       raw.meta.lastModified,
       overrides.updated,
       ...notes.map((n) => n.modified ?? n.published),
@@ -187,14 +188,15 @@ describe('figures say where they come from, and Now stays dated', () => {
       }
     });
   }
-  it('Home’s "Now" is never more than 90 days old (its month is printed)', () => {
-    if (!home.now.lines.length) return;
-    const start = Date.parse(`${home.now.month}-01T00:00:00Z`);
-    expect(Number.isFinite(start)).toBe(true);
-    const days = (Date.now() - start) / 86_400_000;
-    expect(
-      days,
-      `content/pages/home.ts now.month ${home.now.month} is ${Math.round(days)} days old`,
-    ).toBeLessThanOrEqual(90);
+  it('Home’s "Now" and its games are never more than 90 days old (their months are printed)', () => {
+    const dated = [...(home.now.lines.length ? [['now', home.now.month]] : []), ['games', home.games.month]];
+    for (const [name, month] of dated) {
+      const start = Date.parse(`${month}-01T00:00:00Z`);
+      expect(Number.isFinite(start)).toBe(true);
+      const days = (Date.now() - start) / 86_400_000;
+      expect(days, `content/pages/home.ts ${name}.month ${month} is ${Math.round(days)} days old`).toBeLessThanOrEqual(
+        90,
+      );
+    }
   });
 });

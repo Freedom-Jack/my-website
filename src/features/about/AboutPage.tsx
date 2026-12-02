@@ -25,7 +25,7 @@ export function AboutPage() {
     [about.brief.certified, resume.certificates.map((c) => c.name).join(' · ')],
   ];
   return (
-    <PageMain page="about" className={styles.about}>
+    <PageMain page="about">
       <Inscription>
         <h1 className="title" id="about-title">
           {title}
