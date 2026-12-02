@@ -14,15 +14,14 @@
 export const QUESTIONS: [opens: string, questions: string[]][] = [
   // ---------------------------------------------------------------- Home
   [
-    'I design and ship production AI',
+    'I build AI for a living.',
     [
       'Who are you?',
       'Who is Qijin Xu?',
       'Who is Jack Xu?',
       'What do you do?',
       'Tell me about yourself',
-      'What kind of AI do you build?',
-      'Which industries do you work in?',
+      'What do you do for a living?',
     ],
   ],
   [
@@ -36,15 +35,12 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
     ],
   ],
   [
-    'Right now I’m leading an agent',
-    ['What are you working on right now?', 'What is your current project?', 'What are you leading at the moment?'],
-  ],
-  [
     'I’ve spent the last five years',
     [
       'How long have you worked in AI?',
       'How many years of experience do you have?',
       'What is your background?',
+      'What kind of AI do you build?',
       'Give me a short bio',
     ],
   ],
@@ -83,40 +79,33 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
     ],
   ],
   [
-    'Building: an agent memory system',
+    'The ones I play with others are all on China’s servers.',
     [
-      'What are you building now?',
-      'What are you building in your own time?',
-      'What is Logic Foundry?',
-      'Are you working on agent memory?',
+      'What games do you play?',
+      'Which games are you playing?',
+      'Can we play together?',
+      'Which server do you play on?',
+      'Do you play on Chinese servers?',
+      'Do you play gacha games?',
     ],
   ],
-  ['Exploring: an AI-powered stock app.', ['What are you exploring?', 'What are you curious about lately?']],
   [
-    'A model is only as good as the system around it.',
-    ['What is your philosophy on AI?', 'What do you believe about building AI?', 'What matters most in an AI system?'],
-  ],
-  [
-    'For five years I’ve built those systems',
-    ['How do you build AI systems?', 'What does your architecture look like?', 'What are the layers of your systems?'],
-  ],
-  ['Lineage records where each piece of data came from', ['What is data lineage?', 'Do you use OpenLineage?']],
-  [
-    'The prepared data is indexed for search',
-    ['Which vector database do you use?', 'Do you use FAISS or Pinecone?', 'How do you index data for search?'],
-  ],
-  [
-    'A request reaches the agent workflow',
-    ['How do your agents decide what to do next?', 'What runs your agent workflows?'],
-  ],
-  ['The workflow calls vLLM-served models', ['How do you serve language models?', 'Do you host your own models?']],
-  [
-    'Guardrails: PII filtering keeps',
+    'Games: Arknights',
     [
-      'What guardrails do you use?',
-      'How do you keep AI output safe?',
-      'How do you keep personal data out of a model?',
-      'How do you make sure the output is well-formed?',
+      'Do you play Arknights?',
+      'Do you play Wuthering Waves?',
+      'Do you play Azur Promilia?',
+      'What mobile games do you play?',
+    ],
+  ],
+  [
+    'Lately on console:',
+    [
+      'What console games do you play?',
+      'Do you play on PS5 or Steam?',
+      'Have you played GTA 6?',
+      'Have you played Black Myth: Wukong?',
+      'Do you play Monster Hunter?',
     ],
   ],
 
@@ -125,6 +114,8 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
     'An agent that reads legacy code in a proprietary language, documents it',
     [
       'What is the proprietary language agent?',
+      'What are you working on right now?',
+      'What is your current project?',
       'Tell me about the legacy code project',
       'What does the code agent do?',
       'How much manual work will the agent save?',
@@ -252,6 +243,8 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
       'What was your part in the hockey project?',
       'How did you track the players?',
       'Which models did you train for hockey video?',
+      'Have you used active learning?',
+      'How did you label the hockey data?',
     ],
   ],
   [
@@ -277,7 +270,7 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
 
   // ---------------------------------------------------------------- the Résumé
   [
-    'CGI Impact Award 2026: led development of an LLM-powered email agent',
+    'CGI Impact Award 2026: Led development of an LLM-powered Email Agent',
     ['What was the 2026 Impact Award for?', 'Tell me about the email agent', 'Have you built an email agent?'],
   ],
   [
@@ -298,28 +291,15 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
       'Which banks have you worked with?',
     ],
   ],
-  ['CGI Impact Award 2024: architected and shipped', ['What was the 2024 Impact Award for?']],
-  ['Automated AxiomSL rule updates at RBC', ['Have you worked with RBC?']],
-  [
-    'Built an event-detection annotation loop',
-    ['Have you used active learning?', 'How did you label the hockey data?'],
-  ],
-  [
-    'Built features in React, TypeScript, and Node.js',
-    [
-      'Do you have front-end experience?',
-      'Have you worked with React?',
-      'What did you do as an intern?',
-      'Did you work at TELUS?',
-    ],
-  ],
+  ['CGI Impact Award 2024: Architected and shipped', ['What was the 2024 Impact Award for?']],
+  ['Automated AxiomSL regulatory rule updates at RBC', ['Have you worked with RBC?']],
   [
     'Lead AI/ML Architect and Tech Lead at CGI’s AI Center of Excellence with 5+ years',
     ['Summarize your career', 'What is your professional summary?', 'What are your strengths?'],
   ],
   ['Python, Java, Go, SQL', ['What programming languages do you know?', 'Which languages do you code in?']],
   [
-    'PyTorch, JAX, LangGraph, RAG, agent workflows',
+    'PyTorch, LangGraph, Retrieval-Augmented Generation (RAG), AI agents',
     ['What is your tech stack?', 'What AI frameworks do you use?', 'Do you use the Model Context Protocol?'],
   ],
   ['Apache Spark, Kafka, Airflow', ['What data tools do you use?', 'Do you know Spark?', 'Do you use Airflow?']],
@@ -328,7 +308,7 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
     ['Which cloud platforms have you used?', 'What infrastructure tools do you use?'],
   ],
   [
-    'B.Sc. Computer Science, Specialized Honours',
+    'Bachelor of Science in Computer Science, Specialized Honours',
     ['What degree do you have?', 'What did you study?', 'What is your education?'],
   ],
   ['York University', ['Where did you study?', 'Which university did you attend?', 'Where did you go to school?']],

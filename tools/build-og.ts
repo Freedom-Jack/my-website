@@ -32,7 +32,7 @@
  *      card whose inscription leaves the safe area.
  * The manifest records, per card, the file's hash and a hash of the page's inscription as the server sends it (the
  * words on the card), so --check can tell a stale card from the served pages alone.
- * Page ids: home, work, writing, resume, contact, work-<slug> (a case).
+ * Page ids: home, about, work, writing, resume, contact, work-<slug> (a case).
  * Regenerate after any change to a title or its under-line, the type, the band, the engine or a place.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -142,7 +142,10 @@ main .inscription { animation: none !important; opacity: 1 !important; }
 .inscription__at { left: ${SAFE + 12}px !important; top: ${SAFE + 12}px !important; zoom: ${INSCRIBE}; max-width: ${Math.round((CARD.width - 2 * (SAFE + 12)) / INSCRIBE)}px !important; }
 /* (only Home carries an inscription: every other page's own title stands in the sky of its card) */
 main:not(:has(.inscription)) .page-head, main:not(:has(.inscription)) .page-head * { visibility: visible !important; }
-main:not(:has(.inscription)) .page-head { position: absolute !important; z-index: 7 !important; left: 0; top: ${SAFE + 12}px; display: block !important; padding: 0 ${SAFE + 12}px !important; max-width: ${CARD.width}px !important; zoom: ${INSCRIBE}; }
+main:not(:has(.inscription)) .page-head { position: absolute !important; z-index: 7 !important; width: auto !important; margin: 0 !important; left: 0; top: ${SAFE + 12}px; display: block !important; padding: 0 ${SAFE + 12}px !important; max-width: ${CARD.width}px !important; zoom: ${INSCRIBE}; }
+/* (the title's line is as tall as its type, so a letter that dips, the j of "Projects", the g of "Writing", would
+   reach into the line under it: that line stands a little clear) */
+main:not(:has(.inscription)) .page-head .title__under { margin-top: 1rem !important; }
 `;
 const INIT = `window.__inkLive = true;
 try { localStorage.setItem('ink:still', '1'); } catch {}

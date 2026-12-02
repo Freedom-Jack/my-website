@@ -6,7 +6,7 @@
       "height": 1260,
       "alt": "About me · Qijin Xu: the page's title in the sky of an ink-wash painting of blue peaks above a sea of mist in the morning light.",
       "words": "2dcea34e724a4e5aec0c7f6d339e200a50471e8d824be8952891b4b80bf0fe8c",
-      "sha256": "372dea750547d485a2d78ca80e733e11ae59f1e7a30f4a7da3b753d321e0c77e"
+      "sha256": "0606e292d37524a59c4a8a7dd8016d66f605341886e5f8ced5e408e5d0408b9d"
     },
     "contact": {
       "file": "contact.jpg",
@@ -14,7 +14,7 @@
       "height": 1260,
       "alt": "Contact · Qijin Xu: the page's title in the sky of an ink-wash painting of a ferry at the jetty on open water.",
       "words": "93a34ca5b8390741ccb349d92c204de6550e6ae9c68dca905fb291df06fdc6e8",
-      "sha256": "6dd6933f08bb62e0a49dde5456d67a961226b276e4f52b8773287ddb16b4ca0c"
+      "sha256": "30dc110a8cb368d26db34cdfd54c40d26cef608006a64307f6ca3ea2e365af36"
     },
     "home": {
       "file": "home.jpg",
@@ -22,7 +22,7 @@
       "height": 1260,
       "alt": "Qijin Xu, Lead AI/ML Architect: an ink-wash painting of blue peaks above a sea of mist in the morning light, a few columns of Chinese calligraphy and a red seal in its sky.",
       "words": "b8d50741bd7ddbdd5413b402d284735bffd2fc8ebcf87fcd38757b6d0d9911be",
-      "sha256": "55f95372cd8e924d28be1e42373b52913c226ab23cf725bcd85337f0ab07ab02"
+      "sha256": "bb94d631d4d48af14931b7fcc7a0fbca36633ea2c58e384a7cd09a7e79b7eec7"
     },
     "resume": {
       "file": "resume.jpg",
@@ -30,15 +30,15 @@
       "height": 1260,
       "alt": "Qijin Xu · Qijin Xu: the page's title in the sky of an ink-wash painting of terraced fields stepping down to the river.",
       "words": "b8d50741bd7ddbdd5413b402d284735bffd2fc8ebcf87fcd38757b6d0d9911be",
-      "sha256": "271c36b2c552c4508a2dc133f815f9418ec2297167206c0d3bab5f1a2f44b4c8"
+      "sha256": "54862904e410ad1c703b0525279256f11ae11915648f2cb28cfc6e2d9f03faca"
     },
     "work": {
       "file": "work.jpg",
       "width": 2400,
       "height": 1260,
-      "alt": "Work · Qijin Xu: the page's title in the sky of an ink-wash painting of a river town at its arched bridge.",
-      "words": "c9d85700d193d4f4b2ffcb31c7656dac9ebca8ba4b648aa088e83229d5d0717e",
-      "sha256": "756e87b9b8bb5adbafc26544d1f5ca4ee50be542582f4a5b13911018e6d1cb46"
+      "alt": "Projects · Qijin Xu: the page's title in the sky of an ink-wash painting of a river town at its arched bridge.",
+      "words": "58a52a19fc91de1125b4321c47dc85e8e7d89438df2fc815abc9bcc086f96812",
+      "sha256": "b2a956513cb294c52eb1993b3e9675d0ed1755dd57d952b32f5359780ac47143"
     },
     "work-data-operations": {
       "file": "work-data-operations.jpg",
@@ -46,7 +46,7 @@
       "height": 1260,
       "alt": "Lineage and rule automation with LLMs: a project by Qijin Xu, its title in the sky of an ink-wash painting of a river town at its arched bridge.",
       "words": "ba9e57bfc1df2b5c3ace8c964b50947d3d675219cd42900196fd43ab9830a0f8",
-      "sha256": "1530d6281a095b2ad7ca160ea47e926a21eda598a51100c1e6f57216a1b939b8"
+      "sha256": "7a3498e00155276e00c054bed8ce2e94453733faa3d84755c530f50e2c0f6dce"
     },
     "work-fraud-model": {
       "file": "work-fraud-model.jpg",
@@ -54,7 +54,7 @@
       "height": 1260,
       "alt": "Fraud loss-ratio model: a project by Qijin Xu, its title in the sky of an ink-wash painting of a river town at its arched bridge.",
       "words": "d2ea3db5e053b259737722ce754bcf3f2109bee42adf7cb0b1cb064e951542f0",
-      "sha256": "338409874acc7c00a5f2783d078c305bfb311708e1d7b94fa7caa98a90a56469"
+      "sha256": "bfebf848b66f3be499141050706c78ffa6ca6a9f8d4f172658b600eb0d3c91b9"
     },
     "work-hockey-vision": {
       "file": "work-hockey-vision.jpg",
@@ -62,7 +62,7 @@
       "height": 1260,
       "alt": "Computer vision for hockey broadcast video: a project by Qijin Xu, its title in the sky of an ink-wash painting of a river town at its arched bridge.",
       "words": "c5be0487dcd454e5b5cb027b56985c311e460ea8f6bf5dda73cdd10f1e40c0bf",
-      "sha256": "7cfde880d5d2f1203a9e823f1219e1aa4c957215f997b88426229d61c7d9b397"
+      "sha256": "1f8a2f6e6a861cf16517ca3f6a4b1a5488a43f2edfa8c52bbf4e8c43a16f1206"
     },
     "work-insurance-data-platform": {
       "file": "work-insurance-data-platform.jpg",
@@ -70,7 +70,7 @@
       "height": 1260,
       "alt": "Insurance policy-history data platform: a project by Qijin Xu, its title in the sky of an ink-wash painting of a river town at its arched bridge.",
       "words": "7560b63482c8604e4f9f7956f980b433f119e8b5c39e826170527ae4611573c3",
-      "sha256": "7e709dd6d9fdb0f9f451187f26d1dde3079b29df33ffaa04426d495de95cbe0a"
+      "sha256": "01bf6670bf6d31d24dc367acf199ca29137f93b988250de34bfc80b71bd66dd0"
     },
     "work-proprietary-language-agent": {
       "file": "work-proprietary-language-agent.jpg",
@@ -78,7 +78,7 @@
       "height": 1260,
       "alt": "Agent for a proprietary programming language: a project by Qijin Xu, its title in the sky of an ink-wash painting of a river town at its arched bridge.",
       "words": "eb789b3bcb7db1a19f02f84c283438858b29e88848146471d48926f99901a5b5",
-      "sha256": "dc89dae1145b458b02a4886656ccc65a6f93091af7770ae643f327bc893d7afe"
+      "sha256": "adaa6b44f3e1fe659a249651a3d41a2422984561769ea453582fff6042cdbf40"
     },
     "work-rag-assistant": {
       "file": "work-rag-assistant.jpg",
@@ -86,15 +86,15 @@
       "height": 1260,
       "alt": "Enterprise RAG assistant for insurance support: a project by Qijin Xu, its title in the sky of an ink-wash painting of a river town at its arched bridge.",
       "words": "67ea6ce3f3925c5dc62d1d53bb4ee5a7010c4883e9987f5eb732059f0ab6ecc9",
-      "sha256": "5bf3a01de0088e9ce7288a077e28b234c2a2638aed7b5d13884945436d06591e"
+      "sha256": "4e90f7b663f90b16c6d78d38a7072b9fc5092bb7ae9a017e98dd3b964ba7c1c0"
     },
     "writing": {
       "file": "writing.jpg",
       "width": 2400,
       "height": 1260,
-      "alt": "Notes · Qijin Xu: the page's title in the sky of an ink-wash painting of a still lake with a small pavilion under a pine.",
-      "words": "8b16039a105341d6dc964adf447139ffc48691fd40db9ef32b9e095ca4977dd8",
-      "sha256": "3d785797dabe9fbd65f0442a6aa40bc113d8613de0c8c2bcd406595714f0a4b8"
+      "alt": "Journal · Qijin Xu: the page's title in the sky of an ink-wash painting of a still lake with a small pavilion under a pine.",
+      "words": "995f38e1d78e9493b6d0ffd62227e4d442791485f758c3045f70f1fcd132bfc8",
+      "sha256": "3f99c96e1d00eca7aea19a75e20f04e2bda06d4d0a49cf3537ff3c62f862c853"
     }
   }
 }
