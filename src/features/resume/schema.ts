@@ -20,7 +20,8 @@ const basics = z
     label: z.string().min(1),
     email: z.email(),
     summary: z.string().min(1),
-    location: z.object({ city: z.string(), region: z.string(), countryCode: z.string().length(2) }).strict(),
+    // (no location: where he lives is not on the site, not even the city; his word, 2026-12-01. The objects are
+    // strict, so a `location` anywhere here fails the schema.)
     profiles: z.array(profile),
   })
   .strict();
@@ -28,7 +29,6 @@ const basics = z
 const work = z
   .object({
     name: z.string(),
-    location: z.string().optional(),
     url: z.url().optional(),
     position: z.string(),
     startDate: isoMonth,
@@ -46,8 +46,6 @@ const education = z
     startDate: isoMonth,
     endDate: isoMonth,
     score: z.string().optional(),
-    /** page only: "Toronto, ON" */
-    location: z.string().optional(),
     /** page only: the degree as the page writes it ("B.Sc. Computer Science, Specialized Honours") */
     degree: z.string(),
     /** page only: honours beside the score ("Dean’s List") */

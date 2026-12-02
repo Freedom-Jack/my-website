@@ -27,17 +27,11 @@ export function personLd() {
     email: `mailto:${site.email}`,
     jobTitle: site.jobTitle,
     worksFor: { '@type': 'Organization', ...site.seo.employer },
+    // (no address and no occupation location: his city is not on the site; his word, 2026-12-01)
     hasOccupation: {
       '@type': 'Occupation',
       name: site.jobTitle,
-      occupationLocation: { '@type': 'City', name: site.city },
       skills: site.seo.occupationSkills,
-    },
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: site.city,
-      addressRegion: site.region,
-      addressCountry: site.country,
     },
     ...(edu
       ? {

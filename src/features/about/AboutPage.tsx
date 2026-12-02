@@ -20,7 +20,6 @@ export function AboutPage() {
   const school = resume.education[0]!;
   const facts: [string, string][] = [
     [about.brief.goesBy, site.goesBy],
-    [about.brief.based, `${site.city}, ${site.region}, ${site.countryName}`],
     [about.brief.studied, `${school.degree}, ${school.institution}`],
     [about.brief.awards, resume.awards.map((a) => `${a.title} ${a.date}`).join(' · ')],
     [about.brief.certified, resume.certificates.map((c) => c.name).join(' · ')],

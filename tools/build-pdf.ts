@@ -24,7 +24,7 @@ import { flag, opt } from './lib.ts';
 
 const URL_ = opt('--url', `${opt('--base', 'http://127.0.0.1:3100').replace(/\/$/, '')}/resume/`);
 const OUT = path.join(process.cwd(), 'public', 'resume.pdf');
-const MUST_FIND = ['Qijin', 'Toronto', 'qxjack@gmail.com'];
+const MUST_FIND = ['Qijin', 'Lead AI/ML Architect', 'qxjack@gmail.com'];
 const MAX_PAGES = 2;
 
 async function pdfText(bytes: Uint8Array) {

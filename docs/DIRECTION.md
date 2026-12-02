@@ -26,6 +26,24 @@ he has said so far and is open to change when he says otherwise. Update it when 
   that guides the reader. Plain paper with hairlines read as empty and dated to him; the art cannot live only in
   the band.
 - **The band** must not crowd the words: when reading, it rolls up to a ribbon under a header that takes its paper.
+- **Contact keeps the email** (2026-12-01, his call). He asked for "a cool way to just send a quick message" instead of
+  email. Offered: a note on Contact that the ferry carries across, forwarded by the site's own server to his phone
+  (Telegram, Discord or Pushover), with its catches: the colophon's "nothing you type is sent anywhere", spam, anyone
+  buzzing his phone, keys kept out of the public repo. His answer: "keep it the email". No form, no message box.
+  Then: "clean up my contact page, so it doesnt look very empty, just get rid of useless thing ... you dont pack up
+  vertically, with empty spaces. You think for me, from beauty perspective". A first sheet (the invitation at its
+  left, the address large at its right, GitHub and LinkedIn at its foot; the Bio, the résumé link and the open paper
+  before the tail gone) drew: "Looks okay but not good enough, it should contains all my links (linkedin, github
+  etc.), and also no infomation for me like [his city] etc. do that clean up for all my pages ... subtle is good for
+  this page, but I would still like something better, I dont have a clear direction for you". Built (awaiting his
+  verdict): the sheet holds the invitation in the ink face at its left, the line about answering at its foot, and at
+  its right every way to reach him as ruled rows, the whole row the link: Email (with Copy and the seal it presses),
+  LinkedIn, GitHub, Résumé (the PDF). And no location anywhere on the site: not the city, the province, the country
+  or the time zone, in the pages, the PDF, resume.json, the search data, llms.txt or the Ask (which turns questions
+  about where he lives away as private); a hard rule now, checked by `check:compliance` and the smoke spec. His
+  verdict (2026-12-02): "Dont make it read only about AI man, just a netural message, else is good, finish then
+  commit". So the invitation is plain: "Work, an idea, a question, or just to say hello: I’m always glad to hear
+  from you." Committed.
 - Writing's design and the Résumé versus Work distinction are still open; Jack directs each page himself, one at a
   time.
 - **Writing is short numbered notes from his work, synced to LinkedIn** (2026-11-26, his ask; the form since

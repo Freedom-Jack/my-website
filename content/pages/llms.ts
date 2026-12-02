@@ -6,7 +6,7 @@
  */
 export const llms = {
   summary:
-    'Qijin Xu, known as Jack, is a Lead AI/ML Architect at CGI’s AI Center of Excellence in Toronto, Canada. He designs and ships production AI for banks and insurers: LLM agents, retrieval-augmented generation (RAG) systems, and the data platforms beneath them. He has {{years+}} years of experience.',
+    'Qijin Xu, known as Jack, is a Lead AI/ML Architect at CGI’s AI Center of Excellence. He designs and ships production AI for banks and insurers: LLM agents, retrieval-augmented generation (RAG) systems, and the data platforms beneath them. He has {{years+}} years of experience.',
   /** Every project and credential on the site, in the site's own words (the résumé and the case pages). */
   facts: [
     'Two CGI Impact Awards: 2024, for architecting and shipping the LLM-powered enterprise RAG assistant, and 2026, for leading development of an LLM-powered email agent for enterprise email workflows (89% autonomous handling across 2,000+ emails per month).',
@@ -35,7 +35,7 @@ export const llms = {
     {
       label: 'Contact',
       path: '/contact/',
-      what: 'qxjack@gmail.com, for collaborations on production AI and invitations to speak or write about agents, retrieval, and AI architecture',
+      what: 'qxjack@gmail.com, LinkedIn and GitHub: for work, an idea, a question, or just to say hello',
     },
   ],
   evidence: [

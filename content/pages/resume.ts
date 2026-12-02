@@ -8,7 +8,7 @@ export const resumePage = {
   meta: {
     title: 'Qijin (Jack) Xu · Résumé',
     description:
-      'Résumé of Qijin (Jack) Xu, Lead AI/ML Architect at CGI in Toronto: LLM agents, RAG, data engineering, and cloud. On the web, as a PDF and as JSON.',
+      'Résumé of Qijin (Jack) Xu, Lead AI/ML Architect at CGI: LLM agents, RAG, data engineering, and cloud. On the web, as a PDF and as JSON.',
   },
   /** The place's name, inscribed in the painting's sky (the nav's own word; the page's h1 is his name). */
   title: 'Résumé',

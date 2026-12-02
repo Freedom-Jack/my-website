@@ -47,6 +47,9 @@ const ALLOW: Record<Finding['rule'], RegExp> = {
   pmp: /^(src\/lib\/compliance\.ts|tools\/compliance\.ts|tests\/)/,
   'old-pdf': /^(src\/lib\/redirects\.ts|src\/lib\/compliance\.ts|tools\/compliance\.ts|tests\/)/,
   street: /^(src\/lib\/compliance\.ts|tests\/)/,
+  // (the Ask's guard names the city to turn questions about it away; the Ask's language model knows the word as one
+  // of its 30,000)
+  city: /^(src\/lib\/compliance\.ts|src\/features\/ask\/guard\.ts|tests\/|public\/models\/)/,
 };
 /** The site's own repository: no page, file or machine-readable route names it before the launch gate. */
 const REPO = site.showSourceCode ? null : repositoryPattern(site.sourceCodeUrl);
@@ -141,7 +144,7 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `compliance: ${files} files clean (no phone, address, project-management credential, old PDF, CJK` +
+  `compliance: ${files} files clean (no phone, address, city, project-management credential, old PDF, CJK` +
     (built.length
       ? `; ${pages} built pages with no "(Jack)" in their visible text; ${bodies} route outputs read; ` +
         (REPO ? 'no link to the repository' : 'the repository may be linked: showSourceCode is on') +

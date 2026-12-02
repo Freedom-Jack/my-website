@@ -16,7 +16,7 @@ one source: `CLAUDE.md` only imports it. Edit rules here, nowhere else. Read thi
 
 ## The site
 
-Qijin Xu's personal site: Lead AI/ML Architect, CGI AI Center of Excellence, Toronto. Next.js 16, React 19, strict
+Qijin Xu's personal site: Lead AI/ML Architect, CGI AI Center of Excellence. Next.js 16, React 19, strict
 TypeScript, a hand-written WebGL2 painting, deployed on Vercel.
 
 **The one fixed idea:** the whole site lives in one giant Chinese ink handscroll painting. Each page is a place along
@@ -48,11 +48,14 @@ photograph, a site that is all about work, "downstream" links at a page's end, a
 a Writing page of plain leaves with a 4:5 card ("not good looking, and not helpful"), topic chips, a grid of covers
 and a slide carousel ("all look cheap"), words that move under the eye while they are read ("very difficult to
 read"), notes unrolled sideways ("why is it side way"), numbered rows ("the rows dont use indexes"), a filter over the
-list rather than at its side, a note's words off-centre beside a rail ("not centered contained").
+list rather than at its side, a note's words off-centre beside a rail ("not centered contained"), a page of a few
+things stacked down the window with empty paper between them (Contact: "looks very empty").
 
 ## Hard rules (most are checked in CI)
 
-- No phone number anywhere (pages, PDF, JSON, comments). No street address (Toronto, ON, Canada only). No PMP.
+- No phone number anywhere (pages, PDF, JSON, comments). No location at all: no street address, not even the city,
+  the province, the country he lives in or his time zone (his word, 2026-12-01; `check:compliance` and the smoke
+  spec look for the city). No PMP.
 - Public email: qxjack@gmail.com.
 - Visible name is "Qijin Xu", never with "(Jack)" in it. "Qijin (Jack) Xu" only in titles and search data.
 - Chinese appears only as drawings: the 徐 seal and Home's inscription (`content/inscriptions.ts`,

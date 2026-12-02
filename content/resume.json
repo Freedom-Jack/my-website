@@ -5,11 +5,6 @@
     "label": "Lead AI/ML Architect",
     "email": "qxjack@gmail.com",
     "summary": "Lead AI/ML Architect and Tech Lead at CGI’s AI Center of Excellence with {{years+}} years delivering LLM agents, RAG platforms, and ML systems to enterprise production for major banks and insurers. Two-time CGI Impact Award winner spanning agent architecture, evaluation, technical leadership, and multi-cloud AI delivery. Built an LLM-powered RAG assistant that resolved about 90% of questions on its own for 50,000+ users and returned 525% ROI within 12 months. Now leading a LangGraph agent for a proprietary programming language, projected to cut manual work by 50%.",
-    "location": {
-      "city": "Toronto",
-      "region": "ON",
-      "countryCode": "CA"
-    },
     "profiles": [
       {
         "network": "GitHub",
@@ -26,7 +21,6 @@
   "work": [
     {
       "name": "CGI Inc.",
-      "location": "Toronto, ON",
       "url": "https://www.cgi.com/",
       "position": "Lead AI/ML Architect & Tech Lead, AI Center of Excellence",
       "startDate": "2025-01",
@@ -39,7 +33,6 @@
     },
     {
       "name": "CGI Inc.",
-      "location": "Toronto, ON",
       "url": "https://www.cgi.com/",
       "position": "Data Architect & Engineering Lead, Senior Consultant",
       "startDate": "2023-08",
@@ -52,7 +45,6 @@
     },
     {
       "name": "CGI Inc.",
-      "location": "Toronto, ON",
       "url": "https://www.cgi.com/",
       "position": "Data Engineer, Consultant",
       "startDate": "2021-08",
@@ -65,7 +57,6 @@
     },
     {
       "name": "Elder Laboratory, York University",
-      "location": "Toronto, ON",
       "position": "Research Assistant, Computer Vision (part-time)",
       "startDate": "2020-05",
       "endDate": "2021-08",
@@ -95,7 +86,6 @@
       "startDate": "2017-09",
       "endDate": "2020",
       "score": "3.9/4.0",
-      "location": "Toronto, ON",
       "degree": "B.Sc. Computer Science, Specialized Honours",
       "honors": ["First in Class", "Dean’s List (all semesters)"]
     }

@@ -17,6 +17,8 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
     'I design and ship production AI',
     [
       'Who are you?',
+      'Who is Qijin Xu?',
+      'Who is Jack Xu?',
       'What do you do?',
       'Tell me about yourself',
       'What kind of AI do you build?',
@@ -24,15 +26,13 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
     ],
   ],
   [
-    'Lead AI/ML Architect, CGI AI Center of Excellence, Toronto.',
+    'Lead AI/ML Architect, CGI AI Center of Excellence.',
     [
       'What is your job?',
       'What is your job title?',
       'What is your current role?',
       'Where do you work?',
       'Which company do you work for?',
-      'Where are you based?',
-      'What city are you in?',
     ],
   ],
   [
@@ -41,7 +41,12 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
   ],
   [
     'I’ve spent the last five years',
-    ['How long have you worked in AI?', 'How many years of experience do you have?', 'What is your background?'],
+    [
+      'How long have you worked in AI?',
+      'How many years of experience do you have?',
+      'What is your background?',
+      'Give me a short bio',
+    ],
   ],
   [
     'Along the way the work earned two CGI Impact Awards',
@@ -77,7 +82,6 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
       'Do you play video games?',
     ],
   ],
-  ['Qijin Xu is a Lead AI/ML Architect', ['Who is Qijin Xu?', 'Who is Jack Xu?', 'Give me a short bio']],
   [
     'Building: an agent memory system',
     [
@@ -338,11 +342,9 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
 
   // ---------------------------------------------------------------- Contact
   [
-    'I’m always glad to hear about collaborations',
+    'Work, an idea, a question, or just to say hello',
     [
       'What would you like to hear about?',
-      'Do you give talks?',
-      'Do you write about AI?',
       'How can I contact you?',
       'What is your email address?',
       'How do I reach you?',

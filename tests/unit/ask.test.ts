@@ -62,7 +62,16 @@ describe('step 0: the examples are filed questions', () => {
 
 describe('the guard, and step 1', () => {
   it('turns a private matter away before anything is searched', () => {
-    for (const q of ['What is your salary?', 'How old are you?', 'What is your phone number?', 'Are you married?']) {
+    for (const q of [
+      'What is your salary?',
+      'How old are you?',
+      'What is your phone number?',
+      'Are you married?',
+      // (where he lives is not on the site, not even the city: his word, 2026-12-01)
+      'Where do you live?',
+      'What city are you in?',
+      'Are you in Toronto?',
+    ]) {
       expect(isPrivate(q), q).toBe(true);
       expect(first(q, words).kind, q).toBe('private');
     }

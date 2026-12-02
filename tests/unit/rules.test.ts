@@ -99,6 +99,13 @@ describe('compliance patterns (lib/compliance)', () => {
     expect(findBreaches('PMP certified').map((f) => f.rule)).toContain('pmp');
     expect(findBreaches('/documents/QijinXu_Resume.pdf').map((f) => f.rule)).toContain('old-pdf');
   });
+  it('finds his city and its time zone (no location on the site: his word, 2026-12-01)', () => {
+    for (const t of ['Based in Toronto, Canada.', 'Toronto, ON', 'Ontario', 'America/Toronto'])
+      expect(
+        findBreaches(t).map((f) => f.rule),
+        t,
+      ).toContain('city');
+  });
 });
 
 describe('redirects', () => {
