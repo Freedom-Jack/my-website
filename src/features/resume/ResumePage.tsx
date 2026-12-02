@@ -72,12 +72,9 @@ export function ResumePage() {
             </h1>
             <p className={`lead ${styles.jobTitle}`}>{r.basics.label}</p>
           </div>
-          {/* No phone number: never on the public résumé or its PDF (AGENTS.md, hard rules). */}
+          {/* No phone number and no city: never on the public résumé or its PDF (AGENTS.md, hard rules). */}
           <ul className={`rec ${styles.dots} ${styles.facts}`} role="list">
             <li>{t.goesBy.replace('{name}', site.goesBy)}</li>
-            <li>
-              {r.basics.location.city}, {r.basics.location.region}, {site.countryName}
-            </li>
             {/* (paper only: on screen the email stands at the right and the reader is already here) */}
             <li className={styles.inPrint}>
               <a href={`mailto:${r.basics.email}`}>{r.basics.email}</a>
@@ -128,10 +125,7 @@ export function ResumePage() {
             {r.work.map((w) => (
               <li className={`${styles.line} ${styles.role}`} key={`${w.position}-${w.startDate}`}>
                 <h3 className={`h-item ${styles.position}`}>{w.position}</h3>
-                <p className={`rec ${styles.org}`}>
-                  {w.name}
-                  {w.location ? ` · ${w.location}` : ''}
-                </p>
+                <p className={`rec ${styles.org}`}>{w.name}</p>
                 <p className={`rec ${styles.when}`}>
                   <Dates start={w.startDate} end={w.endDate} />
                 </p>
@@ -189,10 +183,7 @@ export function ResumePage() {
             {r.education.map((e) => (
               <li className={`${styles.line} ${styles.school}`} key={e.institution}>
                 <h3 className={`h-item ${styles.position}`}>{e.degree}</h3>
-                <p className={`rec ${styles.org}`}>
-                  {e.institution}
-                  {e.location ? ` · ${e.location}` : ''}
-                </p>
+                <p className={`rec ${styles.org}`}>{e.institution}</p>
                 <p className={`rec ${styles.when}`}>
                   <span className="nowrap">
                     <time dateTime={year(e.startDate)}>{year(e.startDate)}</time> –{' '}

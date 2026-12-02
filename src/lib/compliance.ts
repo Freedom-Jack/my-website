@@ -44,12 +44,15 @@ export const PMP = /\bPMP\b|Project Management Professional/;
 /** The old résumé file (it carries a phone number): never linked, never shipped. */
 export const OLD_PDF = /QijinXu_Resume\.pdf/i;
 
-/** A street address: a house number followed by a street word. The site gives the city only. */
+/** A street address: a house number followed by a street word. */
 export const STREET =
   /\b\d{1,5}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St\.|Avenue|Ave\.?|Road|Rd\.|Boulevard|Blvd\.?|Drive|Dr\.|Crescent|Cres\.?|Court|Ct\.|Lane|Way|Place)\b/;
 
+/** Where he lives: not even the city is on the site (his word, 2026-12-01), nor its time zone. */
+export const CITY = /\b(?:Toronto|Ontario)\b|America\/Toronto/i;
+
 export interface Finding {
-  rule: 'phone' | 'cjk' | 'pmp' | 'old-pdf' | 'street';
+  rule: 'phone' | 'cjk' | 'pmp' | 'old-pdf' | 'street' | 'city';
   match: string;
 }
 
@@ -65,6 +68,7 @@ export function findBreaches(text: string, { allowOldPdfRedirect = false, code =
   add('pmp', PMP);
   if (!allowOldPdfRedirect) add('old-pdf', OLD_PDF);
   add('street', STREET);
+  add('city', CITY);
   return out;
 }
 

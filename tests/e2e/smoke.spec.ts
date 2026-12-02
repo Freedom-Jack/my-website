@@ -13,6 +13,8 @@ const PHONE_NUMBER =
 const CJK = /[⺀-⿟　-〿぀-ヿ㐀-䶿一-鿿가-힯豈-﫿＀-￯]/u;
 const STREET =
   /\b\d{1,5}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St\.|Avenue|Ave\.?|Road|Rd\.|Boulevard|Blvd\.?|Drive|Dr\.|Crescent|Cres\.?|Court|Ct\.|Lane|Way|Place)\b/;
+/** Where he lives: not even the city is on the site, nor its time zone (his word, 2026-12-01). */
+const CITY = /\b(?:Toronto|Ontario)\b|America\/Toronto/i;
 const EMAIL = 'qxjack@gmail.com';
 
 const SIZES = [
@@ -41,6 +43,7 @@ for (const size of SIZES) {
         const html = await page.content();
         expect(html).not.toMatch(PHONE_NUMBER);
         expect(html).not.toMatch(STREET);
+        expect(html).not.toMatch(CITY);
         expect(html).not.toMatch(/QijinXu_Resume\.pdf/i);
         expect(html).not.toMatch(/\bPMP\b|Project Management Professional/);
         const text = await page.evaluate(() => document.body.innerText);

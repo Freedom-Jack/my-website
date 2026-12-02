@@ -1,6 +1,6 @@
 # Qijin Xu: personal site
 
-The personal site of Qijin Xu, Lead AI/ML Architect in Toronto. The whole site is one long ink-wash handscroll: each
+The personal site of Qijin Xu, Lead AI/ML Architect. The whole site is one long ink-wash handscroll: each
 page is a place along it, the painting opens every page with a small inscription in its sky, rolls up into a ribbon
 under the header as the page is read, and moving between pages travels along the painting.
 

@@ -5,7 +5,6 @@ import path from 'node:path';
 import { home } from '@content/pages/home';
 import { work } from '@content/pages/work';
 import { contact } from '@content/pages/contact';
-import { site } from '@content/site';
 import { resume } from '@/features/resume/resume';
 import { placeForPath } from '@/features/landscape/places';
 import { plain } from '@/lib/markup';
@@ -416,9 +415,10 @@ export function buildCorpus(): Corpus {
 
   // Contact, at the ferry (the crossing's own view)
   const cf = 'content/pages/contact.ts';
+  // (the invitation and the line about answering under it: one passage, as the page sets them)
   emit('contact', '/contact/', 'Contact', [
     unit(cf, 'Contact', contact.intro, null),
-    unit('content/site.ts', contact.bio.label, site.bio, null, 'bio-title'),
+    unit(cf, 'Contact', contact.response, null),
   ]);
 
   const hash = sha8(chunks.map((c) => c.text).join('\n'));

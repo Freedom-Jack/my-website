@@ -10,7 +10,7 @@ file (the schemas, the hard rules, the counts below).
 | A page's own words (Home, Work, Writing, Résumé, Contact, 404)                                            | `content/pages/<page>.ts`                               |
 | A project (its page `/work/<slug>/` and its entry on Work)                                                | `content/work/<slug>.mdx`                               |
 | A note (`/writing/<slug>/`)                                                                               | `content/writing/<slug>.mdx`                            |
-| The nav, the tail's words, the bio line, the site's address, search data                                  | `content/site.ts`                                       |
+| The nav, the tail's words, the site's address, search data                                                | `content/site.ts`                                       |
 | The tail's measured number (written by `npm run check:budgets -- --write`, never by hand)                 | `content/measured.json`                                 |
 | The "In the open" repositories on Work                                                                    | `content/github/overrides.json`                         |
 | A project's brush diagram                                                                                 | `content/work/diagrams/<name>.wide.svg` and `.tall.svg` |
@@ -57,9 +57,8 @@ Each page's title is inscribed in the painting's band, most with one line under 
   under a note (`linkedin.comment`), and its slides' `series`, `unroll` and `sealed`.
 - **Résumé** (`content/resume.json`; labels in `content/pages/resume.ts`). In the band: `title`. The page's own
   heading is his name.
-- **Contact** (`content/pages/contact.ts`). In the band: `title` and the `where` line. Then `intro`, the address,
-  `copy`, `response`, the three `ways`, and under `bio.label` the portrait (Home's) beside `bio` from
-  `content/site.ts`.
+- **Contact** (`content/pages/contact.ts`). Under the band: `title`. Then one sheet: `intro` and `response` at its
+  left, and at its right the four `ways` (Email with `copy`, LinkedIn, GitHub, Résumé), a ruled row each.
 - **The 404** (`content/pages/not-found.ts`). In the band: `title` and `line`. Then the two ways back.
 - **Every page.** The header: `nav` in `content/site.ts` and the Ask door. The tail: Ask's line (`invite`,
   `tailTry`), the map of the scroll, `tail` in `content/site.ts`. Every page but Contact and the 404 ends on the
@@ -204,7 +203,7 @@ repositories are never shown until the launch gate is cleared (`src/features/git
 These are checked on every push (`npm run check:compliance`, and the unit tests). A breach fails the build.
 
 - No phone number anywhere: pages, the PDF, the JSON, comments.
-- No street address. The city only: Toronto, ON, Canada.
+- No location: no street address, and not the city, the province, the country or the time zone either.
 - No project-management certification.
 - The public email is qxjack@gmail.com.
 - Chinese appears only as drawings: the seal's character and Home's inscription (`content/inscriptions.ts`: the

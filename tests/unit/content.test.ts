@@ -31,10 +31,15 @@ describe('content/resume.json (the single source of the résumé, its PDF, resum
     withPhone.basics.phone = '555 0100';
     expect(resumeSchema.safeParse(withPhone).success).toBe(false);
   });
-  it('refuses a street address', () => {
-    const withAddress = structuredClone(raw) as { basics: { location: Record<string, unknown> } };
-    withAddress.basics.location.address = '1 Main Street';
-    expect(resumeSchema.safeParse(withAddress).success).toBe(false);
+  it('refuses any location: no street address, not even the city (his word, 2026-12-01)', () => {
+    for (const location of [{ address: '1 Main Street' }, { city: 'Toronto' }]) {
+      const withLocation = structuredClone(raw) as { basics: Record<string, unknown> };
+      withLocation.basics.location = location;
+      expect(resumeSchema.safeParse(withLocation).success).toBe(false);
+    }
+    const roleWithCity = structuredClone(raw) as { work: Record<string, unknown>[] };
+    roleWithCity.work[0]!.location = 'Toronto, ON';
+    expect(resumeSchema.safeParse(roleWithCity).success).toBe(false);
   });
   it('lists the roles newest first', () => {
     const starts = raw.work.map((w) => w.startDate);

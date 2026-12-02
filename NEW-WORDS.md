@@ -69,8 +69,8 @@ Moved here from Work's search box, unchanged: `trace.count` "{n} close matches",
 
 ## 2. Home (`content/pages/home.ts`)
 
-- `first.title` (the line under your name, in the painting): Lead AI/ML Architect, CGI AI Center of Excellence,
-  Toronto.
+- `first.title` (the line under your name, in the painting): Lead AI/ML Architect, CGI AI Center of Excellence.
+  _(the city is gone from it, 2026-12-01: no page names where you live)_
 
 Nothing else on Home is new: its words are the ones on the live site, set in a new layout. The section about your
 current role prints the résumé's own lines.
@@ -147,8 +147,18 @@ grammar", the table's column names and the like) are the live site's, unchanged,
 
 ## 7. Contact (`content/pages/contact.ts`)
 
-- **new** `bio.label` (over your portrait and the third-person line): Bio
+- **new** `intro` (2026-12-02, at your word: "just a netural message", not only about AI): Work, an idea, a question,
+  or just to say hello: I’m always glad to hear from you. _(it was: I’m always glad to hear about collaborations on
+  production AI, and invitations to speak or write about agents, retrieval, and AI architecture.)_
+- **new** search description (`meta.description`): Write to Qijin (Jack) Xu about work, an idea, a question, or just
+  to say hello: qxjack@gmail.com, LinkedIn, GitHub and his résumé.
 - `response`: I read everything and answer within a week.
+- `ways`, the names of the rows that list every way to reach you: Email · LinkedIn · GitHub · Résumé. Each row shows
+  the address itself (the email, your name on LinkedIn, your GitHub handle), and the résumé's row the Résumé's own
+  "View résumé (PDF)".
+- **new** `copy.label`: Copy _(was "Copy email": it now stands in the email's own row)_
+- _(gone, 2026-12-01: "Bio" and the third-person line under it; the line under the title with your city, time zone
+  and the hour there, at your word to keep where you live off every page)_
 
 ## 8. The tail of every page (`content/site.ts`)
 
@@ -223,8 +233,6 @@ case you want them back):
 - Home's new section about your current role prints the résumé's lines, so "TD Bank’s compliance SBU" is now on
   Home as well as on the Résumé and in `/llms.txt`. RBC is named on the Résumé, on the data-operations project page
   and in `/llms.txt`, as before.
-- Contact now shows the third-person line about you (`content/site.ts` `bio`) under "Bio". No page printed it
-  before; the search and Ask read it.
 - "Constrain the output", on the agent's project page, used to pick its own tokens, and stepped to the end it wrote
   `"status": "shipped"` and a nonsense figure on a project that is in progress. It now writes that project's own
   record (`"status": "in progress"`, "Projected 50%") and shows what the grammar would have allowed at each step.
@@ -255,9 +263,10 @@ case you want them back):
 
 - **new** the nav's word: About
 - **new** search title: Qijin (Jack) Xu · About
-- **new** search description: About Qijin (Jack) Xu, Lead AI/ML Architect at CGI in Toronto: what he builds, why he is
+- **new** search description: About Qijin (Jack) Xu, Lead AI/ML Architect at CGI: what he builds, why he is
   optimistic about AI, and what he does away from the keyboard.
-- **new** the facts' heading and labels: In brief · Goes by · Based in · Studied · Awards · Certified
+- **new** the facts' heading and labels: In brief · Goes by · Studied · Awards · Certified _("Based in" is gone with
+  the city, 2026-12-01)_
 - Preview only, never on the site: "Waiting for your words" and its three lines, where your own facts will stand.
 
 **Home** now shows only: your name, the title line, "I design and ship production AI…", and Now (its lead is your sentence "Right now I’m leading an agent…"; then Building, Exploring and Off-hours, the line

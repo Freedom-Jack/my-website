@@ -12,7 +12,7 @@ export const home = {
   meta: {
     title: 'Qijin (Jack) Xu · Lead AI/ML Architect',
     description:
-      'Qijin (Jack) Xu, Lead AI/ML Architect at CGI in Toronto, ships production AI for banks and insurers: LLM agents, RAG, and the data platforms beneath them.',
+      'Qijin (Jack) Xu, Lead AI/ML Architect at CGI, ships production AI for banks and insurers: LLM agents, RAG, and the data platforms beneath them.',
     /** The last change to Home's words (ProfilePage dateModified). */
     modified: '2026-10-22',
   },
@@ -20,7 +20,7 @@ export const home = {
   /** The approved hero sentences, read by the search and Ask (as "First screen"); the second is the dated line. */
   hero: {
     lead: [
-      'Lead AI/ML Architect at CGI’s AI Center of Excellence in Toronto. {I design} and ship {production AI} for banks and insurers: {LLM agents,} {retrieval systems,} and the data platforms underneath them.',
+      'Lead AI/ML Architect at CGI’s AI Center of Excellence. {I design} and ship {production AI} for banks and insurers: {LLM agents,} {retrieval systems,} and the data platforms underneath them.',
       'Right now I’m leading an agent that reads and documents legacy code written in a proprietary language.',
     ],
   },
@@ -32,8 +32,8 @@ export const home = {
   first: {
     /** The approved hero sentence with the title moved after the verb: his words, this order. */
     verb: '{I design} and ship {production AI} for banks and insurers: {LLM agents,} {retrieval systems,} and the data platforms underneath them.',
-    /** DRAFT: the title as a byline (content/resume.json basics.label, the employer, the city). */
-    title: 'Lead AI/ML Architect, CGI AI Center of Excellence, Toronto.',
+    /** DRAFT: the title as a byline (content/resume.json basics.label and the employer; no city). */
+    title: 'Lead AI/ML Architect, CGI AI Center of Excellence.',
   },
 
   about: {

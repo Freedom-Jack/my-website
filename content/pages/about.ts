@@ -15,13 +15,12 @@ export const about = {
     title: 'Qijin (Jack) Xu · About',
     /** NEW WORDS (for Jack): only what the page says */
     description:
-      'About Qijin (Jack) Xu, Lead AI/ML Architect at CGI in Toronto: what he builds, why he is optimistic about AI, and what he does away from the keyboard.',
+      'About Qijin (Jack) Xu, Lead AI/ML Architect at CGI: what he builds, why he is optimistic about AI, and what he does away from the keyboard.',
   },
   /** NEW WORDS (for Jack): the facts' heading */
   brief: {
     title: 'In brief',
     goesBy: 'Goes by',
-    based: 'Based in',
     studied: 'Studied',
     awards: 'Awards',
     certified: 'Certified',

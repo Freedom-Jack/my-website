@@ -4,7 +4,6 @@ import { home } from '@content/pages/home';
 import { work } from '@content/pages/work';
 import { writing } from '@content/pages/writing';
 import { contact } from '@content/pages/contact';
-import { site } from '@content/site';
 import raw from '@content/resume.json';
 import { buildCraft, publicChunk } from '@/features/craft/build';
 import { decodeBytes } from '@/features/craft/bpe';
@@ -33,7 +32,7 @@ function strings(v: unknown, out: string[] = []): string[] {
 
 describe('the corpus (features/craft/corpus)', () => {
   const pool = [
-    ...strings([home, work, writing, contact, site.bio, raw]),
+    ...strings([home, work, writing, contact, raw]),
     ...raw.skills.map((s) => s.keywords.join(', ')),
     ...[...mdxFiles('content/work'), ...mdxFiles('content/writing')].flatMap((f) => strings(f.data)),
     ...[...mdxFiles('content/work'), ...mdxFiles('content/writing')].map((f) =>

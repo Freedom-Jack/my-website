@@ -2,11 +2,12 @@ import resume from './resume.json' with { type: 'json' };
 
 /**
  * The site's own settings: the address, the nav, the tail's words and "Last changed", and what search engines and AI
- * agents are told about him. The facts themselves (name, title, email, city, profiles) come from content/resume.json,
+ * agents are told about him. The facts themselves (name, title, email, profiles) come from content/resume.json,
  * the single source: change them there. How to edit anything: CONTENT.md.
  *
- * Hard rules (AGENTS.md): no phone number anywhere, no street address (the city only), no project-management
- * credential, the public email is qxjack@gmail.com, and the only Chinese character on the site is the seal's.
+ * Hard rules (AGENTS.md): no phone number anywhere, no location at all (no address, not even the city), no
+ * project-management credential, the public email is qxjack@gmail.com, and the only Chinese character on the site is
+ * the seal's.
  */
 
 const github = resume.basics.profiles.find((p) => p.network === 'GitHub')!;
@@ -21,17 +22,10 @@ export const site = {
   goesBy: 'Jack',
   /** Search engines and AI agents only (titles, meta, JSON-LD), never visible text. */
   searchName: 'Qijin (Jack) Xu',
-  /** A third-person line about him: Contact prints it ("Bio", for someone who has to introduce him); the Ask reads it. */
-  bio: '[Qijin Xu](/) is a Lead AI/ML Architect at CGI’s AI Center of Excellence in Toronto. He designs and ships production AI for banks and insurers: LLM agents, RAG systems, and data platforms.',
   alternateNames: ['Jack Xu', 'Qijin (Jack) Xu'],
   jobTitle: resume.basics.label,
   email: resume.basics.email,
-  city: resume.basics.location.city,
-  region: resume.basics.location.region,
-  country: resume.basics.location.countryCode,
-  countryName: 'Canada',
-  timeZone: 'Eastern Time',
-  timeZoneId: 'America/Toronto',
+  // (no city, region, country or time zone: where he lives is not on the site; his word, 2026-12-01)
 
   /**
    * The canonical origin. The custom domain qijinxu.com is parked until launch: at launch this one
@@ -91,7 +85,7 @@ export const site = {
   /** Person JSON-LD: third person, the same claims as the visible text. */
   seo: {
     description:
-      'Lead AI/ML Architect at CGI’s AI Center of Excellence in Toronto. Designs and ships production AI for banks and insurers: LLM agents, retrieval-augmented generation (RAG) systems, and the data platforms beneath them.',
+      'Lead AI/ML Architect at CGI’s AI Center of Excellence. Designs and ships production AI for banks and insurers: LLM agents, retrieval-augmented generation (RAG) systems, and the data platforms beneath them.',
     employer: {
       name: 'CGI',
       legalName: 'CGI Inc.',
