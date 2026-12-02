@@ -137,6 +137,7 @@ export function placeForPath(path: string): Place {
   if (p === '/work/') return PLACES.work;
   if (/^\/work\/[^/]+\/$/.test(p)) return PLACES.case;
   if (p === '/writing/') return PLACES.writing;
+  if (/^\/writing\/page\/\d+\/$/.test(p)) return PLACES.writing; // (Writing's numbered pages)
   if (/^\/writing\/[^/]+\/$/.test(p)) return PLACES.article;
   if (p === '/resume/') return PLACES.resume;
   if (p === '/contact/') return PLACES.contact;
@@ -149,7 +150,7 @@ export function placeForPath(path: string): Place {
 export const SCROLL_MAP = [
   { stretch: 0, label: 'Home', href: '/', still: 'home' },
   { stretch: 1, label: 'Work', href: '/work/', still: 'work' },
-  { stretch: 2, label: 'Writing', href: '/writing/', still: 'writing' },
+  { stretch: 2, label: 'Notes', href: '/writing/', still: 'writing' },
   { stretch: 3, label: 'Résumé', href: '/resume/', still: 'resume' },
   { stretch: 4, label: 'Contact', href: '/contact/', still: 'contact' },
 ] as const;
@@ -162,8 +163,8 @@ export const SCROLL_MAP = [
 export const NEXT_PLACE: Readonly<Partial<Record<PageId, { page: PageId; href: string; label: string }>>> = {
   home: { page: 'work', href: '/work/', label: 'Work' },
   about: { page: 'work', href: '/work/', label: 'Work' },
-  work: { page: 'writing', href: '/writing/', label: 'Writing' },
-  case: { page: 'writing', href: '/writing/', label: 'Writing' },
+  work: { page: 'writing', href: '/writing/', label: 'Notes' },
+  case: { page: 'writing', href: '/writing/', label: 'Notes' },
   writing: { page: 'resume', href: '/resume/', label: 'Résumé' },
   article: { page: 'resume', href: '/resume/', label: 'Résumé' },
   resume: { page: 'contact', href: '/contact/', label: 'Contact' },

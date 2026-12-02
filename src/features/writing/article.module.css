@@ -1,7 +1,7 @@
 /* A note's page (/writing/<slug>/, NotePage): every note in the one form, made to be read.
 
-   The head centred; the words in one centred column of 40rem (about 66 characters to a line, 17 to 19 px, room
-   between the lines), everything in it kept to the column. Wide (80rem and up), a rail at each side that stays in
+   The head centred; the words in one centred column of 42.5rem (about 75 characters to a line, 17 to 18 px, room
+   between the lines), everything in it kept to the column. Wide (86rem and up), a rail at each side that stays in
    view: its sections at the left, where it came from at the right. Narrow, the sections over the words and the rest
    after them. Sections in the ink; a thin line under the header shows how far it has been read. */
 
@@ -96,7 +96,7 @@
 
 /* ---------- the words in one centred column; the rails beside them (wide), or over and after them ---------- */
 .body.body {
-  grid-template-columns: minmax(0, 40rem);
+  grid-template-columns: minmax(0, 42.5rem);
   grid-template-areas:
     'contents'
     'prose'
@@ -107,23 +107,25 @@
   /* (room for the tail's fade into the paper: styles/shell.css .tail::before) */
   padding-bottom: clamp(4.5rem, 11vw, 9rem);
 }
-/* The reading text (after Baymard, WCAG 1.4.8, Butterick and the light-type studies): 17 to 19 px, about 66
-   characters to a line (never past 75), lines at 1.62 and a clearer step between paragraphs (top to top, 1.7 lines);
-   the text face a little above its regular weight (its strokes are fine at 400, and fine strokes on a tinted paper
-   read thin), left-aligned and never justified; no word left alone on a last line (base.css: text-wrap: pretty). */
+/* The reading text, set to read as fully as OpenAI's and Anthropic's articles do (Jack: "too thin/narrow ... texts
+   are sparse"): a 42.5rem column (OpenAI's is 676 px) at 17 to 18 px, about 75 characters to a line (Baymard's
+   bound; WCAG 1.4.8's is 80), lines at 1.6 and a paragraph's step one line, so a screen holds about a fifth more
+   words than at 19 px over 40rem; the text face a little above its regular weight (its strokes are fine at 400, and
+   fine strokes on a tinted paper read thin); left-aligned, never justified; no word left alone on a last line
+   (base.css: text-wrap: pretty). */
 .prose {
   grid-area: prose;
   min-width: 0;
-  font-size: clamp(1.0625rem, 0.98rem + 0.25vw, 1.1875rem);
+  font-size: clamp(1.0625rem, 1rem + 0.15vw, 1.125rem);
   font-weight: 440;
-  line-height: 1.62;
+  line-height: 1.6;
   color: var(--ink);
   hanging-punctuation: first;
   font-kerning: normal;
   font-variant-ligatures: common-ligatures contextual;
 }
 .prose > * + * {
-  margin-top: 1.1em;
+  margin-top: 1em;
 }
 .prose strong {
   font-weight: 640;
@@ -234,10 +236,11 @@
   color: var(--ink-3);
 }
 
-/* wide: the three columns, the words in the middle, the rails at the page's edges, staying in view */
-@media (min-width: 80rem) {
+/* wide: the three columns, the words in the middle, the rails at the page's edges, staying in view (from 86rem: a
+   rail needs about 13rem beside the 42.5rem of words) */
+@media (min-width: 86rem) {
   .body.body {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 40rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 42.5rem) minmax(0, 1fr);
     grid-template-areas: 'contents prose facts';
     column-gap: clamp(2.5rem, 4vw, 4.5rem);
   }

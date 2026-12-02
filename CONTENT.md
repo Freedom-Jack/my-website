@@ -43,12 +43,16 @@ Each page's title is inscribed in the painting's band, most with one line under 
   role. Then the figure with its measure and basis beside the summary, the body part by part, the way back and the
   cases on either side. Three cases also carry a live piece of "Under the hood" (`case` in `content/craft/hood.ts`
   names the page).
-- **Writing** (`content/pages/writing.ts`). Under the band: `title` and `intro`. Then one note featured (`featured`,
+- **Notes** (`content/pages/writing.ts`; the page was Writing, and its address, `/writing/`, and files keep that name). Under the band: `title` and `intro`. Then one note featured (`featured`,
   and `read`, the way to it): the newest marked `featured: true`, else the newest. Then every note as a compact list
-  (`list`: its heading, how many it shows, `sort` (a dropdown), the columns' names, `none` when nothing matches), each row a
+  (`list`: its heading, how many it shows, `sort` (a dropdown), the columns' names, `none` when nothing matches,
+  `finding` while every note is on its way, `more` ("Show 8 more"), and without a script `newer` and `older` between
+  its numbered pages, `page` in their titles; the page draws eight notes and every note is in the build's index,
+  `/writing/notes.json`), each row a
   note's title and line and its properties: its type (`kinds`), its topic (`topics`), its project, its reading time
-  (`min`), its date. Beside the list the filter (`filter`: its name, `clear`, the `search` field's words, what it
-  chooses `by`, and for a long group `more`, `less` and `find`; a group shows its five most used choices first): every property, and what a note includes (`includes`), its reading time in bands (`lengths`) and
+  (`min`), its date. Beside the list the filter (`filter`: its name, `clear`, the `search` field's words, a row for
+  each property it chooses `by` saying what is chosen in it, `any` when nothing is, its choices on a sheet over the
+  list with `find` for a long one; on a phone the `open` button and the sheet's `done`): every property, and what a note includes (`includes`), its reading time in bands (`lengths`) and
   its year. A note's own page, centred: its type and topic, its title, its line, the byline with its reading time
   (`minutes`); beside the words its sections (`contents`) and its facts (`facts`: published, updated, type, topic,
   length in words, the project, its commits and what they changed, where it is discussed, each only where the note

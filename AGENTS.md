@@ -48,7 +48,7 @@ photograph, a site that is all about work, "downstream" links at a page's end, a
 a Writing page of plain leaves with a 4:5 card ("not good looking, and not helpful"), topic chips, a grid of covers
 and a slide carousel ("all look cheap"), words that move under the eye while they are read ("very difficult to
 read"), notes unrolled sideways ("why is it side way"), numbered rows ("the rows dont use indexes"), a filter over the
-list rather than at its side, a note's words off-centre beside a rail ("not centered contained"), a page of a few
+list rather than at its side, a filter that makes the page longer when it opens ("not good looking"), a note's words off-centre beside a rail ("not centered contained"), a reading column that reads thin and sparse, a page of a few
 things stacked down the window with empty paper between them (Contact: "looks very empty").
 
 ## Hard rules (most are checked in CI)
@@ -84,6 +84,9 @@ with the machine quiet (CI doesn't run it). It covers loading, a scroll, the Ask
 a phone and on a laptop, and the idle page. The numbers above are the bar and fail the run; the rest (byte sizes, font
 counts, FCP, Speed Index, TBT, heap, the still's time) are guides, and master already misses four of them (the
 baseline is in PR #36's description). Add new pages to its route list.
+
+A list that grows draws one page of itself and keeps the rest in an index made at build time, which the browser asks
+for only on use (Writing: `/writing/notes.json`, `features/writing/properties.ts`).
 
 ## Deployment (Vercel)
 

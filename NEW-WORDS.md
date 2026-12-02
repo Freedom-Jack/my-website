@@ -315,9 +315,17 @@ all new or changed and all waiting for your yes:
 - **new** `list`: All notes (the list's heading); {total} notes, {n} of {total} notes (how many it shows); No note
   matches.; the order (a dropdown): Sort, Newest first, Oldest first, Shortest first, Longest first; the columns:
   Title, Type, Topic, Project, Read, Date
+- **new** in `list`: Finding the notes… (while every note is on its way), Show {n} more ("Show 8 more", under the
+  list), and for a reader without a script: Newer notes, Older notes (between the list's numbered pages), More notes
+  (read out), Page {n} (a numbered page's title: "Writing · Page 2")
 - **new** `filter`: Filter (its name), Filters (the phone's button), Clear all, Search the notes, and what it chooses
-  by: Topic, Type, Project, Includes, Reading time, Year; for a long group: Show all {n} ("Show all 14"), Show fewer,
-  and Find… (its own search)
+  by: Topic, Type, Project, Includes, Reading time, Year; All (a property with nothing chosen: "Topic · All"), Find…
+  (a long property's own search), Done (the phone's sheet)
+- **changed** the page's name: Notes (was Writing), in the header, the footer's scroll, the page's title ("Qijin
+  (Jack) Xu · Notes") and the feed's ("Qijin Xu · Notes"); its address stays /writing/
+- **changed** `intro` again: Written after the work, the way scholars once wrote **colophons** after a painting. Each
+  one is sealed with the commits it came from. (was "Short notes I write after the work, …": the page's name says
+  "notes" now)
 - **new** `topics` (what a note is about): Agents, Evaluation, This site
 - **new** `kinds` (what kind of note it is): Explainer, Experiment, Fix
 - **new** `includes` (what a note carries besides its words, found in the note itself): A chart, A picture, A table,

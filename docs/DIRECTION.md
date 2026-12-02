@@ -92,7 +92,28 @@ he has said so far and is open to change when he says otherwise. Update it when 
   discussed, each only where the note has it. Then, asked how the filter holds when the categories become many: a
   group shows its five most used choices (and any chosen), the rest behind "Show all 14", a long group shown whole
   gets a search of its own, a folded group names what is chosen in it, and the column scrolls on its own with a fade
-  at its foot while there is more (tried with eleven topics and fourteen projects, then taken out). Lessons: reading is vertical and centred; a blog's shape is a solved
+  at its foot while there is more (tried with eleven topics and fourteen projects, then taken out). Then, asked to
+  compare the engineering with Anthropic's and OpenAI's ("I feel like you are hardloading them right?"): yes, the
+  page drew every note and gave the filter every note again, about 1.1 KB a note, past the HTML guide at about 50
+  notes; theirs draw a first page on the server and ask their servers for the next (Anthropic `/listing/news/...`,
+  OpenAI `/backend/articles/?...&limit=9&skip=9`). Built, on his yes: the properties declared once
+  (`features/writing/properties.ts`); the build's index of every note (`/writing/notes.json`, asked for by a tag of
+  its contents); the page draws eight notes and the filter asks for the index only when the reader turns to it,
+  then chooses, counts, orders and adds ("Show 8 more") in the browser; a shared address is chosen before the first
+  paint; numbered pages (`/writing/page/2/`) for a reader without a script. Not built, and why: a page for each
+  topic. Here a new path is a new page (the painting travels and the page goes to its top), and nothing could link
+  to one (a page stands alone), so the choice stays in the address's query. Then (2026-12-02): the note's body "too
+  thin/narrow ... texts are sparse" next to OpenAI's and Anthropic's; the filter "when expand, it makes the page longer
+  ... redesign, or just get rid of it"; "any better words [than Writing] which is more elegant?"; "research for good
+  designs, build and commit". Done: the reading column is 42.5rem (OpenAI's 676 px) at 17 to 18 px, lines at 1.6, a
+  paragraph's step one line (about 75 characters a line; a fifth more words a screen); the rails need 86rem. The
+  filter, after OpenAI's Filter (a sheet of checkboxes floating over the list) and Anthropic's menus: beside the list
+  a short column of ruled rows, a property a row saying what is chosen in it ("Topic · All"), each opening its
+  choices on a rounded sheet over the list, one at a time; the page never grows; on a phone one button opens it as a
+  sheet from the window's foot. The page is named Notes (one quiet word, as About, Projects, Résumé and Contact, and
+  what it holds; the poetry stays in its line, the colophons), its address still /writing/. Weighed and left: Journal
+  (dated and diaristic), Essays (they are not), Colophons (truest to the scroll, but a word few visitors know, in the
+  nav), Brush Notes (two words, a little arch). Lessons: reading is vertical and centred; a blog's shape is a solved
   problem, done well beats done new; the originality goes in the details; measure before saying "thinner".
 
 ## How he works

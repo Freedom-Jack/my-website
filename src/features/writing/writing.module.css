@@ -193,8 +193,10 @@
   gap: var(--s-3) var(--s-4);
   padding-block: var(--s-4) var(--s-3);
 }
-:global(html.js) .side {
-  display: block;
+@media (min-width: 62rem) {
+  :global(html.js) .side {
+    display: block;
+  }
 }
 .count {
   margin-right: auto;
@@ -376,38 +378,53 @@
   border-radius: 999px;
 }
 
-/* the filter: its name and "Clear all", the search, then a group of choices for each property */
+/* the filter: its name and "Clear all", the search, then a ruled row a property, in the hand of a note's "About
+   this note": its name, and what is chosen in it ("All", "Agents", "Agents +1"). A row opens its choices on a sheet
+   that floats over the list (never longer than the window, scrolling within), so the page never grows. */
 .sideHead {
-  display: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 2.75rem;
 }
 .sideHead p {
+  margin-right: auto;
   font: 600 var(--t-label) / 1 var(--font-text);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
-.clear {
+.clear,
+.done {
   min-height: 2.75rem;
-  margin-block: -0.75rem;
   padding: 0;
   font: 500 var(--t-note) / 1 var(--font-text);
   color: var(--ink-2);
   background: none;
   border: 0;
+  cursor: pointer;
+}
+.clear {
   text-decoration: underline;
   text-decoration-color: var(--line-2);
   text-underline-offset: 0.25em;
-  cursor: pointer;
 }
 .clear:hover {
   color: var(--ink);
   text-decoration-color: currentColor;
+}
+.done {
+  padding: 0 1rem;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 999px;
 }
 .search {
   display: flex;
   align-items: center;
   gap: var(--s-2);
   min-height: 2.75rem;
+  margin-bottom: var(--s-3);
   border-bottom: 1px solid var(--line-2);
   color: var(--ink-3);
 }
@@ -417,8 +434,8 @@
 }
 .search svg {
   flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1rem;
+  height: 1rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -439,48 +456,44 @@
 .search input::placeholder {
   color: var(--ink-3);
 }
-.choices {
-  display: none;
-  margin-top: var(--s-3);
+.facets {
+  border-bottom: 1px solid var(--line);
 }
-.choices[data-open] {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
-  column-gap: var(--s-4);
-  padding: var(--s-2) var(--s-4) var(--s-3);
-  background: #faf9f5;
-  border: 1px solid rgb(12 21 28 / 0.13);
-  border-radius: 1.25rem;
-}
-@media (max-width: 61.99rem) {
-  .choices[data-open] .group:nth-child(-n + 2) {
-    border-top: 0;
-  }
-}
-.group {
+.facet {
+  position: relative;
   border-top: 1px solid var(--line);
 }
-.group summary {
+.facetRow {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  align-content: center;
-  gap: 0.3rem var(--s-2);
+  gap: var(--s-2);
+  width: 100%;
   min-height: 2.75rem;
-  font: 600 var(--t-label) / 1 var(--font-text);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-  list-style: none;
+  padding: 0;
+  font: 500 var(--t-small) / 1.2 var(--font-text);
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: 0;
   cursor: pointer;
 }
-.group summary::-webkit-details-marker {
-  display: none;
+.facetName {
+  flex: none;
 }
-.group summary > :first-child {
-  margin-right: auto;
+.facetValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  color: var(--ink);
 }
-.group summary svg {
+.facetValue[data-any] {
+  color: var(--ink-3);
+}
+.facetRow svg {
   flex: none;
   width: 0.75rem;
   height: 0.75rem;
@@ -491,65 +504,33 @@
   stroke-linejoin: round;
   transition: rotate var(--dur-hover);
 }
-.group[open] summary svg {
+.facet[data-open] .facetRow svg {
   rotate: 180deg;
 }
-.group summary:hover {
+.facetRow:hover .facetValue[data-any],
+.facet[data-open] .facetName {
   color: var(--ink);
 }
-.group summary:focus-visible {
+.facetRow:focus-visible {
   outline: 2px solid var(--azure);
   outline-offset: 2px;
 }
-.group ul {
-  padding-bottom: var(--s-3);
-}
-/* a folded group names what is chosen in it, on one line under its name */
-.picked {
-  flex-basis: 100%;
-  overflow: hidden;
-  margin: 0 0 0.5rem;
-  font: 400 var(--t-note) / 1.3 var(--font-text);
-  letter-spacing: 0;
-  text-transform: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink-2);
-}
-.group[open] .picked {
-  display: none;
-}
-/* a long group: "Show all 14" under its first few, and once shown whole a search of its own */
-.more {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  margin: -0.5rem 0 0.25rem;
-  padding: 0;
-  font: 500 var(--t-note) / 1 var(--font-text);
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-decoration-color: var(--line-2);
-  text-underline-offset: 0.25em;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.more:hover {
-  color: var(--ink);
-  text-decoration-color: currentColor;
+
+/* a property's choices: a rounded sheet, as the order's dropdown */
+.choices {
+  padding: var(--s-2) 0 var(--s-3);
 }
 .find {
   display: flex;
-  margin-bottom: var(--s-2);
+  margin: var(--s-1) 0 var(--s-2);
 }
 .find input {
   width: 100%;
   min-height: 2.75rem;
-  padding: 0 0.75rem;
+  padding: 0 0.875rem;
   font: 400 var(--t-small) / 1 var(--font-text);
   color: var(--ink);
-  background: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.6);
   border: 1px solid var(--line-2);
   border-radius: 999px;
   outline: none;
@@ -568,8 +549,10 @@
   align-items: center;
   gap: 0.625rem;
   min-height: 2.75rem;
+  padding-inline: 0.25rem;
   font-size: var(--t-small);
   color: var(--ink-2);
+  border-radius: 0.625rem;
   cursor: pointer;
 }
 .option input {
@@ -639,9 +622,41 @@
   border-color: var(--ink-4);
 }
 
+/* the phone's sheet: the filter, from the foot of the window, over the page (the page itself never moves) */
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  margin: 0;
+  padding: var(--s-2) var(--gutter) calc(var(--s-5) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: #faf9f5;
+  border: 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  box-shadow: 0 -18px 44px -26px rgb(12 21 28 / 0.45);
+}
+.sheet::backdrop {
+  background: rgb(12 21 28 / 0.32);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(2.5rem);
+    opacity: 0;
+  }
+}
+
 @media (min-width: 62rem) {
   :global(html.js) .all.all {
-    grid-template-columns: 11.75rem minmax(0, 1fr);
+    grid-template-columns: 12.5rem minmax(0, 1fr);
     grid-template-areas:
       'title title'
       'side tools'
@@ -661,104 +676,63 @@
     grid-area: side;
     align-self: start;
     position: sticky;
+    z-index: 4;
     top: calc(var(--header-h) + 1.5rem);
-    max-height: calc(100vh - var(--header-h) - 3rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
     padding-top: var(--s-3);
   }
   :global(html.js) .all > .list {
     grid-area: list;
   }
-  .toggle {
+  .toggle,
+  .sheet {
     display: none;
   }
   /* (compact: a pointer's column, not a phone's) */
-  .sideHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 2rem;
-  }
+  .sideHead,
   .clear {
-    min-height: 2rem;
-    margin-block: -0.5rem;
-  }
-  .search {
     min-height: 2.25rem;
-    margin-bottom: var(--s-3);
   }
+  .search,
   .search input {
     min-height: 2.25rem;
   }
-  .search svg {
-    width: 1rem;
-    height: 1rem;
+  .facetRow {
+    min-height: 2.375rem;
   }
-  .choices,
-  .choices[data-open] {
-    display: block;
-    margin-top: 0;
-    padding: 0;
-    background: none;
-    border: 0;
+  .facet[data-open] .facetRow svg {
+    rotate: -90deg;
   }
-  .group:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-  .group summary {
-    min-height: 2.25rem;
-  }
-  .group ul {
-    padding-bottom: var(--s-2);
+  /* the choices float to the right of their row, over the list */
+  .choices {
+    position: absolute;
+    z-index: 20;
+    top: -0.625rem;
+    left: calc(100% + 0.75rem);
+    width: 15.5rem;
+    max-height: min(26rem, calc(100vh - var(--header-h) - 6rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.625rem;
+    background: #faf9f5;
+    border: 1px solid rgb(12 21 28 / 0.13);
+    border-radius: 1.25rem;
+    box-shadow: 0 22px 44px -30px rgb(12 21 28 / 0.4);
   }
   .option {
-    gap: 0.5rem;
-    min-height: 1.75rem;
-    font-size: 0.875rem;
+    min-height: 2.25rem;
+    padding-inline: 0.625rem;
   }
-  .box {
-    width: 0.875rem;
-    height: 0.875rem;
-    border-width: 1.25px;
-  }
-  .box svg {
-    width: 0.625rem;
-    height: 0.625rem;
-  }
-  .optionCount {
-    font-size: 0.75rem;
-  }
-  .more {
-    min-height: 1.75rem;
-    margin: 0 0 var(--s-2);
+  .option:hover {
+    background: rgb(12 21 28 / 0.05);
   }
   .find input {
-    min-height: 2rem;
-    font-size: 0.875rem;
-  }
-  @supports (animation-timeline: scroll()) {
-    :global(html.js) .all > .side {
-      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--side-fade)), transparent);
-      animation: side-fade linear both;
-      animation-timeline: scroll(self);
-    }
+    min-height: 2.25rem;
   }
 }
-/* (the fade at the filter's foot: full while there is more below, none at its end or when nothing scrolls) */
-@property --side-fade {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-@keyframes side-fade {
-  from,
-  96% {
-    --side-fade: 2.5rem;
-  }
-  to {
-    --side-fade: 0px;
+@media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
+  .choices {
+    animation: sheet-in 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
+    transform-origin: top left;
   }
 }
 
@@ -891,6 +865,53 @@
   .date {
     text-align: right;
   }
+}
+/* while the index is on its way for a choice (or, before the first paint, a shared address asks for one): the
+   rows keep their room and are not shown, so the wrong notes never stand there first */
+.notes[data-pending],
+:global(html.notes-pending) .notes {
+  visibility: hidden;
+}
+/* "Show 8 more": a quiet pill under the list, as the order's */
+.showMore {
+  display: flex;
+  align-items: center;
+  margin: var(--s-5) auto 0;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  font: 500 var(--t-small) / 1 var(--font-text);
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.5);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color var(--dur-hover);
+}
+.showMore:hover {
+  background: rgb(255 255 255 / 0.85);
+}
+.showMore:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 2px;
+}
+/* without a script: the numbered pages (with one, "Show more" adds in place) */
+.pages {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-5);
+  padding-top: var(--s-5);
+  font-size: var(--t-small);
+}
+.pages a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.pages a:last-child {
+  margin-left: auto;
+}
+:global(html.js) .pages {
+  display: none;
 }
 .feed {
   padding-top: var(--s-6);
