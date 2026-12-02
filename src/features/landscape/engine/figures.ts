@@ -90,12 +90,29 @@
 //
 // Structure studied (not copied) from LingDong Huang's {Shan, Shui}* (MIT, 2018).
 
-import { resolve, spec, sceneField, SCENE_FIELDS, REF_PX, HS, LAYERS, type Resolved } from './compose';
-import { planeTop } from './ridges';
+import { resolve, spec, sceneField as fieldAt, SCENE_FIELDS, REF_PX, HS, LAYERS, type Resolved } from './compose';
+import { planeTop as ridgeTop } from './ridges';
 import { PALETTES, paletteName } from './palette';
 
 // what a set needs from the composition, re-exported so a set imports from one place
-export { sceneField, SCENE_FIELDS, REF_PX, planeTop };
+export { SCENE_FIELDS, REF_PX };
+
+// A set draws in the world it was written in. Where its place has since moved along the scroll (sets/index.ts
+// `shift`, in stretches: About's stretch was let in after Home's, so the town, the lake, the terraces, the ferry and
+// the lone peak each stand one stretch east of where their sets were written), the layer is placed `shift` east and
+// the set goes on drawing at its own coordinates, untouched: what it asks of the composition (the ground under a
+// figure, the river's banks) is answered `shift` east, and the anchors it marks are handed on `shift` east. The
+// layer's composition (env.P) carries the shift.
+const SHIFTS = new WeakMap<Resolved, number>();
+const shiftOf = (P: Resolved) => SHIFTS.get(P) ?? 0;
+/** The top of plane `l` at the set's own world x `u` (ridges.ts planeTop, at the place the set stands now). */
+export function planeTop(l: number, u: number, P: Resolved, m: number[] | null = null): number {
+  return ridgeTop(l, u + shiftOf(P), P, m);
+}
+/** The scene's fields at the set's own world x `u` (compose.ts sceneField, at the place the set stands now). */
+export function sceneField(u: number, P: Resolved, out?: Float32Array): Float32Array {
+  return fieldAt(u + shiftOf(P), P, out);
+}
 export const VH_PX = REF_PX / HS;   // 900 world px per viewport height
 
 // ---------------------------------------------------------------- the types of the set API and the life API
@@ -130,9 +147,12 @@ export interface SetModule {
 }
 /** One entry of sets/index.ts SETS. */
 export interface SetEntry {
+  /** The stretch the set's place stands on now. */
   stretch: number;
   name: string;
   module: SetModule;
+  /** How far east of where the set was written its place stands now (stretches; see SHIFTS). */
+  shift?: number;
 }
 
 /** What a layer is drawn for (the engine's request to the worker or the idle fallback). */
@@ -247,7 +267,7 @@ export interface LifeOut extends LifeAnchor {
 // worker): this module never imports the sets, so the sets (which import its brush kit) and it form no import cycle (a
 // production Turbopack build of a module worker over such a cycle never finishes).
 let SET_LIST: SetEntry[] = [];
-let registry: Map<number, { name: string; meta: FigureMeta | null; draw: DrawSet | undefined }> | null = null;
+let registry: Map<number, { name: string; meta: FigureMeta | null; draw: DrawSet | undefined; shift: number }> | null = null;
 /** The figure sets, [{ stretch, name, module }] (sets/index.ts SETS). */
 export function registerSets(list: SetEntry[]) {
   SET_LIST = Array.isArray(list) ? list : [];
@@ -256,13 +276,13 @@ export function registerSets(list: SetEntry[]) {
 function sets() {
   if (registry) return registry;
   registry = new Map();
-  for (const { stretch, name, module: mod } of SET_LIST) {
+  for (const { stretch, name, module: mod, shift = 0 } of SET_LIST) {
     if (!Number.isInteger(stretch) || registry.has(stretch)) { console.warn(`figures: set "${name}" has a bad or taken stretch (${stretch}); skipped`); continue; }
     let meta = mod?.meta ?? null;
     const draw = mod?.draw;
     if (meta && !validMeta(meta)) { console.warn(`figures: set "${name}" has an invalid meta; drawn as a stub`, meta); meta = null; }
     if (meta && typeof draw !== 'function') { console.warn(`figures: set "${name}" has no draw(); drawn as a stub`); meta = null; }
-    registry.set(stretch, { name, meta, draw });
+    registry.set(stretch, { name, meta, draw, shift: Number.isFinite(shift) ? shift : 0 });
   }
   return registry;
 }
@@ -317,6 +337,7 @@ export function* paintSteps(ctx: Ctx2D, p: LayerParams, own: OwnSprite[] | null 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const P = resolve(spec(p.distance || 'level', p.presence ?? 1), 1.6);
+  if (set.shift) SHIFTS.set(P, set.shift);
   const env: Env = {
     ctx, P, ink: inks(p.palette), k, scale: p.scale, rect: m.rect.slice() as FigureMeta['rect'], plane: m.plane, life: [],
     sprites: own ? [] : null,
@@ -325,7 +346,7 @@ export function* paintSteps(ctx: Ctx2D, p: LayerParams, own: OwnSprite[] | null 
   const run = set.draw!(env);
   if (run && typeof run.next === 'function') yield* run;
   const at = new Map<LifeAnchor, number>();
-  const life = lifeOut(env.life, m, set.name, at);
+  const life = lifeOut(env.life, m, set.name, at, set.shift * REF_PX);
   if (own) for (const sp of env.sprites!) if (at.has(sp.a)) own.push({ i: at.get(sp.a)!, paint: sp.paint, box: sp.box, k, ox, oy, env });
   return life;
 }
@@ -362,7 +383,7 @@ export function bounds(lists: Pt[][], pad = 0): Box {
 
 // checked, plain-JSON copies (they cross to the main thread), each with its box in layer texture fractions (`at`, when
 // given, maps each kept anchor to its index in the copy)
-function lifeOut(list: LifeAnchor[], m: FigureMeta, name: string, at: Map<LifeAnchor, number> | null = null): LifeOut[] {
+function lifeOut(list: LifeAnchor[], m: FigureMeta, name: string, at: Map<LifeAnchor, number> | null = null, dx = 0): LifeOut[] {
   const [u0, u1, y0, y1] = m.rect;
   const X0 = u0 * REF_PX, Y0 = (1 - y1) * VH_PX, W = (u1 - u0) * REF_PX, H = (y1 - y0) * VH_PX;
   const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
@@ -372,14 +393,23 @@ function lifeOut(list: LifeAnchor[], m: FigureMeta, name: string, at: Map<LifeAn
     if (!ok) { console.warn(`figures: set "${name}" pushed a bad life anchor; dropped`, a); continue; }
     let params: LifeParams = {};
     try { params = JSON.parse(JSON.stringify(a.params ?? {}, (_key, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v))) ?? {}; } catch { /* keep {} */ }
+    if (dx) eastward(params, dx);
     at?.set(a, out.length);
     out.push({
-      kind: a.kind, x: r4(a.x), y: r4(a.y), w: r4(a.w), h: r4(a.h),
+      kind: a.kind, x: r4(a.x + dx), y: r4(a.y), w: r4(a.w), h: r4(a.h),
       plane: Number.isInteger(a.plane) ? a.plane : m.plane, params,
       uv: [r4((a.x - X0) / W), r4((a.y - Y0) / H), r4((a.x + a.w - X0) / W), r4((a.y + a.h - Y0) / H)],
     });
   }
   return out;
+}
+
+/** A life anchor's positions (LifeParams: every world px x in it), moved dx east with its layer. */
+function eastward(q: LifeParams, dx: number) {
+  for (const k of ['src', 'lamp', 'foot', 'home'] as const) if (Array.isArray(q[k])) q[k] = [q[k]![0] + dx, q[k]![1]];
+  for (const k of ['path', 'drops'] as const) if (Array.isArray(q[k])) q[k] = q[k]!.map(([x, y]): Pt => [x + dx, y]);
+  if (Array.isArray(q.range)) q.range = [q.range[0] + dx, q.range[1] + dx];
+  if (q.fall) q.fall = { ...q.fall, x: q.fall.x + dx };
 }
 
 // ---------------------------------------------------------------- noise, randomness

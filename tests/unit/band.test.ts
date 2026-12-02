@@ -17,9 +17,16 @@ const PAGES = Object.keys(PLACES) as PageId[];
 const [W, H] = [BAND.ref[0], BAND.ref[0] * BAND.ratio];
 const r4 = (v: number) => Math.round(v * 10000) / 10000;
 
-/** The engine's own hero framing for a page, on the wide class's stage. */
-const hero = (page: PageId, inside = PLACES[page].inside === true) =>
-  framingAt(PLACES[page].stretch, 'wide', { width: W, height: H, inside });
+/** The engine's own hero framing for a page, on the wide class's stage (a page seated by its own u, About, by it). */
+const hero = (page: PageId, inside = PLACES[page].inside !== undefined && PLACES[page].inside !== false) => {
+  const u = PLACES[page].inside;
+  return framingAt(PLACES[page].stretch, 'wide', {
+    width: W,
+    height: H,
+    inside,
+    ...(inside && typeof u === 'number' ? { insideU: u } : {}),
+  });
+};
 
 describe('band geometry (features/landscape/band-geometry) follows the engine’s framing', () => {
   for (const page of PAGES) {
@@ -167,7 +174,12 @@ describe('the band’s stills (public/scenes/band/manifest.json)', () => {
       // at the page's top. Each class's --band-h (styles/tokens.css) is capped against its --band-scale so that
       // this holds on any window: read here as (the most --band-h can be) / --band-scale.
       const css = readFileSync('src/styles/tokens.css', 'utf8');
-      const [wideBlock, tabletBlock, phoneBlock] = css.split('@media');
+      // (each class's block, by its own condition: the file holds other @media blocks, which set no size of the band)
+      const blocks = css.split('@media');
+      const wideBlock = blocks[0];
+      const tabletBlock = blocks.find((b) => /^\s*\(max-width: 74\.99rem\)/.test(b));
+      const phoneBlock = blocks.find((b) => /^\s*\(max-width: 39\.99rem\)/.test(b));
+      expect(tabletBlock && phoneBlock, 'tokens.css: the tablet and phone blocks').toBeTruthy();
       const num = (block: string, name: string) => Number(block.match(new RegExp(`${name}:\\s*([\\d.]+)`))![1]);
       const water = M.stills[page]!.water;
       // 1200 px and up: --band-h ≤ --band-scale × its last term
@@ -177,8 +189,8 @@ describe('the band’s stills (public/scenes/band/manifest.json)', () => {
       const tablet = tabletBlock!.match(/--band-h:\s*min\(([\d.]+)vw/)!;
       const tabletScale = Number(tabletBlock!.match(/--band-scale:\s*([\d.]+)vw/)![1]);
       expect((Number(tablet[1]) / tabletScale) * num(tabletBlock!, '--band-water')).toBeLessThanOrEqual(water);
-      // phones: --band-h ≤ its vw term
-      const phone = phoneBlock!.match(/--band-h:\s*min\([\d.]+svh, ([\d.]+)vw\)/)!;
+      // phones: --band-h ≤ its last term, in vw (what stands before it is the band's own height and its least)
+      const phone = phoneBlock!.match(/--band-h:\s*min\([^;]*, ([\d.]+)vw\);/)!;
       const phoneScale = Number(phoneBlock!.match(/--band-scale:\s*([\d.]+)vw/)![1]);
       expect((Number(phone[1]) / phoneScale) * num(phoneBlock!, '--band-water')).toBeLessThanOrEqual(water);
     });
@@ -199,7 +211,7 @@ describe('the whole scroll as one strip (transit.webp: the tail’s map, and the
     expect(statSync(path.join(DIR, T.file)).size).toBeGreaterThan(1000);
     expect(T.size[0]).toBeGreaterThan(T.size[1]);
   });
-  it('names all five places, in the painting’s order, each inside the strip', () => {
+  it('names all six places, in the painting’s order, each inside the strip', () => {
     expect(Object.keys(T.places)).toEqual(SCROLL_MAP.map((p) => p.still));
     const at = SCROLL_MAP.map((p) => T.places[p.still]!);
     expect([...at].sort((a, b) => a - b)).toEqual(at);

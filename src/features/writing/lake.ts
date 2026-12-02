@@ -1,6 +1,6 @@
 /**
  * A note's view of the lake on its link preview (card/card.tsx): the window on Writing's still
- * (public/scenes/band/writing-wide-a, 1966 × 1481 at 2x). Each number looks a little further along the shore, the
+ * (public/scenes/band/writing-wide-a, 1966 × 1390 at 2x). Each number looks a little further along the shore, the
  * pavilion always in view.
  */
 /** the window's centre along the still, by number (in the still's pixels) */

@@ -3,11 +3,11 @@
 //
 // The willow tip (Work's and Writing's) hangs from a tapering bough that comes in from off-frame, one tapered stroke
 // (inkLimb: brown-black ink with a darker bone on its shadow side, broken by flying white, with a few moss dots), its
-// strands in irregular groups of different lengths, not a curtain on a rod. Then rushes at a landing, loose petals
-// lying on still water, reflections torn by the ripples, ripple rings, and far birds.
+// strands in irregular groups of different lengths, not a curtain on a rod. Then rushes at a landing, reflections
+// torn by the ripples, and ripple rings.
 // World px (figures.ts): x right, y down.
 
-import { mix3, stroke, wash, resample, type Env, type Pt, type Rng, type RGB } from '../figures';
+import { mix3, stroke, resample, type Env, type Pt, type Rng, type RGB } from '../figures';
 
 const AIRC: RGB = [206, 224, 234];   // the far air the misted elements fade toward
 
@@ -27,50 +27,6 @@ function soft(env: Env, r: number, paint: () => void) {
 }
 
 const pointAt = (pts: Pt[], t: number): Pt => pts[Math.min(pts.length - 1, Math.max(0, Math.round(t * (pts.length - 1))))];
-
-// ---------------------------------------------------------------- petals
-/** loosePetal's outline: obovate (wider toward its rim) with a faint notch at the rim; u runs from the heart (0) to the
- *  rim (len), v across. */
-function petal(len: number, wid: number, notch: number, R: Rng): Pt[] {
-  const out: Pt[] = [];
-  const n = 22;
-  for (let i = 0; i < n; i++) {
-    const ph = (i / n) * Math.PI * 2;
-    const c = (1 - Math.cos(ph)) / 2;                         // 0 at the heart, 1 at the rim
-    let u = len * c;
-    const v = wid * 0.5 * Math.sin(ph) * (0.42 + 0.58 * Math.pow(c, 0.6));
-    u -= notch * len * Math.exp(-Math.pow((ph - Math.PI) / 0.32, 2));
-    const j = 1 + (R() - 0.5) * 0.07;
-    out.push([u * j, v * j]);
-  }
-  return out;
-}
-/** A loose petal lying on the water (pavilion.ts, on Writing's lake): the petal's outline turned (squashed along a
- *  random axis), pale pink, with its pooled edge. (x, y) its middle, r its length; mist 0..1 hazes it toward the air. */
-export function loosePetal(env: Env, x: number, y: number, r: number, R: Rng, mist = 0) {
-  const { ctx, ink } = env;
-  const { rgba } = ink;
-  const base = mix3(mix3([250, 222, 234], [240, 176, 204], R() * 0.6), AIRC, mist * 0.7);
-  const a = R() * Math.PI * 2, sq = 0.3 + R() * 0.55, tilt = R() * Math.PI;
-  const ct = Math.cos(tilt), st = Math.sin(tilt);
-  const pts = petal(r, r * 0.95, 0.08, R).map(([u, v]): Pt => {
-    const px = u * Math.cos(a) - v * Math.sin(a) - Math.cos(a) * r * 0.5, py = u * Math.sin(a) + v * Math.cos(a) - Math.sin(a) * r * 0.5;
-    const tu = px * ct + py * st, tv = (-px * st + py * ct) * sq;
-    return [x + tu * ct - tv * st, y + tu * st + tv * ct];
-  });
-  const paint = () => {
-    const g = ctx.createLinearGradient(pts[0][0], pts[0][1], pts[11][0], pts[11][1]);
-    g.addColorStop(0, rgba(mix3(base, [214, 130, 168], 0.4), 0.9 * (1 - 0.5 * mist)));
-    g.addColorStop(1, rgba(mix3(base, [255, 255, 255], 0.4), 0.86 * (1 - 0.5 * mist)));
-    wash(ctx, pts, g, { jit: 0 });
-    ctx.strokeStyle = rgba([206, 120, 158], 0.35 * (1 - mist));
-    ctx.lineWidth = Math.max(0.3, r * 0.06);
-    ctx.beginPath(); ctx.moveTo(pts[6][0], pts[6][1]);
-    for (let i = 7; i < 16; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.stroke();
-  };
-  if (mist > 0.3) soft(env, 0.6 + mist * 1.2, paint); else paint();
-}
 
 /** Catmull-Rom through pts, n samples per span. */
 function spline(pts: Pt[], n = 6): Pt[] {
@@ -421,24 +377,4 @@ export function ripples(env: Env, x: number, y: number, r0: number, R: Rng, o: {
     stroke(ctx, arc(r * 1.08 + 0.8, h0, h1, 16), { w: 1.0, col: rgba(C.white, (0.85 - i * 0.2) * al), tin: 0.35, tout: 0.45, min: 0.1, seed: y + i });
     r *= 1.45 + 0.35 * R();
   }
-}
-
-/**
- * A far bird gliding (drawn whole at this size, a bird reads as a nail clipping): an open V of two tapered strokes,
- * thick at the body and thin to the wing tips, meeting at a slightly dropped body dot. size = span (6-10 px), ang =
- * heading tilt, mist 0..1 (hazed toward the air).
- */
-export function farBird(env: Env, x: number, y: number, size: number, ang: number, R: Rng, mist = 0.5) {
-  const { ctx, ink } = env;
-  const col = ink.rgba(mix3([30, 42, 54], AIRC, mist * 0.7), 0.9 - mist * 0.3);
-  const h = size / 2, ca = Math.cos(ang), sa = Math.sin(ang);
-  const P = (u: number, v: number): Pt => [x + u * ca - v * sa, y + u * sa + v * ca];
-  const lift = 0.35 + R() * 0.25, bend = 0.12 + R() * 0.1;
-  for (const sd of [-1, 1]) {
-    const k = sd < 0 ? 1 : 0.85 + R() * 0.2;
-    const pts = [P(0, 0), P(sd * h * 0.45 * k, -h * lift * 0.9 - h * bend), P(sd * h * k, -h * lift * 0.55)];
-    stroke(ctx, spline(pts, 6), { w: Math.max(0.9, size * 0.16), col, tin: 0.0, tout: 0.95, min: 0.08, wob: 0.15, seed: R() * 90 });
-  }
-  ctx.fillStyle = col;
-  ctx.beginPath(); ctx.ellipse(...P(0, h * 0.12), Math.max(0.6, size * 0.09), Math.max(0.5, size * 0.07), ang, 0, Math.PI * 2); ctx.fill();
 }

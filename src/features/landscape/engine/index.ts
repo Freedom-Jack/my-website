@@ -179,6 +179,9 @@ const STAGE_AT: Record<number, Partial<StageTunables>> = {
   4: { sink: [0.02, 0.1, 0.2], air: 0.85, foot: 1, seed: 0.81, botF: 0.35 },    // Contact, the crossing
 };
 const PLACE_KEYS = ['sink', 'air', 'foot', 'seed', 'botF'] as const;
+/** How far above the near planes' foot their cloud belt reaches (scene heights: shaders.ts b2y, its billows and its
+ *  falloff): the near layer's crop starts no lower. */
+const NEAR_BELT = 0.31;
 // Where the stage is not painted (below 1200 px, or a stage given up: stageVeto), a living page's strip and closing are
 // each painted at rest, on a hardware GPU, as two depth layers: the back (the sky and the far ranges) and the front
 // (the place: its planes from `split` on, with its figures), which drifts sideways over the back with the scroll
@@ -1481,8 +1484,8 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       const k = Math.min(STRETCH_COUNT - 1, Math.max(0, Math.round(tween ? tween.to : stretch)));
       const box = { width: sb0.width, height: sb0.height, keepoutRight: wins[0].keepR, ...insideBox() };
       const A = framingAt(k, 'wide', box, 'strip');
-      // (the next place on the chain: Home → Work → Writing → the Résumé → Contact; the 404 is off the map)
-      const B = k <= 3 ? framingAt(k + 1, 'wide', { ...box, inside: false, insideU: undefined }, 'strip') : null;
+      // (the next place on the chain: Home → About → Work → Writing → the Résumé → Contact; the 404 is off the map)
+      const B = k < STRETCH_COUNT - 2 ? framingAt(k + 1, 'wide', { ...box, inside: false, insideU: undefined }, 'strip') : null;
       const travel = B ? UNROLL.share * Math.max(0, B.worldLeft - A.worldLeft) : UNROLL.reach;
       const maxY = Math.max(0, document.documentElement.scrollHeight - innerHeight);
       let px = Math.min(travel * A.scale, UNROLL.maxRate * maxY);
@@ -1957,6 +1960,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     const kr = wins[0].keepR !== null && wins[0].keepR > 0 ? wins[0].keepR + sb.left : null;
     const keep = kr !== null ? new Float32Array([kr / cssWX, 1, 140 / cssWX, (kr + 40) / cssWX]) : new Float32Array(4);
     const P = resolve(curSpec, 1.6);
+    const sp0 = T.split;
     const vis = slots.filter((s) => s.k > 0.001 && st.left + st.wvisX > s.L.meta.rect[0] && st.left < s.L.meta.rect[1]);
     const fk = (f: FigureSlot | null) => (f ? `${f.id}@${f.k.toFixed(2)}` : '-');
     // the ridges (shared by the three layers: a crop reads them at its own columns) and the crops, per geometry
@@ -1965,7 +1969,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     if (geo !== st.geo || !st.buf) {
       st.buf = buildRidges(samples, { left: st.left, wvis: st.wvisX, aspect: cssWX * unit, palette, pigment: 1 }, P, st.buf);
       st.samples = samples;
-      stageCrops(unit, top, kr, cssWX);
+      stageCrops(unit, top, kr, cssWX, P.foot[sp0[1]] + NEAR_BELT);
       st.geo = geo;
     }
     const base = [geo, U0.draft ? 'd' : 'f', mode, arrive.toFixed(3)].join('|');
@@ -2033,7 +2037,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
    * from their highest crest or figure down to the line below which the sea always covers them (the sea keeps to the
    * deepest sink: a layer that sinks less shows at most that difference more of itself).
    */
-  function stageCrops(unit: number, top: number, kr: number | null, cssWX = cssW) {
+  function stageCrops(unit: number, top: number, kr: number | null, cssWX = cssW, nearBelt = -Infinity) {
     const sp = T.split, n = st.samples, buf = st.buf!;   // (paintStage has just built the ridges)
     // (left of the keep-out's mist a layer is clear)
     const x0 = kr !== null ? Math.max(0, Math.floor(kr - 240)) : 0;
@@ -2048,6 +2052,9 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       // (the crops start at the crests and the figures: less to paint and to hold, the reach being wider)
       for (const m of figs) if (m.plane >= lo && m.plane <= hi && m.rect[1] > st.left && m.rect[0] < st.left + st.wvisX) h = Math.max(h, m.rect[3]);
       h += 0.03;                                                                // soft ink edges, crest texture
+      // (the near layer also holds the cloud belt that lies over the near planes: where their crests are low, the
+      // lake and the crossing, a crop at the crests would cut the belt across in a ruled line)
+      if (i === 1) h = Math.max(h, nearBelt);
       let y0 = Math.min(cssH - 8, Math.max(0, Math.floor((top - h) / unit)));
       const below = rest + (seaSink() - T.sink[i + 1]) + T.billow * 0.75 + T.soft;
       let y1 = T.seaK >= 0.99 ? Math.min(cssH, Math.max(y0 + 8, Math.ceil(below * vh) + 6)) : cssH;

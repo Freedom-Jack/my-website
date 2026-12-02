@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import overrides from '@content/github/overrides.json';
 import snapshot from '@content/github/snapshot.json';
 import { choose, denied, group, lineErrors, parseOverrides, repoSchema, type Repo } from '@/features/github/rules';
-import { CJK, findBreaches, PHONE } from '@/lib/compliance';
+import { resumePage } from '@content/pages/resume';
+import { CAREER_KIT_PDF, CJK, findBreaches, PHONE } from '@/lib/compliance';
 import { redirects } from '@/lib/redirects';
 import { NEXT_PLACE, normPath, PLACES, placeForPath, SCROLL_MAP } from '@/features/landscape/places';
 import { careerYears, fillTokens, typeset } from '@/lib/typography';
@@ -19,14 +20,20 @@ const repo = (o: Partial<Repo>): Repo => ({
 });
 
 describe('In the open (features/github/rules)', () => {
-  it('never lists job-application or this site, whatever the API returns', () => {
+  it('never lists job-application (now career-kit) or this site, whatever the API returns', () => {
     const out = choose(
-      [repo({ name: 'job-application' }), repo({ name: 'my-website' }), repo({ name: 'ok' })],
+      [
+        repo({ name: 'job-application' }),
+        repo({ name: 'career-kit' }),
+        repo({ name: 'my-website' }),
+        repo({ name: 'ok' }),
+      ],
       new Map(),
       '2026-10-16',
     );
     expect(out.map((e) => e.name)).toEqual(['ok']);
     expect(denied('Job-Application')).toBe(true);
+    expect(denied('Career-Kit')).toBe(true);
   });
   it('skips forks, archived, empty and placeholder repos', () => {
     const out = choose(
@@ -98,6 +105,10 @@ describe('compliance patterns (lib/compliance)', () => {
     expect(CJK.test(String.fromCodePoint(0x5f90))).toBe(true);
     expect(findBreaches('PMP certified').map((f) => f.rule)).toContain('pmp');
     expect(findBreaches('/documents/QijinXu_Resume.pdf').map((f) => f.rule)).toContain('old-pdf');
+    // (his career-kit PDF, at its one address, is the résumé's PDF on his word; that name anywhere else is not)
+    expect(findBreaches(`<a href="${CAREER_KIT_PDF}">`)).toEqual([]);
+    expect(findBreaches(CAREER_KIT_PDF.replace('/main/', '/old/')).map((f) => f.rule)).toContain('old-pdf');
+    expect(resumePage.pdfHref).toBe(CAREER_KIT_PDF);
   });
   it('finds his city and its time zone (no location on the site: his word, 2026-12-01)', () => {
     for (const t of ['Based in Toronto, Canada.', 'Toronto, ON', 'Ontario', 'America/Toronto'])
@@ -130,19 +141,21 @@ describe('redirects', () => {
 describe('places (features/landscape/places)', () => {
   it('puts each page at its place on the one painting', () => {
     expect(placeForPath('/').stretch).toBe(0);
-    expect(placeForPath('/work/').stretch).toBe(1);
+    expect(placeForPath('/about/').stretch).toBe(1);
+    expect(placeForPath('/work/').stretch).toBe(2);
     expect(placeForPath('/work/rag-assistant/').page).toBe('case');
     expect(placeForPath('/writing/what-is-an-ai-agent').page).toBe('article');
-    expect(placeForPath('/writing/').stretch).toBe(2);
-    expect(placeForPath('/resume/').stretch).toBe(3);
-    expect(placeForPath('/contact/').stretch).toBe(4);
-    expect(placeForPath('/nowhere/').stretch).toBe(5);
+    expect(placeForPath('/writing/').stretch).toBe(3);
+    expect(placeForPath('/resume/').stretch).toBe(4);
+    expect(placeForPath('/contact/').stretch).toBe(5);
+    expect(placeForPath('/nowhere/').stretch).toBe(6);
   });
   it('paints every page with the one composition, so a place looks the same from every page', () => {
     const all = Object.values(PLACES);
     expect(new Set(all.map((p) => `${p.distance}:${p.presence}`)).size).toBe(1);
-    // SCROLL_MAP: the places in the painting's order, one per stretch, the 404 off it
-    expect(SCROLL_MAP.map((p) => p.stretch)).toEqual([0, 1, 2, 3, 4]);
+    // SCROLL_MAP: the places in the painting's order, which is the nav's, one per stretch, the 404 off it
+    expect(SCROLL_MAP.map((p) => p.stretch)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(SCROLL_MAP.map((p) => p.href)).toEqual(['/', '/about/', '/work/', '/writing/', '/resume/', '/contact/']);
   });
   it('is the stage on every page (the band: styles/band.css), the deep pages inside their place', () => {
     expect(Object.values(PLACES).every((p) => p.ground === 'living')).toBe(true);
@@ -156,7 +169,7 @@ describe('places (features/landscape/places)', () => {
   it('ends every page on the next place downstream; the crossing and the 404 end the scroll', () => {
     // (the way on, inscribed in the band: a case and a note point past their own place)
     expect(Object.fromEntries(Object.entries(NEXT_PLACE).map(([from, to]) => [from, to.page]))).toEqual({
-      home: 'work',
+      home: 'about',
       about: 'work',
       work: 'writing',
       case: 'writing',

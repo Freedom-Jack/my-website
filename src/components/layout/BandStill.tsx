@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import manifest from '../../../public/scenes/band/manifest.json';
+import { bandFile } from '@/features/landscape/band-files';
 import { type PageId, placeForPath } from '@/features/landscape/places';
 
 /**
@@ -34,7 +35,7 @@ interface Still {
 }
 const STILLS = (manifest as unknown as { stills: Partial<Record<PageId, Still>> }).stills;
 const PHONE = '(max-width: 39.99rem)';
-const src = (f: string) => `/scenes/band/${f}`;
+const src = bandFile;
 const set = (p: Part) => (p.files.length > 1 ? `${src(p.files[0]!)} 1x, ${src(p.files[1]!)} 2x` : src(p.files[0]!));
 
 function PartImg({ wide, phone, first, onLoad }: { wide: Part; phone: Part; first: boolean; onLoad?: () => void }) {

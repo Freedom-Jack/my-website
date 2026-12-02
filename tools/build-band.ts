@@ -12,7 +12,8 @@
  *   npm run build:band -- --check                                 no browser: exit 1 when the stills are stale (CI)
  *
  * Per page: the page is opened at CUT (1440 wide: one stretch of the scroll across the window, as the wide class
- * frames it), its band made TALL (more sky than a laptop's band shows: a phone's band is taller against its width),
+ * frames it), its band made TALL (more sky than a laptop's band shows: a phone's band is taller against its width)
+ * and the page LONG (so the stage is painted for the page's whole travel, however short the page is on a laptop),
  * the engine forced live and then stilled (no drift, no small life). Once the stage's plates are developed, they are
  * laid over each other in the page exactly as the band lays them (plates/sink.ts), into one picture: the stage from
  * the hero's left edge, as wide as the settled band plus the page's travel. That picture is cut into the parts the
@@ -24,11 +25,11 @@
  * and the manifest records, per page, where each part lies, in units of the cut's window width (so the styles place
  * every part by the same rule the engine frames the stage with): the waterline's depth, each part's left edge and
  * width, the tablet's look (TABLET_X), and the page's travel.
- * Then the whole scroll as one strip (transit.webp): the five places' stages (Home, Work, Writing, the Résumé,
+ * Then the whole scroll as one strip (transit.webp): the six places' stages (Home, About, Work, Writing, the Résumé,
  * Contact), each drawn from its own picture and faded into the next where two overlap (the same world, each under
  * its own place's air), from Home's left edge to the crossing's open water. It is what flies by when a page changes
  * where the engine does not run (features/navigation/flight.ts); the manifest records the stretch of the world it shows, its waterline, where each
- * place stands along it and each page's seat on the scroll. Cut only when all five places are cut in one run.
+ * place stands along it and each page's seat on the scroll. Cut only when all six places are cut in one run.
  * The manifest also records a hash of what the stills are cut from (every file under the engine, the switch table,
  * the places, the band's numbers and this tool): `--check` compares it, so a change to any of them without a new
  * cut fails CI. Only a run that cuts every page writes it.
@@ -52,6 +53,8 @@ const ONLY = opt('--pages', '');
 const CUT = { width: BAND.ref[0], height: 1320 };
 /** The strip's box for the cut (CSS px): taller than a laptop's (600 at most), for the sky a phone's band needs. */
 const TALL = 960;
+/** The page's least height for the cut (CSS px): long enough that no page's travel is held back by its length. */
+const LONG = 6000;
 /** Each page kind's route. */
 const ROUTES: Record<PageId, string> = {
   home: '/',
@@ -68,14 +71,14 @@ const ROUTES: Record<PageId, string> = {
  *  0.446 where the page stands inside its place). */
 const PHONE_AT: Record<PageId, number> = {
   home: 0.53,
-  about: 0.53,
-  work: 1.33,
-  case: 1.57,
-  writing: 2.6,
-  article: 2.68,
-  resume: 3.35,
-  contact: 4.46,
-  'not-found': 5.56,
+  about: 1.32,
+  work: 2.33,
+  case: 2.57,
+  writing: 3.6,
+  article: 3.68,
+  resume: 4.35,
+  contact: 5.46,
+  'not-found': 6.56,
 };
 /** Where a tablet looks: this far east of the hero's left edge (window widths of the cut). Its window shows 0.87 of
  *  the cut's, so the place keeps its seat right of the middle and the sky at the left stays open for the title. */
@@ -86,17 +89,25 @@ const PHONE = { scale: 1.95, zoom: 0.56, px: 390 };
 const QUALITY = { a: 0.82, b: 0.76, transit: 0.72 };
 /** The whole scroll's strip: the places in the scroll's order, and where one's picture fades into the next's (world
  *  x, stretches: over open water or mist where there is some), its scale (px per CSS px of the cut) and its end. */
-const CHAIN: PageId[] = ['home', 'work', 'writing', 'resume', 'contact'];
+const CHAIN: PageId[] = ['home', 'about', 'work', 'writing', 'resume', 'contact'];
 const SEAMS: [number, number][] = [
   [0.95, 1.1],
-  [2.2, 2.45],
-  [3.02, 3.2],
-  [4.1, 4.35],
+  [1.95, 2.1],
+  [3.2, 3.45],
+  [4.02, 4.2],
+  [5.1, 5.35],
 ];
-const TRANSIT = { density: 0.5, to: 5.9 };
+const TRANSIT = { density: 0.5, to: 6.9 };
 /** Each place's focus (world x: stretch + engine/compose.ts SCENES[stretch].frame.focus[0]): where it stands along
  *  the whole scroll's strip. */
-const FOCUS: Record<string, number> = { home: 0.79, work: 1.565, writing: 2.8, resume: 3.65, contact: 4.68 };
+const FOCUS: Record<string, number> = {
+  home: 0.79,
+  about: 1.6,
+  work: 2.565,
+  writing: 3.8,
+  resume: 4.65,
+  contact: 5.68,
+};
 const CHROME_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'];
 const OUT_DIR = path.join(ROOT, 'public', 'scenes', 'band');
 const MANIFEST = path.join(OUT_DIR, 'manifest.json');
@@ -193,9 +204,13 @@ async function main() {
       const ctx = await browser.newContext({ viewport: CUT, deviceScaleFactor: 2 });
       const page = await ctx.newPage();
       await page.addInitScript('window.__inkLive = true;');
+      // (the engine paints the stage as wide as the page can travel, and a page travels at most 0.75 px a px of its
+      // scroll: so the page is made LONG for the cut, or a page that is short on a laptop, Contact's one sheet, would
+      // be cut short of what a phone's longer page travels. The 404 is short everywhere: it is cut as it is)
+      const long = id === 'not-found' ? '' : ` main { min-height: ${LONG}px !important; }`;
       await page.addInitScript(`document.addEventListener('DOMContentLoaded', () => {
         const s = document.createElement('style');
-        s.textContent = ':root { --band-h: ${TALL}px !important; }';
+        s.textContent = ':root { --band-h: ${TALL}px !important; }${long}';
         document.head.appendChild(s);
       });`);
       await page.goto(`${BASE}${ROUTES[id]}`, { waitUntil: 'load' });
@@ -340,13 +355,15 @@ async function main() {
       );
       await ctx.close();
     }
-    // the whole scroll as one strip, when all five places were cut in this run
+    // the whole scroll as one strip, when all six places were cut in this run
     if (CHAIN.every((id) => minis[id])) {
       const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
       const px = BAND.ref[0] * TRANSIT.density; // px per stretch
+      // (the strip begins where the scroll does: at the left edge of its first place's stage)
+      const FROM = bandGeometry(CHAIN[0]!).left;
       const parts = CHAIN.map((id) => ({ ...minis[id]!, id }));
       const res = (await page.evaluate(
-        async ({ parts, seams, px, to, q }) => {
+        async ({ parts, seams, px, from, to, q }) => {
           const load = (b64: string) =>
             new Promise<HTMLImageElement>((ok, no) => {
               const im = new Image();
@@ -357,11 +374,11 @@ async function main() {
           const imgs = await Promise.all(parts.map((p) => load(p.png)));
           const H = imgs[0]!.height;
           const strip = document.createElement('canvas');
-          strip.width = Math.round(to * px);
+          strip.width = Math.round((to - from) * px);
           strip.height = H;
           const c = strip.getContext('2d')!;
           imgs.forEach((im, i) => {
-            const x0 = parts[i]!.left * px;
+            const x0 = Math.round((parts[i]!.left - from) * px);
             if (i === 0) {
               c.drawImage(im, x0, 0);
               return;
@@ -373,7 +390,7 @@ async function main() {
             o.height = H;
             const g = o.getContext('2d')!;
             g.drawImage(im, 0, 0);
-            const grad = g.createLinearGradient(a * px - x0, 0, b * px - x0, 0);
+            const grad = g.createLinearGradient((a - from) * px - x0, 0, (b - from) * px - x0, 0);
             grad.addColorStop(0, 'rgba(0,0,0,0)');
             grad.addColorStop(1, 'rgba(0,0,0,1)');
             g.globalCompositeOperation = 'destination-in';
@@ -384,7 +401,7 @@ async function main() {
           const url = strip.toDataURL('image/webp', q);
           return { w: strip.width, h: strip.height, webp: url.slice('data:image/webp;base64,'.length) };
         },
-        { parts, seams: SEAMS, px, to: TRANSIT.to, q: QUALITY.transit },
+        { parts, seams: SEAMS, px, from: FROM, to: TRANSIT.to, q: QUALITY.transit },
       )) as { w: number; h: number; webp: string };
       const data = plainWebp(Buffer.from(res.webp, 'base64'));
       await writeFile(path.join(OUT_DIR, 'transit.webp'), data);
@@ -393,11 +410,11 @@ async function main() {
         file: 'transit.webp',
         size: [res.w, res.h],
         bytes: data.length,
-        from: 0,
+        from: FROM,
         to: TRANSIT.to,
         water: minis.home!.water,
         h: minis.home!.h,
-        places: Object.fromEntries(Object.entries(FOCUS).map(([k, u]) => [k, r4(u / TRANSIT.to)])),
+        places: Object.fromEntries(Object.entries(FOCUS).map(([k, u]) => [k, r4((u - FROM) / (TRANSIT.to - FROM))])),
         pages: Object.fromEntries(
           all.map((id) => {
             const g = bandGeometry(id);
@@ -407,7 +424,7 @@ async function main() {
       };
       console.log(`transit    ${res.w} × ${res.h} px · ${(data.length / 1024).toFixed(1)} KB`);
       await page.close();
-    } else console.log('transit    not cut (it needs all five places in one run)');
+    } else console.log('transit    not cut (it needs all six places in one run)');
   } finally {
     await browser.close();
   }

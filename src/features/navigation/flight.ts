@@ -1,4 +1,5 @@
 import manifest from '../../../public/scenes/band/manifest.json';
+import { bandFile } from '@/features/landscape/band-files';
 import { quiet } from '@/features/chrome/still';
 import type { PageId } from '@/features/landscape/places';
 
@@ -8,7 +9,8 @@ import type { PageId } from '@/features/landscape/places';
  * the place being left to the place arrived at, and gives way to the new page's own still once it is there. One
  * image and two transforms, both the compositor's: no frame is drawn by script. The strip is fetched when a visitor
  * first shows where they mean to go (warmFlight, on the first hover or focus of an in-site link) or, since a touch
- * gives no such warning, once the page has loaded and the browser is idle (features/navigation/Navigation).
+ * gives no such warning, once the page's first screen is done and the browser is idle (features/navigation/Navigation,
+ * features/chrome/first-screen).
  * The strip is laid in the band exactly as a still is (styles/band.css .band__transit: one stretch of the scroll is
  * the band's own scale wide, the waterline on the band's own line), so where it starts is the picture already on
  * screen and where it ends is the picture that takes over.
@@ -50,7 +52,7 @@ export function warmFlight() {
   const img = new Image();
   img.alt = '';
   img.decoding = 'async';
-  img.src = `/scenes/band/${T.file}`;
+  img.src = bandFile(T.file);
   box.appendChild(img);
   clip.appendChild(box);
   const done = () => {

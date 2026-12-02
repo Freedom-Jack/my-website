@@ -9,9 +9,12 @@ import { SETS } from '@/features/landscape/engine/sets';
 describe('the figure sets’ metas', () => {
   it('match each set’s own meta, value for value', () => {
     expect(SETS.length).toBe(Object.keys(METAS).length);
-    for (const { stretch, name, module } of SETS) {
-      expect(METAS[stretch], `${name} (stretch ${stretch})`).toEqual(module.meta);
-      expect(figureMeta(stretch), name).toEqual(module.meta);
+    for (const { stretch, name, module, shift = 0 } of SETS) {
+      // (a set placed east of where it was written, sets/index.ts `shift`: its rectangle stands that far east)
+      const m = module.meta!;
+      const here = { ...m, rect: [shift + m.rect[0], shift + m.rect[1], m.rect[2], m.rect[3]] };
+      expect(METAS[stretch], `${name} (stretch ${stretch})`).toEqual(here);
+      expect(figureMeta(stretch), name).toEqual(here);
     }
   });
   it('size a layer as the set’s rectangle says', () => {
