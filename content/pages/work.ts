@@ -1,60 +1,65 @@
 import type { PageWords } from './types';
 
 /**
- * Work (/work/): the thesis and the honesty line, the six projects as one list in two scales (the two newest with
- * room, the other four as a ruled set), How I build with its drawing, and the public repositories. The six projects
- * come from content/work/*.mdx (one file per case, each its own page); this file holds the index's own words. The How
- * I build drawing is content/work/diagrams/how-i-build.{wide,tall}.svg.
+ * Projects (/work/, the river town): what he builds in the open, each project told by its own repository
+ * (docs/SHOWCASE.md), then the six professional projects as one ruled list. The open projects' words are not here:
+ * each one's are in its repository's `.showcase/project.json`, and the site's copy of them is
+ * content/projects/snapshot.json. The six professional projects come from content/work/*.mdx (one file per case,
+ * each its own page; Jack, 2026-12-02: they are "made up" and he will redo them: leave them until he does). This
+ * file holds the page's own words.
  */
 export const work = {
   meta: {
-    title: 'Qijin (Jack) Xu · Work',
+    title: 'Qijin (Jack) Xu · Projects',
+    /** NEW WORDS (for Jack): what the page shows (the figures are the Résumé's) */
     description:
-      'Six projects by Qijin (Jack) Xu: a RAG assistant serving 50,000+ users, LLM agents, a fraud model, and data platforms, each with its outcome and stack.',
+      'Projects by Qijin (Jack) Xu: his open projects, read from GitHub, and six projects built at scale: LLM agents, a RAG assistant, a fraud model, data platforms.',
   },
-  title: 'Work',
+  /** NEW WORDS (for Jack): the page's name (it was "Work") */
+  title: 'Projects',
+  /** NEW WORDS (for Jack) */
   intro:
-    'Most of what I build runs inside client systems, so the code is private. Each project has its own page: what it was, what I did, and what changed. Where a public page exists, it’s linked.',
+    'Some of what I build is in the open, and this page reads it from GitHub. Most of it runs in production at major banks and insurers, so that code is private.',
 
-  index: {
-    /** The line under the page's title, in the painting's sky; it names the list of projects. */
-    title: 'Six projects, newest first',
-    /** An entry with no public evidence, where its links would stand. */
-    noEvidence: 'Client work, no public page',
-    /** The way from one of the two large entries to its page. */
-    more: 'The case',
-  },
-
-  build: {
-    title: 'How I build',
-    statement: 'A model is only as good as the system around it.',
-    line: 'For {{years}} years I’ve built those systems: the data underneath, the retrieval in the middle, and the agents and guardrails on top.',
-    diagram: {
-      name: 'how-i-build',
-      caption: 'The generic shape, simplified. No client detail.',
-      steps: [
-        'Sources feed ETL/ELT pipelines.',
-        'Lineage records where each piece of data came from and how it moved (OpenLineage).',
-        'The prepared data is indexed for search (FAISS or Pinecone).',
-        'A request reaches the agent workflow (LangGraph), which decides the next step.',
-        'Retrieval finds the relevant context in the index.',
-        'The workflow calls vLLM-served models with that context.',
-        'Guardrails: PII filtering keeps personal information out, and EBNF grammars keep every output well-formed.',
-        'The answer, document or extracted rule goes back to whoever asked.',
-      ],
-    },
-  },
-
-  /** Under every brush diagram (Work and the two cases that have one): its text equivalent, behind this fold. */
-  diagram: { steps: 'Read as steps' },
-
+  /** 01: the open projects: the ones pinned on his GitHub profile. NEW WORDS (for Jack), all but the title and the
+   *  way to GitHub, which is the tour of everything else. */
   open: {
     title: 'In the open',
-    intro: 'These are the public pieces.',
-    /** "{first}–{last}" are the rows' years; after 2020 the fold becomes "Earlier work, …". */
-    early: 'Early work',
-    earlier: 'Earlier work',
-    demo: 'Live demo',
-    all: { label: 'All repositories on GitHub →', href: 'https://github.com/Freedom-Jack' },
+    /** beside the section's name; {date} is the day the list was read */
+    read: 'Read from GitHub, {date}',
+    /** over the list of projects */
+    heads: { project: 'Project', touched: 'Last commit' },
+    /** where a project stands (its `state`) */
+    states: {
+      idea: 'An idea',
+      prototype: 'Prototype',
+      building: 'Building',
+      'in-use': 'In use',
+      resting: 'Resting',
+      finished: 'Finished',
+    },
+    since: 'Since {year}',
+    touched: 'Last commit {date}',
+    repo: 'The repository',
+    try: 'Try it',
+    about: 'Read about it',
+    /** the one control on a picture, for a screen reader */
+    control: { play: 'Play', pause: 'Pause', again: 'Draw it again' },
+    all: { label: 'All repositories on GitHub', href: 'https://github.com/Freedom-Jack' },
   },
+
+  /** 02: the professional projects, as one ruled list: each row its title, what it is (the case's `summary`) and what runs
+   *  live on its page. No years, roles or figures here: the Résumé keeps the record, this page shows the things. */
+  index: {
+    /** NEW WORDS (for Jack): the section's name. It was "For clients" ("for client feels low ... something ...
+     *  impressive and more entrepeneur", 2026-12-02). */
+    section: 'At scale',
+    /** the list's own name, beside the section's */
+    title: 'Six projects, newest first',
+    intro:
+      'Each project has its own page: what it was, what I did, and what changed. Where a public page exists, it’s linked.',
+  },
+
+  /** Under every brush diagram (the two cases that have one): its text equivalent, behind this fold. */
+  diagram: { steps: 'Read as steps' },
 } satisfies PageWords & Record<string, unknown>;

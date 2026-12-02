@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 export const ROUTES = [
   { id: 'home', path: '/', title: 'Qijin (Jack) Xu · Lead AI/ML Architect', page: 'home', current: '/' },
   { id: 'about', path: '/about/', title: 'Qijin (Jack) Xu · About', page: 'about', current: '/about/' },
-  { id: 'work', path: '/work/', title: 'Qijin (Jack) Xu · Work', page: 'work', current: '/work/' },
+  { id: 'work', path: '/work/', title: 'Qijin (Jack) Xu · Projects', page: 'work', current: '/work/' },
   {
     id: 'case',
     path: '/work/rag-assistant/',
@@ -15,7 +15,7 @@ export const ROUTES = [
     page: 'case',
     current: '/work/',
   },
-  { id: 'writing', path: '/writing/', title: 'Qijin (Jack) Xu · Notes', page: 'writing', current: '/writing/' },
+  { id: 'writing', path: '/writing/', title: 'Qijin (Jack) Xu · Journal', page: 'writing', current: '/writing/' },
   {
     id: 'note',
     path: '/writing/what-is-an-ai-agent/',
@@ -41,9 +41,10 @@ export const SMALL_PHONE = {
 /** A tablet, upright. */
 export const TABLET = { viewport: { width: 768, height: 1024 } };
 
-/** The engine's shaders open with this line, and nothing else on the site holds it: a script whose body has it is the
- *  engine's chunk (band.spec.ts proves it on a GPU, so the mark cannot go stale unseen). */
-export const ENGINE_MARK = '#version 300 es';
+/** The engine's presenting shader names this uniform (its first window slot), and nothing else on the site holds it:
+ *  a script whose body has it is the engine's chunk (band.spec.ts proves it on a GPU, so the mark cannot go stale
+ *  unseen). Not the GLSL version line, which any other WebGL program on the site would hold too. */
+export const ENGINE_MARK = 'uWin0';
 
 /**
  * Whether this browser paints with a software rasteriser (SwiftShader, llvmpipe...), probed on the blank page before

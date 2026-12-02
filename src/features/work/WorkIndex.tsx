@@ -1,44 +1,73 @@
-import { casePage } from '@content/pages/case';
+import { hood } from '@content/craft/hood';
 import { work } from '@content/pages/work';
+import { workCraft } from '@content/pages/work-craft';
 import { Inscription } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
-import { Diagram } from '@/components/ui/Diagram';
 import { Arrow } from '@/components/ui/Arrow';
-import { Cover } from '@/components/ui/Cover';
-import { Go } from '@/components/ui/Go';
-import { InTheOpen } from '@/features/github/InTheOpen';
-import { splitFigure } from '@/lib/figure';
+import { Album, type Leaf } from '@/features/projects/Album';
+import styles from '@/features/projects/projects.module.css';
+import { openProjects, type Project } from '@/features/projects/source';
 import { Inline, InlineLink } from '@/lib/inline';
 import type { CaseMeta } from './cases';
 import { allCases } from './cases';
 import { collectionLd } from './jsonld';
-import styles from './work.module.css';
-
-/** How many of the newest projects are shown with room; the rest are the smaller leaves. */
-const LARGE = 2;
-/** Where along the river town each project's leaf looks (0 west to 100 east): six different corners of one scene. */
-const LOOK = [58, 86, 30, 72, 44, 96];
 
 /**
- * Work (/work/): the river town. What he has built, told as projects (the Résumé is the record by date; this page
- * is the stories).
+ * Projects (/work/): the river town. What he has built. This page shows the things: what was built, how it works,
+ * what it looks like. The Résumé keeps the record (when, where, how much: dates, titles, employers, figures), so none
+ * of that stands here, and neither page links to the other.
  *
- * The town's inscription stands in its sky. On the paper:
- *   the page's head: the title, and the honesty line beside it;
- *   the thesis, the page's one large line, with his own account of it;
- *   01, the six projects, each on a leaf that opens on a corner of the town: the two newest with room (the figure
- *       in ink with its measure and its basis, the title, the summary, the outcome, the evidence), then the other
- *       four, smaller. A leaf is its case's link;
- *   02, How I build: the brush diagram on a leaf;
- *   03, In the open: his public repositories (features/github, read on the server at build time and daily).
- * A projection is drawn in outline and led by "Projected"; an internal figure says so beside its measure.
- * Words: content/pages/work.ts and content/work/*.mdx.
+ * On the paper:
+ *   the page's head: the title, and what the page is beside it;
+ *   01, In the open: his open projects as an album (features/projects/Album): the repositories pinned on his
+ *       GitHub profile, in his order, and no others (his choice of what to show is made there, not here). Each
+ *       project tells itself: its words and its picture are its own repository's `.showcase/` folder
+ *       (docs/SHOWCASE.md), read on the server (features/projects/source), so a newly pinned project appears without
+ *       a change here. The index's last row is the way to the rest: his GitHub, for whoever wants the tour;
+ *   02, At scale (`index.section`): the six professional projects as one ruled list on its sheet (a ledger:
+ *       styles/leaves.css), newest first, each row its case's link (and its old anchor, /work/#rag-assistant): its
+ *       place in the list, its title, what runs live on its page, and what it is (the case's summary). Each case's
+ *       own page keeps everything: its figure, years, role, story and evidence;
+ * Words: content/pages/work.ts, content/work/*.mdx, and each open project's own showcase.
  */
+
+const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "2026-12-01" → "Dec 1, 2026", or "Dec 1" */
+function day(iso: string, year = true): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${SHORT[(m ?? 1) - 1]} ${d}${year ? `, ${y}` : ''}`;
+}
+const present = (v: string | null): v is string => v !== null && v !== '';
+
+/** What a case has running live on its own page ("Under the hood"), by the case's slug. */
+const LIVE = new Map<string, string>(
+  (Object.keys(hood) as Array<keyof typeof hood>).map((kind) => [hood[kind].case, workCraft.hood[kind].title]),
+);
+
 export async function WorkIndex() {
-  const cases = await allCases();
-  const { index, build, open } = work;
+  const [cases, open] = await Promise.all([allCases(), openProjects()]);
+  const { index } = work;
+  const words = work.open;
+
+  const leaf = (p: Project): Leaf => ({
+    repo: p.repo,
+    title: p.title,
+    line: p.line,
+    state: p.state,
+    stateLabel: p.state ? words.states[p.state] : null,
+    language: p.language,
+    when: day(p.pushed, p.pushed.slice(0, 4) !== open.read.slice(0, 4)),
+    kick: [p.state ? words.states[p.state] : null, p.tag, words.since.replace('{year}', String(p.since))].filter(
+      present,
+    ),
+    facts: [p.language, p.licence, words.touched.replace('{date}', day(p.pushed))].filter(present),
+    url: p.url,
+    links: p.links,
+    figure: p.figure,
+  });
+
   return (
-    <PageMain page="work" className={styles.work} ld={[collectionLd(cases)]}>
+    <PageMain page="work" className={styles.root} ld={[collectionLd(cases)]}>
       <Inscription>
         <h1 className="title" id="work-title">
           {work.title}
@@ -48,161 +77,81 @@ export async function WorkIndex() {
         </p>
       </Inscription>
 
-      {/* the thesis, and his own account of it */}
-      <section className={`row sec ${styles.first}`} aria-labelledby="work-title">
-        <p className={`brush ${styles.thesis}`}>
-          <Inline text={build.statement} />
-        </p>
-        <p className={`say ${styles.intro}`}>
-          <Inline text={build.line} />
-        </p>
-      </section>
-
-      {/* 01: the six projects. (Each leaf keeps its case's anchor: /work/#rag-assistant.) */}
-      <section className={`row ${styles.projects}`} aria-labelledby="six-title">
-        <header className="sec-head">
+      {/* 01: in the open, each project told by its own repository */}
+      <section className={`row sec ${styles.first}`} id="open" aria-labelledby="open-title">
+        <header className={`sec-head ${styles.headNote}`}>
           <span className="sec-head__n">01</span>
-          <h2 className="sec-head__title" id="six-title">
-            {index.title}
-          </h2>
-        </header>
-        <ol className={styles.six} role="list">
-          {cases.map((c, i) =>
-            i < LARGE ? (
-              <Large c={c} look={LOOK[i % LOOK.length]!} key={c.slug} />
-            ) : (
-              <Small c={c} look={LOOK[i % LOOK.length]!} key={c.slug} />
-            ),
-          )}
-        </ol>
-      </section>
-
-      <section className={`row sec ${styles.build}`} aria-labelledby="build-title">
-        <header className="sec-head">
-          <span className="sec-head__n">02</span>
-          <h2 className="sec-head__title" id="build-title">
-            {build.title}
-          </h2>
-        </header>
-        <div className={`leaf reveal ${styles.buildLeaf}`}>
-          <div className="leaf__body">
-            <Diagram name={build.diagram.name} caption={build.diagram.caption} steps={build.diagram.steps} />
-          </div>
-        </div>
-      </section>
-
-      <section className={`row sec ${styles.open}`} id="open" aria-labelledby="open-title">
-        <header className="sec-head">
-          <span className="sec-head__n">03</span>
           <h2 className="sec-head__title" id="open-title">
-            {open.title}
+            {words.title}
           </h2>
+          <span className={`sec-head__note ${styles.read}`}>
+            <i aria-hidden="true" />
+            {words.read.replace('{date}', day(open.read))}
+          </span>
         </header>
-        <div className={styles.openSay}>
-          <p className="say">
-            <Inline text={open.intro} />
-          </p>
-          <p>
-            <Go href={open.all.href}>{open.all.label.replace(/\s*→$/, '')}</Go>
-          </p>
-        </div>
-        <div className={styles.openList}>
-          <InTheOpen />
-        </div>
+        {open.projects.length ? (
+          <Album
+            leaves={open.projects.map(leaf)}
+            words={{
+              heads: words.heads,
+              repo: words.repo,
+              try: words.try,
+              about: words.about,
+              control: words.control,
+            }}
+            foot={words.all}
+          />
+        ) : null}
+      </section>
+
+      {/* 02: at scale, the professional projects. (Each row keeps its case's anchor: /work/#rag-assistant.) */}
+      <section className="row sec" aria-labelledby="six-title">
+        <header className={`sec-head ${styles.headNote}`}>
+          <span className="sec-head__n">02</span>
+          <h2 className="sec-head__title" id="six-title">
+            {index.section}
+          </h2>
+          <span className="sec-head__note">{index.title}</span>
+        </header>
+        <p className={`say ${styles.clientsIntro}`}>
+          <Inline text={index.intro} />
+        </p>
+        <ol className={`ledger ${styles.cases}`} role="list">
+          {cases.map((c, i) => (
+            <Row c={c} n={i + 1} key={c.slug} />
+          ))}
+        </ol>
       </section>
     </PageMain>
   );
 }
 
-/** A figure as an ink numeral under its small lead. A lead the case wrote itself ("mAP ≥") is a notation: it keeps
- *  its own letters; a projection is drawn in outline. */
-function Numeral({ c, className, hidden }: { c: CaseMeta; className?: string; hidden?: boolean }) {
-  const f = splitFigure(c.figure);
-  const cls = ['num', c.figure.basis === 'projected' ? 'num--projected' : '', className ?? '']
-    .filter(Boolean)
-    .join(' ');
+/** One client project: a ruled row, the whole of it its case's link: its place in the list, its title and what
+ *  runs live on its page, and what it is (the case's summary). */
+function Row({ c, n }: { c: CaseMeta; n: number }) {
+  const live = LIVE.get(c.slug);
   return (
-    <p className={cls} aria-hidden={hidden || undefined}>
-      <span className={c.figure.lead ? `num__lead ${styles.notation}` : 'num__lead'}>{f.lead || ' '}</span>
-      {f.value}
-    </p>
-  );
-}
-
-/** One of the two newest: a wide leaf. The scene, then the words at one side and the figure with its measure and
- *  its basis at the other. */
-function Large({ c, look }: { c: CaseMeta; look: number }) {
-  const { index } = work;
-  return (
-    <li className={`leaf leaf--link reveal ${styles.large}`} id={c.slug}>
-      <Cover scene="work" x={look} zoom={210} ratio="3 / 1" />
-      <div className={`leaf__body ${styles.largeBody}`}>
-        <div className={styles.largeWords}>
-          <ul className="chips" role="list">
-            <li className="chip">{c.years}</li>
-            <li className="chip">{c.role}</li>
-            <li className="chip">{c.org}</li>
-          </ul>
-          <h3 className="leaf__title">
-            <InlineLink href={c.href} className="leaf__to">
-              <Inline text={c.title} />
-            </InlineLink>
-          </h3>
-          <p className="soft">
-            <Inline text={c.summary} />
-          </p>
-          <p className="small soft">
-            <Inline text={c.outcome} />
-          </p>
-        </div>
-        <div className={styles.largeFig}>
-          <Numeral c={c} />
-          <p className={`small soft ${styles.measure}`}>
-            <Inline text={c.figure.note} />
-          </p>
-          {c.figure.basis === 'internal' ? <p className="rec">{casePage.basis.internal}</p> : null}
-        </div>
-        <div className={`leaf__foot ${styles.largeFoot}`}>
-          <p className={styles.evidence}>
-            {c.evidence.length
-              ? c.evidence.map((e) => (
-                  <InlineLink key={e.url} href={e.url}>
-                    {e.label}
-                  </InlineLink>
-                ))
-              : index.noEvidence}
-          </p>
-          <span className="leaf__go" aria-hidden="true">
-            {index.more}
-            <Arrow />
-          </span>
-        </div>
-      </div>
-    </li>
-  );
-}
-
-/** One of the other four: a smaller leaf. The scene, the numeral (decorative: the outcome under it carries the
- *  figure and its measure in words), the title, the outcome, the years and his role. */
-function Small({ c, look }: { c: CaseMeta; look: number }) {
-  return (
-    <li className={`leaf leaf--link reveal ${styles.small}`} id={c.slug}>
-      <Cover scene="work" x={look} zoom={300} ratio="7 / 2" />
-      <div className="leaf__body">
-        <Numeral c={c} className={styles.smallNum} hidden />
-        <h3 className={`leaf__title ${styles.smallTitle}`}>
-          <InlineLink href={c.href} className="leaf__to">
+    <li className={`ledger__row ${styles.case}`} id={c.slug}>
+      <span className={styles.caseN} aria-hidden="true">
+        {String(n).padStart(2, '0')}
+      </span>
+      <div className={styles.caseName}>
+        <h3 className={styles.caseHead}>
+          <InlineLink href={c.href} className={`ledger__to ${styles.caseTitle}`}>
             <Inline text={c.title} />
           </InlineLink>
         </h3>
-        <p className="small soft">
-          <Inline text={c.outcome} />
-        </p>
-        <ul className={`chips ${styles.smallChips}`} role="list">
-          <li className="chip">{c.years}</li>
-          <li className="chip">{c.role}</li>
-        </ul>
+        {live ? (
+          <p className={styles.hood}>
+            <i aria-hidden="true" />
+            {workCraft.hood.title}: {live}
+          </p>
+        ) : null}
       </div>
+      <p className={styles.caseLine}>
+        <Inline text={c.summary} />
+      </p>
+      <Arrow className={`arrow ${styles.caseGo}`} />
     </li>
   );
 }
