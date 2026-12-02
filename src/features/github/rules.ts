@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { CJK, PHONE } from '@/lib/compliance';
 
 /**
- * Work's "In the open": which of Jack's public GitHub repositories are listed, and how. Pure: the fetch lives in
- * fetch.ts, at build time / ISR, never in the visitor's browser.
+ * The old "In the open" list's rules: which of Jack's public GitHub repositories it listed, and how. The Projects page
+ * no longer uses the list (each project now shows itself: features/projects, docs/SHOWCASE.md); what is still used
+ * from here is `repoUrl`, by which a note links the work it came from. The rest goes once the new page is agreed.
  *
  * Rules, in order: public; not a fork; not archived; not empty; never a denied repository; placeholders skipped
  * (under 10 KB, or described "TBA", "To be announced", "coming soon": they appear by themselves once real code
@@ -14,7 +15,8 @@ import { CJK, PHONE } from '@/lib/compliance';
 
 /** Never listed and never linked. Personal application materials (`career-kit`, once `job-application`: its public
  *  history holds the old résumé's phone number); and this site's own source, until its public history no longer
- *  holds the old résumé file (AGENTS.md, hard rules, the launch gate: content/site.ts showSourceCode). */
+ *  holds the old résumé file (AGENTS.md, hard rules, the launch gate: content/site.ts showSourceCode). The same
+ *  list as features/projects/showcase.ts `never`. */
 const DENY = new Set(['job-application', 'career-kit', 'my-website']);
 const PLACEHOLDER_KB = 10;
 const PLACEHOLDER = /^(tba|to be (announced|anounced)|coming soon)\.?$/i;
