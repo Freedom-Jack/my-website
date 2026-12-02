@@ -1,8 +1,8 @@
 # Qijin Xu: personal site
 
 The personal site of Qijin Xu, Lead AI/ML Architect. The whole site is one long ink-wash handscroll: each
-page is a place along it, the painting opens every page with a small inscription in its sky, rolls up into a ribbon
-under the header as the page is read, and moving between pages travels along the painting.
+page is a place along it, the painting opens every page as a band and sinks into the paper as you read (it lies
+behind the page and unrolls sideways), and moving between pages travels along the painting.
 
 Next.js 16 · React 19 · TypeScript (strict) · MDX · zod · a hand-written WebGL2 engine · Vitest · Playwright ·
 Vercel. Versions are pinned exactly in `package.json`.
@@ -19,8 +19,9 @@ npm ci
 npm run dev
 ```
 
-`.env.local` may hold a read-only `GITHUB_TOKEN` for Work's "In the open" list: it raises GitHub's rate limit. When
-GitHub cannot be reached, the build falls back to `content/github/snapshot.json`.
+`.env.local` may hold a read-only `GITHUB_TOKEN`: with it (and `showcaseLive` in `content/site.ts`) the Projects page
+reads each open project's `.showcase/` folder from GitHub ([docs/SHOWCASE.md](docs/SHOWCASE.md)). Without it, in a QA
+build, and whenever GitHub cannot be reached, the page uses its committed copy, `content/projects/snapshot.json`.
 
 | Command                          | What it does                                                                                                |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -39,6 +40,7 @@ GitHub cannot be reached, the build falls back to `content/github/snapshot.json`
 | `npm run build:band`             | the painting's still images (needs a QA build on 3100; `-- --check` in CI)                                  |
 | `npm run build:og`               | link-preview cards (needs a QA build on 3100; `-- --check` in CI)                                           |
 | `npm run build:ask`              | the "Ask the painting" index (needs a build on 3100)                                                        |
+| `node tools/post.ts <command>`   | a note's chores: `commits`, `figure`, `check`, `linkedin` (the `/post` skill drives it; CONTENT.md)         |
 
 A QA build: `NEXT_PUBLIC_INK_QA=1 npm run build && npm start -- -p 3100`. A second build beside a served one names
 its own folder: `NEXT_DIST_DIR=.next-tools` (`next.config.ts`).

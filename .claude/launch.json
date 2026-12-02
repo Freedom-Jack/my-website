@@ -18,6 +18,15 @@
         "export PATH=\"$HOME/.local/share/fnm/aliases/default/bin:$PATH\" NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_INK_QA=1; node node_modules/next/dist/bin/next build && exec node node_modules/next/dist/bin/next start -p 3106"
       ],
       "port": 3106
+    },
+    {
+      "name": "home-qa",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=\"$HOME/.local/share/fnm/aliases/default/bin:$PATH\" NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_INK_QA=1 NEXT_DIST_DIR=.next-home; exec node node_modules/next/dist/bin/next start -p 3107"
+      ],
+      "port": 3107
     }
   ]
 }
