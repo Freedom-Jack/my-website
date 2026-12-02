@@ -31,7 +31,7 @@ export async function GET() {
       (c) => `- [${plain(c.title)}](${absolute(c.href)}): ${plain(c.outcome)} (${c.years}; ${c.role}, ${c.org})`,
     ),
     '',
-    '## Notes',
+    '## Journal',
     ...notes.map(
       (n) => `- [${plain(n.title)}](${absolute(n.href)}) (${longDate(n.published)}): ${plain(n.description)}`,
     ),

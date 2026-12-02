@@ -338,29 +338,41 @@ export function buildCorpus(): Corpus {
     });
   };
 
-  // Home: who he is, and Now, across the mountain, in the page's order
+  // Home: who he is, Now (when it has lines) and the games, across the mountain, in the page's order (Now's own lead
+  // is About's line, filed there)
   const h = home;
   const hf = 'content/pages/home.ts';
   const mountain = (i: number) => spread(i, 5, 0.3, 0.9);
   emit('home', '/', 'Home', [
-    unit(hf, 'First screen', h.first.title, mountain(0)),
-    unit(hf, 'First screen', h.first.verb, mountain(0)),
-    unit(hf, 'Now', h.hero.lead[1]!, mountain(3), 'now-title'),
-    ...[...h.now.lines, ...h.now.held].map((l) => unit(hf, 'Now', `${l.label}: ${l.text}`, mountain(3), 'now-title')),
+    unit(hf, 'First screen', h.first.me, mountain(0)),
+    ...h.now.lines.map((l) => unit(hf, 'Now', `${l.label}: ${l.text}`, mountain(3), 'now-title')),
+    unit(hf, 'Games', h.games.line, mountain(3), 'games-title'),
+    unit(
+      hf,
+      'Games',
+      `${h.games.title}: ${h.games.together.map((g) => g.name).join(', ')}.`,
+      mountain(3),
+      'games-title',
+    ),
+    unit(
+      hf,
+      'Games',
+      `${h.games.lately}: ${h.games.console.map((g) => g.name).join(', ')}.`,
+      mountain(3),
+      'games-title',
+    ),
   ]);
-  // About: his own paragraphs, on the same mountain
+  // About: his title line under the page's title, then his own paragraphs, on the same mountain
   emit('about', '/about/', 'About', [
+    unit(hf, 'About', h.first.title, mountain(1)),
     ...h.about.paragraphs.map((t) => unit(hf, 'About me', t, mountain(1), 'about-title')),
   ]);
 
-  // Work: the index's own words, at the town's own view
+  // Projects: the page's own words, at the town's own view
   const wf = 'content/pages/work.ts';
-  emit('work', '/work/', 'Work', [
-    unit(wf, 'Work', work.intro, null),
-    unit(wf, 'How I build', work.build.statement, null, 'build-title'),
-    unit(wf, 'How I build', work.build.line, null, 'build-title'),
-    ...work.build.diagram.steps.map((t) => unit(wf, 'How I build', t, null, 'build-title')),
-    unit(wf, 'In the open', work.open.intro, null, 'open'),
+  emit('work', '/work/', work.title, [
+    unit(wf, work.title, work.intro, null),
+    unit(wf, work.index.section, work.index.intro, null, 'six-title'),
   ]);
 
   // the six cases: each its own quay along the town, by its order in the index

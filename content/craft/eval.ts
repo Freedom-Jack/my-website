@@ -10,7 +10,8 @@ export const evalSet: ReadonlyArray<{ q: string; gold: string | readonly string[
     q: 'How many users did the insurance assistant serve?',
     gold: 'for a 50,000+ user base',
   },
-  { q: 'What was the return on investment of the RAG assistant?', gold: '525% ROI within 12 months' },
+  // (the case and the résumé both say it, in these words)
+  { q: 'What was the return on investment of the RAG assistant?', gold: '525% ROI in 12 months' },
   {
     q: 'Which framework orchestrated the insurance assistant?',
     gold: 'built with LangChain across Azure, AWS and GCP',
@@ -32,7 +33,7 @@ export const evalSet: ReadonlyArray<{ q: string; gold: string | readonly string[
     // the case and the résumé both say it, in two wordings; either passage answers
     gold: [
       'OpenLineage-based lineage tool that documents multi-source data flows',
-      'OpenLineage-based lineage tool that auto-documents',
+      'OpenLineage-based data lineage tool auto-documenting',
     ],
   },
   {
