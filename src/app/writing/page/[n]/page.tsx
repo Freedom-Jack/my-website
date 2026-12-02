@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { writing } from '@content/pages/writing';
 import { noteSlugs } from '@/features/writing/notes';
-import { PAGE_SIZE } from '@/features/writing/properties';
+import { PAGE_SIZE } from '@/features/writing/list';
 import { WritingIndex } from '@/features/writing/WritingIndex';
 import { pageMetadata } from '@/lib/seo';
 

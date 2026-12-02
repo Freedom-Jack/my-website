@@ -1,19 +1,15 @@
-/* Writing (/writing/): its head; one note featured, its plate beside its title; then every note as one compact
-   ruled list, the filter beside it (WritingIndex, NoteFilter). A note's own page (NotePage, article.module.css)
-   borrows the record, the signature, the seals and the tally from here (parts.tsx).
+/* The Journal (/writing/): its head; one post featured, its plate beside its title; then every post as one compact
+   ruled list, how many and their order over it (WritingIndex, NoteList). A post's own page (NotePage,
+   article.module.css) borrows the record, the signature, the seals and the tally from here (parts.tsx).
 
-   Wide (62rem and up), the featured plate stands on columns 1-7 and its words on 8-12; the filter in a column of
-   its own, the list beside it: each row its title and line, then (80rem and up) a column for each property: its
-   type, its topic, its project, its reading time, its date. Narrow, one column: the plate over the words; each row
-   its title and line, its properties in one quiet line under them. */
+   Wide (62rem and up), the featured plate stands on columns 1-7 and its words on 8-12; the list across the page:
+   each row its title alone (no line under it: Jack, 2026-12-02), then (80rem and up) a column each for its type, its
+   topic, its reading time and its date. Narrow, one column: the plate over the words; each row its title, its
+   properties in one quiet line under it. */
 
 .page {
   --silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Crect width='14' height='14' fill='%23c9d3d6'/%3E%3Cpath d='M7 0L14 7L7 14L0 7Z' fill='none' stroke='%23bdc8cc' stroke-width='.8'/%3E%3Cpath d='M7 4.5L9.5 7L7 9.5L4.5 7Z' fill='%23d3dcde'/%3E%3C/svg%3E");
   --tooth: url('./tooth.svg');
-}
-.intro b {
-  font: 500 1.06em / 1 var(--font-ink);
-  color: var(--ink);
 }
 
 /* ---------- featured ---------- */
@@ -163,10 +159,9 @@
   width: 3rem;
 }
 
-/* ---------- all notes: the filter beside the list ----------
-   Wide (62rem and up, once the script runs): the filter in a column of its own at the left, staying in view as the
-   list goes by; over the list, how many it shows and its order. Narrow: the count, a "Filters" button and the order
-   over the list, the search under them, the choices folded under the button. Without a script: the list alone. */
+/* ---------- all posts: how many and their order, then the list ----------
+   No filter (Jack, 2026-12-02: "just get rid of the filter"). Over the list, once the script runs, how many there
+   are at the left and the order at the right; without a script, the list alone. */
 .all {
   margin-top: clamp(3.5rem, 7vw, 6rem);
   /* (room for the tail's fade into the paper: styles/shell.css .tail::before) */
@@ -182,27 +177,25 @@
   color: var(--indigo);
   vertical-align: 0.6em;
 }
-.tools,
-.side {
+.tools {
   display: none;
 }
 :global(html.js) .tools {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--s-3) var(--s-4);
   padding-block: var(--s-4) var(--s-3);
 }
-@media (min-width: 62rem) {
-  :global(html.js) .side {
-    display: block;
-  }
-}
+/* (how many there are is read out, not shown: the heading carries the number) */
 .count {
-  margin-right: auto;
-  font-size: var(--t-small);
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* the order: a dropdown in the manner of Anthropic's menus (SortMenu): a pill naming what is chosen, inked while
@@ -217,7 +210,7 @@
   font-size: var(--t-small);
   color: var(--ink-3);
 }
-/* (a phone keeps the count, the filters and the order on one line: "Sort" is read out, not shown) */
+/* (a phone keeps the count and the order on one line: "Sort" is read out, not shown) */
 @media (max-width: 39.99rem) {
   .menuLabel {
     position: absolute;
@@ -336,409 +329,10 @@
   }
 }
 
-/* the phone's "Filters" button */
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-height: 2.75rem;
-  padding: 0 1rem 0 0.8rem;
-  font: 500 var(--t-small) / 1 var(--font-text);
-  color: var(--ink);
-  background: rgb(255 255 255 / 0.4);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  cursor: pointer;
-}
-.toggle[aria-expanded='true'] {
-  border-color: var(--ink);
-}
-.toggle:focus-visible {
-  outline: 2px solid var(--azure);
-  outline-offset: 2px;
-}
-.funnel {
-  width: 1.125rem;
-  height: 1.125rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-.badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding-inline: 0.3rem;
-  font: 600 0.6875rem / 1 var(--font-text);
-  letter-spacing: 0;
-  color: var(--paper);
-  background: var(--ink);
-  border-radius: 999px;
-}
-
-/* the filter: its name and "Clear all", the search, then a ruled row a property, in the hand of a note's "About
-   this note": its name, and what is chosen in it ("All", "Agents", "Agents +1"). A row opens its choices on a sheet
-   that floats over the list (never longer than the window, scrolling within), so the page never grows. */
-.sideHead {
-  display: flex;
-  align-items: center;
-  gap: var(--s-4);
-  min-height: 2.75rem;
-}
-.sideHead p {
-  margin-right: auto;
-  font: 600 var(--t-label) / 1 var(--font-text);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.clear,
-.done {
-  min-height: 2.75rem;
-  padding: 0;
-  font: 500 var(--t-note) / 1 var(--font-text);
-  color: var(--ink-2);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.clear {
-  text-decoration: underline;
-  text-decoration-color: var(--line-2);
-  text-underline-offset: 0.25em;
-}
-.clear:hover {
-  color: var(--ink);
-  text-decoration-color: currentColor;
-}
-.done {
-  padding: 0 1rem;
-  color: var(--paper);
-  background: var(--ink);
-  border-radius: 999px;
-}
-.search {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-height: 2.75rem;
-  margin-bottom: var(--s-3);
-  border-bottom: 1px solid var(--line-2);
-  color: var(--ink-3);
-}
-.search:focus-within {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.search svg {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-.search input {
-  flex: 1;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0;
-  font: inherit;
-  font-size: var(--t-small);
-  color: var(--ink);
-  background: none;
-  border: 0;
-  outline: none;
-}
-.search input::placeholder {
-  color: var(--ink-3);
-}
-.facets {
-  border-bottom: 1px solid var(--line);
-}
-.facet {
-  position: relative;
-  border-top: 1px solid var(--line);
-}
-.facetRow {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0;
-  font: 500 var(--t-small) / 1.2 var(--font-text);
-  color: var(--ink);
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.facetName {
-  flex: none;
-}
-.facetValue {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 400;
-  color: var(--ink);
-}
-.facetValue[data-any] {
-  color: var(--ink-3);
-}
-.facetRow svg {
-  flex: none;
-  width: 0.75rem;
-  height: 0.75rem;
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: rotate var(--dur-hover);
-}
-.facet[data-open] .facetRow svg {
-  rotate: 180deg;
-}
-.facetRow:hover .facetValue[data-any],
-.facet[data-open] .facetName {
-  color: var(--ink);
-}
-.facetRow:focus-visible {
-  outline: 2px solid var(--azure);
-  outline-offset: 2px;
-}
-
-/* a property's choices: a rounded sheet, as the order's dropdown */
-.choices {
-  padding: var(--s-2) 0 var(--s-3);
-}
-.find {
-  display: flex;
-  margin: var(--s-1) 0 var(--s-2);
-}
-.find input {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0 0.875rem;
-  font: 400 var(--t-small) / 1 var(--font-text);
-  color: var(--ink);
-  background: rgb(255 255 255 / 0.6);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  outline: none;
-}
-.find input:focus-visible {
-  border-color: var(--ink);
-}
-.find input::placeholder {
-  color: var(--ink-3);
-}
-
-/* a choice: its box (drawn), its name, how many notes it would show */
-.option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-height: 2.75rem;
-  padding-inline: 0.25rem;
-  font-size: var(--t-small);
-  color: var(--ink-2);
-  border-radius: 0.625rem;
-  cursor: pointer;
-}
-.option input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.box {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1rem;
-  height: 1rem;
-  border: 1.5px solid var(--ink-3);
-  border-radius: 3px;
-  transition:
-    background-color var(--dur-hover),
-    border-color var(--dur-hover);
-}
-.box svg {
-  width: 0.75rem;
-  height: 0.75rem;
-  fill: none;
-  stroke: var(--paper);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 12;
-  stroke-dashoffset: 12;
-  transition: stroke-dashoffset 0.25s ease-out;
-}
-.option:hover {
-  color: var(--ink);
-}
-.option:hover .box {
-  border-color: var(--ink);
-}
-.option input:checked + .box {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.option input:checked + .box svg {
-  stroke-dashoffset: 0;
-}
-.option input:checked ~ .optionLabel {
-  color: var(--ink);
-}
-.option input:focus-visible + .box {
-  outline: 2px solid var(--azure);
-  outline-offset: 2px;
-}
-.optionLabel {
-  flex: 1;
-  min-width: 0;
-}
-.optionCount {
-  font-size: var(--t-note);
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-.option[data-empty] {
-  color: var(--ink-3);
-}
-.option[data-empty] .box {
-  border-color: var(--ink-4);
-}
-
-/* the phone's sheet: the filter, from the foot of the window, over the page (the page itself never moves) */
-.sheet {
-  position: fixed;
-  inset: auto 0 0;
-  width: 100%;
-  max-width: none;
-  max-height: 85dvh;
-  margin: 0;
-  padding: var(--s-2) var(--gutter) calc(var(--s-5) + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  color: var(--ink);
-  background: #faf9f5;
-  border: 0;
-  border-radius: 1.25rem 1.25rem 0 0;
-  box-shadow: 0 -18px 44px -26px rgb(12 21 28 / 0.45);
-}
-.sheet::backdrop {
-  background: rgb(12 21 28 / 0.32);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sheet[open] {
-    animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
-}
-@keyframes sheet-up {
-  from {
-    transform: translateY(2.5rem);
-    opacity: 0;
-  }
-}
-
-@media (min-width: 62rem) {
-  :global(html.js) .all.all {
-    grid-template-columns: 12.5rem minmax(0, 1fr);
-    grid-template-areas:
-      'title title'
-      'side tools'
-      'side list';
-    /* (a filter taller than the list grows the list's row, never the row of its count and order) */
-    grid-template-rows: auto auto 1fr;
-    column-gap: clamp(2rem, 3.6vw, 3.5rem);
-  }
-  :global(html.js) .all > .allTitle {
-    grid-area: title;
-  }
-  :global(html.js) .all > .tools {
-    grid-area: tools;
-    align-self: start;
-  }
-  :global(html.js) .all > .side {
-    grid-area: side;
-    align-self: start;
-    position: sticky;
-    z-index: 4;
-    top: calc(var(--header-h) + 1.5rem);
-    padding-top: var(--s-3);
-  }
-  :global(html.js) .all > .list {
-    grid-area: list;
-  }
-  .toggle,
-  .sheet {
-    display: none;
-  }
-  /* (compact: a pointer's column, not a phone's) */
-  .sideHead,
-  .clear {
-    min-height: 2.25rem;
-  }
-  .search,
-  .search input {
-    min-height: 2.25rem;
-  }
-  .facetRow {
-    min-height: 2.375rem;
-  }
-  .facet[data-open] .facetRow svg {
-    rotate: -90deg;
-  }
-  /* the choices float to the right of their row, over the list */
-  .choices {
-    position: absolute;
-    z-index: 20;
-    top: -0.625rem;
-    left: calc(100% + 0.75rem);
-    width: 15.5rem;
-    max-height: min(26rem, calc(100vh - var(--header-h) - 6rem));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0.625rem;
-    background: #faf9f5;
-    border: 1px solid rgb(12 21 28 / 0.13);
-    border-radius: 1.25rem;
-    box-shadow: 0 22px 44px -30px rgb(12 21 28 / 0.4);
-  }
-  .option {
-    min-height: 2.25rem;
-    padding-inline: 0.625rem;
-  }
-  .option:hover {
-    background: rgb(12 21 28 / 0.05);
-  }
-  .find input {
-    min-height: 2.25rem;
-  }
-}
-@media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
-  .choices {
-    animation: sheet-in 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
-    transform-origin: top left;
-  }
-}
-
-/* the list: a head row of the properties' names (wide), then one ruled row a note */
+/* the list, on its sheet (a ledger: styles/leaves.css): a head row of the columns' names (wide), then one ruled
+   row a post. The sheet, its rules and the stroke and wash of the row under the pointer are the site's. */
 .list {
-  --cols: minmax(0, 1fr) 6.5rem 6.5rem 6.75rem 3.25rem 6rem;
+  --cols: minmax(0, 1fr) 7rem 7rem 3.75rem 6.5rem;
   min-width: 0;
 }
 .head {
@@ -747,52 +341,23 @@
 .notes {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--line-2);
 }
 .note {
-  position: relative;
   display: grid;
   gap: var(--s-2);
-  padding-block: var(--s-4) var(--s-5);
-  border-bottom: 1px solid var(--line);
-  transition: background-color var(--dur-hover);
+  padding-block: var(--s-5);
 }
 .note[hidden] {
   display: none;
 }
-.note:hover {
-  background-color: rgb(255 255 255 / 0.45);
-}
-.noteText {
-  display: grid;
-  gap: 0.25rem;
-}
+/* (the whole row takes the pointer: the title is the row's link, a .ledger__to) */
 .noteTitle {
   font: 500 var(--t-h3) / 1.28 var(--font-ink);
   color: var(--ink);
-  text-decoration: none;
   text-wrap: balance;
-}
-/* (the whole row takes the pointer: the title's link reaches over it) */
-.noteTitle::after {
-  content: '';
-  position: absolute;
-  inset: 0;
 }
 .note:hover .noteTitle {
   color: var(--indigo);
-}
-.noteTitle:focus-visible {
-  outline: none;
-}
-.noteTitle:focus-visible::after {
-  outline: 2px solid var(--azure);
-  outline-offset: -2px;
-}
-.noteLine {
-  font-size: var(--t-small);
-  line-height: 1.5;
-  color: var(--ink-3);
 }
 /* its properties: narrow, one quiet line under its words; wide, a column each */
 .props {
@@ -815,25 +380,11 @@
 .read {
   font-variant-numeric: tabular-nums;
 }
-.none {
-  padding-block: var(--s-5);
-  font-size: var(--t-small);
-  color: var(--ink-3);
-  border-bottom: 1px solid var(--line);
-}
-.none[hidden] {
-  display: none;
-}
 @media (min-width: 80rem) {
   .head {
     display: grid;
     grid-template-columns: var(--cols);
     column-gap: var(--s-5);
-    padding-block: var(--s-3) var(--s-2);
-    font: 600 var(--t-label) / 1 var(--font-text);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--ink-3);
   }
   .head > :last-child {
     text-align: right;
@@ -866,8 +417,8 @@
     text-align: right;
   }
 }
-/* while the index is on its way for a choice (or, before the first paint, a shared address asks for one): the
-   rows keep their room and are not shown, so the wrong notes never stand there first */
+/* while the index is on its way for another order (or, before the first paint, a shared address asks for one):
+   the rows keep their room and are not shown, so the wrong posts never stand there first */
 .notes[data-pending],
 :global(html.notes-pending) .notes {
   visibility: hidden;
