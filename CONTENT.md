@@ -7,12 +7,12 @@ file (the schemas, the hard rules, the counts below).
 | To change                                                                                                 | Edit                                                    |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | Name, title, email, city, profiles, jobs, education, skills, awards, certificates                         | `content/resume.json`                                   |
-| A page's own words (Home, Work, Writing, Résumé, Contact, 404)                                            | `content/pages/<page>.ts`                               |
+| A page's own words (Home, Work, Journal, Résumé, Contact, 404)                                            | `content/pages/<page>.ts`                               |
 | A project (its page `/work/<slug>/` and its entry on Work)                                                | `content/work/<slug>.mdx`                               |
 | A note (`/writing/<slug>/`)                                                                               | `content/writing/<slug>.mdx`                            |
 | The nav, the tail's words, the site's address, search data                                                | `content/site.ts`                                       |
 | The tail's measured number (written by `npm run check:budgets -- --write`, never by hand)                 | `content/measured.json`                                 |
-| The "In the open" repositories on Work                                                                    | `content/github/overrides.json`                         |
+| An open project on Projects: its line, its state, its picture (see "In the open" below)                   | its own repository's `.showcase/` folder                |
 | A project's brush diagram                                                                                 | `content/work/diagrams/<name>.wide.svg` and `.tall.svg` |
 | "Under the hood": its label, the three pieces' titles, the size and loading lines                         | `content/pages/work-craft.ts` (`hood`)                  |
 | The three pieces' ties and cases, their long words, the eval set                                          | `content/craft/hood.ts`, `content/craft/eval.ts`        |
@@ -27,46 +27,51 @@ way to every page.
 
 ## What stands where
 
-Each page's title is inscribed in the painting's band, most with one line under it; the rest rises under the band.
+Each page opens on its title, most with one line under it, in the mist at the painting's foot; the rest follows
+under them.
 
-- **Home** (`content/pages/home.ts`). In the band: the name and `first.title`. First screen: `first.verb`, the
-  proof (`first.proof`; its figure is the case's own), the dated line (`hero.lead[1]`, `first.now`) and the awards
-  (`content/resume.json` `awards`). Then "What I work on" (`workOn`; each row's numeral is its case's figure), the
-  current role (the first in `content/resume.json` `work`: its position and highlights, as the résumé has them),
-  "About me" with the portrait and "Now" (`about`, `now`), the two newest notes, and "Say hello" (`hello`). There is
-  no Ask section on Home: Ask is the door in the header.
-- **Work** (`content/pages/work.ts`). In the band: `title` and `index.title`. Then the thesis (`build.statement`)
-  beside `intro`; the projects as one list in two scales (the two with the lowest `order` large, with figure,
-  summary, outcome and evidence; the rest as a ruled set); "How I build" (`build.line`, its diagram); "In the open"
-  (`open`). There is no search box: the search is Ask's first step.
+- **Home** (`content/pages/home.ts`): his personal page, not his work's. In the painting's sky: the inscription,
+  its line in English beside it (`content/inscriptions.ts`). At the painting's foot: his name with the seal and
+  `first.me`; under them the sword flight
+  (`flight`: its `caption`, `hint` and `hintTouch`, the buttons `start`, `land`, `again`, the `realms`, `trial`,
+  `ascended`, the screen reader's `label`); then `games`: its `title` and `month`, then one leaf across the page with its
+  `line`, the games played with others, each a way to Contact, and the console games played `lately`. Each game's
+  `slug` names its picture, cut by `node tools/build-games.ts --from <folder>` from the publisher's own art. "Now"
+  (About's own `about.paragraphs[2]`, then `now.lines`, each on a leaf, under `now.month`) is off while `now.lines`
+  is empty; Building and Exploring wait in `now.held`. There is no Ask section on Home: Ask is the door in the header.
+- **Projects** (`content/pages/work.ts`; its address is still `/work/`). Under the band: `title`, and `intro`
+  beside it. Then "In the open" (`open`): the open projects as a list with one of them open beside it; each
+  project's own words and picture are not in this repository (see "In the open" below). Then "At scale"
+  (`index`; `index.section` is its name): the six cases as one ruled list, by `order`, each row its title, its
+  `summary` and what runs live on its page (no years, roles or figures: the Résumé keeps the record, and each case's
+  own page has its own). The page ends there: "How I build" is gone (his word, 2026-12-02). There is no search box:
+  the search is Ask's first step.
 - **A case** (`content/work/<slug>.mdx`, `content/pages/case.ts`). In the band: its title, organisation, years and
   role. Then the figure with its measure and basis beside the summary, the body part by part, the way back and the
   cases on either side. Three cases also carry a live piece of "Under the hood" (`case` in `content/craft/hood.ts`
   names the page).
-- **Notes** (`content/pages/writing.ts`; the page was Writing, and its address, `/writing/`, and files keep that name). Under the band: `title` and `intro`. Then one note featured (`featured`,
-  and `read`, the way to it): the newest marked `featured: true`, else the newest. Then every note as a compact list
-  (`list`: its heading, how many it shows, `sort` (a dropdown), the columns' names, `none` when nothing matches,
-  `finding` while every note is on its way, `more` ("Show 8 more"), and without a script `newer` and `older` between
-  its numbered pages, `page` in their titles; the page draws eight notes and every note is in the build's index,
-  `/writing/notes.json`), each row a
-  note's title and line and its properties: its type (`kinds`), its topic (`topics`), its project, its reading time
-  (`min`), its date. Beside the list the filter (`filter`: its name, `clear`, the `search` field's words, a row for
-  each property it chooses `by` saying what is chosen in it, `any` when nothing is, its choices on a sheet over the
-  list with `find` for a long one; on a phone the `open` button and the sheet's `done`): every property, and what a note includes (`includes`), its reading time in bands (`lengths`) and
-  its year. A note's own page, centred: its type and topic, its title, its line, the byline with its reading time
-  (`minutes`); beside the words its sections (`contents`) and its facts (`facts`: published, updated, type, topic,
-  length in words, the project, its commits and what they changed, where it is discussed, each only where the note
-  has it); at its end his name, `after` and the days of its commits, and its seals (a commit's slip: `commit`).
-  LinkedIn: the first comment
-  under a note (`linkedin.comment`), and its slides' `series`, `unroll` and `sealed`.
+- **Journal** (`content/pages/writing.ts`; the page was Writing, then Notes, and its address, `/writing/`, and files
+  keep the first name). Under the band: `title` and `intro`. Then one post featured (`featured`, and `read`, the way
+  to it): the newest marked `featured: true`, else the newest. Then every post as a compact list (`list`: its heading,
+  how many there are (`every`, `one`: read out), `sort` (a dropdown), the columns' names, `finding` while every post
+  is on its way, `more` ("Show 8 more"), and without a script `newer` and `older` between its numbered pages, `page`
+  in their titles; the page draws eight posts and every post is in the build's index, `/writing/notes.json`), each
+  row a post's title alone (no line under it: Jack, 2026-12-02) and its type (`kinds`), its topic (`topics`), its reading time (`min`) and its date. No
+  filter (Jack, 2026-12-02). A post's own page: its type and topic and its title (no line under it: Jack, 2026-12-02); over its words a bar with his
+  name, its date and its reading time (`minutes`), and a way to share it (`share`: copy its address, and where it is
+  discussed on LinkedIn); beside the words its sections (`contents`) and its facts (`facts`: published, updated, type,
+  topic, length in words, the project, its commits and what they changed, where it is discussed, each only where the
+  post has it); at its end his name (`after` for a post from the work) and its days, and its seals (a commit's slip:
+  `commit`). LinkedIn: the first comment under a post (`linkedin.comment`), and its slides' `series`, `unroll` and
+  `sealed`.
 - **Résumé** (`content/resume.json`; labels in `content/pages/resume.ts`). In the band: `title`. The page's own
   heading is his name.
-- **Contact** (`content/pages/contact.ts`). Under the band: `title`. Then one sheet: `intro` and `response` at its
-  left, and at its right the four `ways` (Email with `copy`, LinkedIn, GitHub, Résumé), a ruled row each.
+- **Contact** (`content/pages/contact.ts`). Under the band: `title` and the `where` line. Then one sheet: `intro`,
+  the address with `copy` and `response`, and the two `ways` (GitHub, LinkedIn) across its foot.
 - **The 404** (`content/pages/not-found.ts`). In the band: `title` and `line`. Then the two ways back.
-- **Every page.** The header: `nav` in `content/site.ts` and the Ask door. The tail: Ask's line (`invite`,
-  `tailTry`), the map of the scroll, `tail` in `content/site.ts`. Every page but Contact and the 404 ends on the
-  next place's name, inscribed in the band.
+- **Every page.** The header: `nav` in `content/site.ts` and the Ask door. The tail: the whole scroll in miniature
+  (its place names are the nav's own labels, `SCROLL_MAP` in `src/features/landscape/places.ts`), then `tail` in
+  `content/site.ts`. No page ends on a link to another.
 
 ## The résumé: one file, three outputs
 
@@ -76,9 +81,12 @@ Each page's title is inscribed in the painting's band, most with one line under 
 - the PDF, `/resume.pdf`, which is printed from that page;
 - the machine-readable copy, `/resume.json`, and the Person data search engines read.
 
-Its facts follow Jack's own résumé, `resume_ats.tex` in [Freedom-Jack/career-kit](https://github.com/Freedom-Jack/career-kit):
-when that changes, bring the facts across here (titles, dates, figures, awards). Where the tex only condenses a role
-to fit one page, this file keeps its fuller wording. Never copy its phone number, and never link its PDF (AGENTS.md, hard rules).
+Its words are Jack's own résumé, `resume_ats.tex` in his `career-kit` repository (never listed; its one link is the résumé's PDF: AGENTS.md, hard rules),
+word for word (his call, 2026-12-01: "use my career kit resume, why you create one yourself?"): the same summary,
+roles, highlights, skills, education and certifications, and the page keeps its sections in the tex's order. When the
+tex changes, copy it across here; never write the résumé fresh or keep a fuller wording of it. Only what the site's
+hard rules forbid stays out: its city (no location on the site) and, ever, a phone number. Its PDF is linked where
+it lives, not copied (`pdfHref` in content/pages/resume.ts; AGENTS.md, hard rules). `awards` restates the two awards its highlights name, for the JSON-LD and About.
 
 After changing it, regenerate the PDF:
 
@@ -134,17 +142,18 @@ compounds kept whole ("LLM-powered"). Use real punctuation: ’ “ ” – —.
 Home's "What I work on" rows link to cases by address (`content/pages/home.ts`); add one there if the new project
 belongs on Home.
 
-## Add a note
+## Add a post
 
-A note is one file: `content/writing/<slug>.mdx` (the address is `/writing/<slug>/`), and its figure, if it has one,
-in `public/writing/<slug>/`. In Claude Code, `/post` does all of it from his recent commits
-(`.claude/skills/post/SKILL.md`), with `tools/post.ts` for the chores. By hand:
+A post is anything he writes for the Journal: an article, a thought, a story, a short post as he would put on
+LinkedIn, from his work or not. It is one file: `content/writing/<slug>.mdx` (the address is `/writing/<slug>/`), and
+its figure, if it has one, in `public/writing/<slug>/`. In Claude Code, `/post` does all of it, from his recent
+commits or from his own words (`.claude/skills/post/SKILL.md`), with `tools/post.ts` for the chores. By hand:
 
-1. Write the front matter: `title`, `published` (an ISO date such as `'2026-11-02'`), `description` (the note in one
-   line: under its title, on its link preview, in the feed and in search), `kind` (what kind of note it is: one of
-   `kinds` in `content/pages/writing.ts`, an explainer, an experiment, a fix) and `topic` (what it is about: one of
-   `topics` there; add one, as new words, if none fits). Optional: `featured: true` (Writing features it), `from`
-   (`repo`, its project in Writing's list and filter, and `commits`: each commit the note is
+1. Write the front matter: `title`, `published` (an ISO date such as `'2026-11-02'`), `description` (the post in one
+   line: under its title, on its link preview, in the feed and in search), `kind` (what kind of post it is: one of
+   `kinds` in `content/pages/writing.ts`: an article, a thought, a story, an explainer, an experiment, a fix) and `topic` (what it is about: one of
+   `topics` there; add one, as new words, if none fits). Optional: `featured: true` (the Journal features it), `from`
+   (`repo`, the project it came from, and `commits`: each commit the post is
    sealed with, as git has it: `sha` in full, `date`, `subject`, `files`, `added`, `removed`;
    `node tools/post.ts commits` prints them), `tally` (a number made visible, drawn in the page's ink: `label`, `big`,
    `beside`, `marks` of up to four kinds, `alt`; the body places it with `<Tally />`), `figure` (`file`, `alt`,
@@ -164,9 +173,8 @@ in `public/writing/<slug>/`. In Claude Code, `/post` does all of it from his rec
    address on the site).
 
 Everything else follows from the file: its number (notes are numbered by the day they were published; only LinkedIn's
-slides and the link preview show it), its row in Writing's list (newest first) with what the filter reads from the
-note itself (its year, its reading time, and what it includes: its tally, its picture, a table, a quotation, code,
-its commits) and, when it is the one featured, its plate, its page, its reading time, its seals
+slides and the link preview show it), its row in the Journal's list (newest first) and, when it is the one featured,
+its plate, its page, its reading time, its seals
 (one carved from each commit's hash), its link preview (`/writing/<slug>/og.png`, made with the site from the note itself:
 `src/features/writing/card/`), its LinkedIn slides (`tools/slides.ts`), the feed (`/writing/feed.xml`), the sitemap
 and `/llms.txt`. When you later change its words, set `modified` and say what changed in `modifiedNote` (one quiet
@@ -188,19 +196,25 @@ opening words): fix the entry there. The three examples in `content/pages/ask.ts
 they are answered at once, with no model: keep them so (`tests/unit/ask.test.ts` checks it).
 
 A link-preview card carries its page's title and the line under it. After changing either, cut the card again from
-a QA build on port 3100: `npm run build:og -- --pages <id>` (`home`, `work`, `writing`, `resume`, `contact`,
+a QA build on port 3100: `npm run build:og -- --pages <id>` (`home`, `about`, `work`, `writing`, `resume`, `contact`,
 `work-<slug>`). CI runs `npm run build:og -- --check`, which names the stale ones and any case without a card of its
 own. A note's link preview is not cut: the site makes it from the note.
 
 ## "In the open" (GitHub)
 
-Work's "In the open" section lists public repositories, fetched from GitHub at build time and refreshed daily. It
-never runs in the visitor's browser. `content/github/overrides.json` gives a repository its year and its one line,
-or hides it (`"hidden": true`). Without an override, a repository shows its own GitHub description, as long as that
-reads as a proper sentence; placeholders and near-empty repositories are skipped. Older repositories fold behind
-"Early work". `snapshot.json` is the fallback when GitHub cannot be reached (refresh it by hand from
-`https://api.github.com/users/Freedom-Jack/repos`). Two
-repositories are never shown until the launch gate is cleared (`src/features/github/rules.ts`).
+Projects' "In the open" shows the repositories pinned on his GitHub profile, in the order he pinned them, and no
+others (the rest is one link to his GitHub). To put a project on the page, pin it on GitHub; to take it off, unpin it.
+How a project is shown is its own: a `.showcase/` folder in its repository (its `project.json` holds every word the
+page shows about it: its name, its one line, where it stands, and what its picture shows and means). A pinned
+project without the folder is shown plainly, by its name and GitHub description. The format, its limits and the
+pictures are in [docs/SHOWCASE.md](docs/SHOWCASE.md); the `/showcase` skill writes, draws and checks one. To change a
+project's words, change them in its own repository.
+
+The site reads the folders on the server (never in the visitor's browser): from GitHub, hourly, once `showcaseLive`
+in `content/site.ts` is true and a `GITHUB_TOKEN` is set; otherwise, and whenever GitHub cannot be reached, from its
+committed copy, `content/projects/snapshot.json` with the pictures in `public/showcase/` (refresh it with
+`node tools/showcase.ts snapshot`). Three repositories are never shown, whatever they carry (`never` in
+`src/features/projects/showcase.ts`). `content/github/` is what is left of the old list and goes with it.
 
 ## The rules every word follows
 

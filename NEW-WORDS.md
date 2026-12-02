@@ -165,6 +165,8 @@ grammar", the table's column names and the like) are the live site's, unchanged,
 - **new** `tail.colophon`: Words on paper and one painting, drawn by code. No analytics, nothing fetched from a
   third party, and nothing you type is sent anywhere. _(it said "drawn by code in your browser"; on phones and
   tablets the painting is now a picture cut ahead)_
+- **new** `tail.names`: The whole scroll _(not seen: the name a screen reader gives the footer's miniature of the
+  scroll; the old one, "All pages", is retired below)_
 
 ## 9. Not shown to anyone, but written by me and yours to read
 
@@ -272,10 +274,58 @@ case you want them back):
 **Home** now shows only: your name, the title line, "I design and ship production AI…", and Now (its lead is your sentence "Right now I’m leading an agent…"; then Building, Exploring and Off-hours, the line
 that was held back before). Nothing new was written.
 
+(Since then Home has become your personal page, with the sword flight: section 14.)
+
 **No longer shown anywhere**: see section 10, "Retired on 2026-11-20".
 
 **Still yours to supply**: the 5 to 10 things about yourself you are happy to publish (places you have been,
 interests, a line or two). They go on About and can replace or join Home's "Now".
+
+## 14. Home as your personal page, and the sword flight (2026-11-26)
+
+Your word on the bracket set: "not fit with my chinese painting theme at all", and Home "needs to be about me from a
+personal website perspective, right now still looks like a site for attracting hiring. Need something interesting
+and non-work related". The bracket set is gone, and so are Home's work lines: the title byline, "I design and ship
+production AI…", and "Right now I'm leading an agent…" (About still shows the title line; the work is on Work).
+
+**Home now shows:** your name with the seal; the opening below; the sword flight; and Now, led by your own About line
+"I also build for myself. If a tool can make my own work easier, I usually end up building it.", then Building and
+Exploring (Off-hours is in the opening now).
+
+- **new** the opening, under your name (`first.me`): I build AI for a living. The rest of the time I'm on a
+  basketball court, in a game, or deep in a long xianxia novel. (2026-12-01: "I live in Toronto" is gone, at your
+  word to take the personal, sensitive lines off Home; since the same day no page names your city at all.)
+- **new** the search description (`meta.description`): Qijin (Jack) Xu builds AI for a living. The rest of the time:
+  basketball, games, and a long xianxia novel.
+
+**Games** (`games`, 2026-12-01): Home's second part, one leaf across the page, opening on the ferry at Contact's
+crossing. Your list and your words: the games you play with others link to Contact ("No emails, just sort of link
+to the contact page"), and the console games are named without their console. It was first called "Playing"
+("Playing sounds weird"). Building and Exploring are off Home for now, at your word, and so is the line that led
+them ("I also build for myself…", still on About); they wait in `now.held`.
+
+- **new** `title`: Games, with the month beside it (December 2026)
+- **new** `line`: The ones I play with others are all on China's servers. If you play one too, come find me.
+- **new** the games, each a line that leads to Contact: Arknights · Wuthering Waves · Azur Promilia, and on each
+  `go`: Play together
+- **new** `lately`: Lately on console, then: Grand Theft Auto VI · Black Myth: Wukong · Phantom Blade Zero ·
+  Brotato · Monster Hunter: World
+
+**The sword flight** (`flight`): Home's own painting, your peak and the sea of cloud and the valley east of it (the
+band's own pictures), and on it a small cultivator on a flying sword, drawn as the painting draws its people, for a
+visitor to fly. With a mouse it follows the pointer; on a phone "Fly" hands the picture to the finger and "Land" gives
+the page back. Motes of light float among the peaks: each one gathered fills the realm's line, and a full line breaks
+through to the next realm. After Nascent Soul comes the heavenly tribulation (the sky darkens, ink lightning falls
+three times), then the cultivator rises out of the picture: "Ascended."
+
+- **new** `caption`: In the xianxia novels I read, cultivators fly on their swords between peaks like these. Take one
+  up: gather the light to break through.
+- **new** the hint: Move over the painting to fly. (on a phone: Tap Fly, then steer with a finger.)
+- **new** the buttons: Fly · Land · Fly again
+- **new** the realms, the genre's own names in English: Qi Refining · Foundation Establishment · Golden Core · Nascent
+  Soul; then Heavenly Tribulation, and Ascended.
+- **new** `label` (read to a screen reader, never shown): Home's painting, its peaks in a sea of cloud, and a small
+  cultivator on a flying sword who follows the pointer
 
 ## 15. Writing: short notes, and the same note on LinkedIn (2026-11-26)
 
@@ -353,3 +403,99 @@ real reviewer or real project history."; the third sets "87%" large and goes on 
 Code re-reading its own 22.5K-token starting context on every call.", dropping "In the first pass,"). The notes'
 topics and types are mine too: "What is an AI agent?" Agents, Explainer; "I tried to test the prompting tips people
 post" Evaluation, Experiment; "One painting, one cut" This site, Fix.
+
+## 17. Work becomes Projects: your open projects first, each told by its own repository (2026-12-01)
+
+The page is named **Projects** now (its address is still `/work/`, until you say the name is settled). It opens with
+"In the open": the projects pinned on your GitHub profile, in your order, in a short list, and one of them open
+beside the list with its own picture; under them one link to your GitHub, for the tour (your word, 2026-12-02: "not
+every repo, and let them take a tour instead"; "Early work" and its list are gone). Then "At scale", which was "For
+clients" ("for client feels low"): the six professional projects as one ruled list, each row its page's link. You
+said these six are made up and you will redo them: they are left exactly as they were. The page ends there: "How I
+build" is removed, as you asked. Projects shows the things and the Résumé keeps the record (your ask to the Résumé
+chat), so the list has no years, roles or figures: a row is the project's title, what it is (the summary already
+on its page) and what runs live on its page. The page's own words (`content/pages/work.ts`), all waiting for
+your yes:
+
+- **changed** `title`: Projects (was: Work). It is also the name in the header and under the footer's scroll.
+- **changed** `intro` (under the title, and on the link preview): Some of what I build is in the open, and this page
+  reads it from GitHub. Most of it runs in production at major banks and insurers, so that code is private. (was:
+  "Most of what I build runs inside client systems, so the code is private. Each project has its own page: what it
+  was, what I did, and what changed. Where a public page exists, it’s linked."; its second and third sentences now
+  open "At scale". "In production ... major banks and insurers" is your résumé's own summary; no "client" in it)
+- **changed** `meta.description` (search): Projects by Qijin (Jack) Xu: his open projects, read from GitHub, and six
+  projects built at scale: LLM agents, a RAG assistant, a fraud model, data platforms. (was: "Six projects by Qijin
+  (Jack) Xu: a RAG assistant serving 50,000+ users, …": the figures are the Résumé's now)
+- **new** `open.read` (beside "In the open"): Read from GitHub, {date}
+- **new** `open.heads` (over the list): Project, Last commit
+- **new** `open.states` (where a project stands): An idea, Prototype, Building, In use, Resting, Finished
+- **new** `open.since`: Since {year}; `open.touched`: Last commit {date}; `open.repo`: The repository; `open.try`:
+  Try it; `open.about`: Read about it
+- **new** `open.control` (read out for the one button on a picture): Play, Pause, Draw it again
+- `open.all` (the way to the rest, unchanged): All repositories on GitHub. If you would rather it said the tour:
+  "Take a tour on GitHub"; say so.
+- **new** `index.section` (the second section's name): At scale. My pick for "impressive and more entrepeneur";
+  the two I weighed against it: "In production" (your résumé's own phrase, and it pairs with "In the open", but one
+  of today's six is still in progress and one was research) and "Enterprise AI" (says what it is, but reads like a
+  brochure). Say the word and it changes: it is one line.
+- **gone** "How I build", with everything on it: "A model is only as good as the system around it.", "I build those
+  systems: …", the drawing and its eight steps, "The generic shape, simplified. No client detail." With them the Ask
+  lost the seven groups of questions it answered from those lines (your view of AI, the layers, lineage, the vector
+  database, the agent workflow, serving models, guardrails): such a question is now searched, not answered at once.
+- **gone** "These are the public pieces.", "Live demo", "The case", "Client work, no public page" (the large cards
+  they stood on are gone; each case's own page still has its evidence and the NDA line). Off this page: the six
+  figures (50%, 90%, 80%, 321%, 99.9%, 70%), the years, the roles and the one-line outcomes. Each case's own page
+  still has its figure, years, role and its Outcome part; the Résumé has the figures in its roles; the one-line
+  outcomes now stand only in `llms.txt`.
+
+Each open project's own words are not in this site's files. They are in the project's `.showcase/project.json`
+(`docs/SHOWCASE.md`); none of the folders is in its repository yet, so for now they stand in the site's copy,
+`content/projects/snapshot.json`. The lines are yours (each repository's description or its README's first sentence);
+the captions and the picture descriptions are mine, from your READMEs' own numbers:
+
+- **ink-arcade** (In use). Line: Small games played inside a Chinese ink handscroll painting. Canvas 2D, no
+  dependencies, nothing runs when nothing moves. **new** caption: The sword flight, filmed from the game itself.
+- **briefbench** (Building). Line: A prompt improver you use every day, and a small bench that checks on your own
+  tasks whether it helps. **new** caption: One mark for each of 59 posted tips: 3 showed a gain, 5 were mixed, 4
+  showed none, 47 are not measured yet.
+- **Northstar** (Building). Line: A personal memory and focus layer for the AI you already use. **new** caption:
+  Eight stars for eight build steps: 3 done, the fourth next.
+- **Stock Insight** (Building). Line: A ticker-driven “watch everything important” news agent for stocks. **new**
+  caption: Its supplier watch checks USGS every five minutes and TWSE hourly, and a case keeps its sources.
+- **Logic Foundry** (Prototype). Line: the one you approved before. **new** caption: On a synthetic fixture, 50
+  records become eight rules; of 18 cases, 10 agree, 8 abstain, none disagree.
+- The four early repositories are off the page (they are pinned on your GitHub profile today, so a visitor on the
+  tour meets them there).
+- **new** each picture's description for someone who cannot see it (`figure.alt`), five short sentences: in
+  `content/projects/snapshot.json`.
+- The states are my reading of each README ("early build", "prototype", a release tag). Stock Insight's is a guess.
+
+The rule this bends, and it is yours to decide: these words would be approved where they are written, in each
+project's own repository, and checked by the site when it reads them, not listed here each time.
+
+## 18. Notes becomes the Journal: no filter, and a post's page after Anthropic's and OpenAI's (2026-12-02)
+
+You said "Notes sounds weird": you post articles, thoughts, short posts like you'd put on X or LinkedIn, personal
+blog posts, anything. So the page is named **Journal**. Its address stays /writing/, and each thing on it is a
+**post**. The filter is gone. A post's page now has a ruled bar over its words: your name, the date, the reading
+time, and "Copy link". These words in `content/pages/writing.ts` are new or changed (each replaces §16's word where
+there was one), all waiting for your yes:
+
+- **changed** the page's name: Journal (was Notes, before that Writing). It appears in the header, the footer's
+  scroll, the page's title ("Qijin (Jack) Xu · Journal"), the feed's title ("Qijin Xu · Journal"), llms.txt and
+  LinkedIn's first slide ("No. 2 · Journal").
+- **changed** `intro` (under "Journal", in your voice): Articles, thoughts and short posts, on the work and on life
+  away from it. (was "Written after the work, the way scholars once wrote colophons after a painting…")
+- **changed** the page's search description: The journal of Qijin (Jack) Xu: articles, thoughts and short posts, on
+  building AI systems and on life away from the work.
+- **changed** the feed's description: Articles, thoughts and short posts by Qijin Xu.
+- **changed** "note" becomes "post": Read the post, All posts, {total} posts / 1 post (read out, not shown), Finding
+  the posts…, More posts, Newer posts, Older posts, About this post.
+- **new** `kinds`: Article, Thought, Story (beside Explainer, Experiment, Fix), so a post that isn't from the work has
+  a type that fits.
+- **new** `share` (in the bar over a post's words): Copy link, Link copied (for a moment, after a press), Discuss on
+  LinkedIn (only once a post has been posted there).
+- **gone**, with the filter: Filter, Filters, Clear all, Search the notes, All, Find…, Done, No note matches., "{n} of
+  {total} notes", the properties Includes, Reading time and Year with their choices (A chart, A picture, A table, A
+  quotation, Code, Commits; 1 min, 2–3 min, 4–7 min, 8 min or more), and the list's Project column. A post's project
+  is still in its facts.
