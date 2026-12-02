@@ -1,11 +1,12 @@
 /**
  * Where each page stands in the one painting.
  *
- * One river runs the whole scroll: it falls from his mountain (Home), runs past the river town where the work gets
- * done (Work and its cases), opens into the still lake by the pavilion where he writes (Writing, the notes), narrows
- * at the foot of the terraced fields of his record (Résumé) and opens into the crossing, where the ferry brings you
- * across to meet him (Contact). About stands on his mountain too, beside Home. Beyond the water, off the map, the path climbs a lone peak into mist (404). One place
- * per stretch, in the nav's order.
+ * One river runs the whole scroll, and the pages stand along it in the nav's order, left to right: it falls from his
+ * mountain (Home), runs through the valley where he lives, past his house among old trees (About), past the river
+ * town where the work gets done (Work and its cases), opens into the still lake by the pavilion where he writes
+ * (Writing, the notes), narrows at the foot of the terraced fields of his record (Résumé) and opens into the
+ * crossing, where the ferry brings you across to meet him (Contact). Beyond the water, off the map, the path climbs a
+ * lone peak into mist (404). One place per stretch.
  *
  * The page renders its <main> from this table (components/page/PageMain), and the navigation reads it to
  * prepare the destination's painting before the new page arrives, so the two never disagree.
@@ -17,7 +18,8 @@ export type PageId = 'home' | 'about' | 'work' | 'case' | 'writing' | 'article' 
 export interface Place {
   /** The page's id: <main data-page>, its CSS Module's scope. */
   page: PageId;
-  /** Position along the handscroll, one place per stretch: Home 0, Work 1, Writing 2, Résumé 3, Contact 4, 404 5. */
+  /** Position along the handscroll, one place per stretch: Home 0, About 1, Work 2, Writing 3, Résumé 4, Contact 5,
+   *  404 6. */
   stretch: number;
   /**
    * The composition the page paints the scroll with: the same on every page (one world, compose.ts WORLD), so a place
@@ -50,16 +52,15 @@ export const PLACES: Readonly<Record<PageId, Place>> = {
   },
   about: {
     page: 'about',
-    stretch: 0,
+    stretch: 1,
     distance: 'level',
     presence: 1,
-    horizon: 0.6,
-    // (About stands where Home does, on his mountain: the two pages share the place)
+    horizon: 0.55,
     ground: 'living',
   },
   work: {
     page: 'work',
-    stretch: 1,
+    stretch: 2,
     distance: 'level',
     presence: 1,
     horizon: 0.55,
@@ -67,7 +68,7 @@ export const PLACES: Readonly<Record<PageId, Place>> = {
   },
   case: {
     page: 'case',
-    stretch: 1,
+    stretch: 2,
     distance: 'level',
     presence: 1,
     horizon: 0.55,
@@ -77,7 +78,7 @@ export const PLACES: Readonly<Record<PageId, Place>> = {
   },
   writing: {
     page: 'writing',
-    stretch: 2,
+    stretch: 3,
     distance: 'level',
     presence: 1,
     horizon: 0.5,
@@ -85,7 +86,7 @@ export const PLACES: Readonly<Record<PageId, Place>> = {
   },
   article: {
     page: 'article',
-    stretch: 2,
+    stretch: 3,
     distance: 'level',
     presence: 1,
     horizon: 0.35,
@@ -95,7 +96,7 @@ export const PLACES: Readonly<Record<PageId, Place>> = {
   },
   resume: {
     page: 'resume',
-    stretch: 3,
+    stretch: 4,
     distance: 'level',
     presence: 1,
     horizon: 0.35,
@@ -103,7 +104,7 @@ export const PLACES: Readonly<Record<PageId, Place>> = {
   },
   contact: {
     page: 'contact',
-    stretch: 4,
+    stretch: 5,
     distance: 'level',
     presence: 1,
     horizon: 0.5,
@@ -111,7 +112,7 @@ export const PLACES: Readonly<Record<PageId, Place>> = {
   },
   'not-found': {
     page: 'not-found',
-    stretch: 5,
+    stretch: 6,
     distance: 'level',
     presence: 1,
     horizon: 0.5,
@@ -144,15 +145,16 @@ export function placeForPath(path: string): Place {
   return PLACES['not-found'];
 }
 
-/** The five places in the painting's order, one per stretch. `still` is the place's key into the band manifest's
- *  transit `places` (public/scenes/band/manifest.json): where it stands along the whole scroll's strip, which the
- *  flight between two pages uses where the engine does not run. */
+/** The six places in the painting's order, west to east, one per stretch. `still` is the place's key into the band
+ *  manifest's transit `places` (public/scenes/band/manifest.json): where it stands along the whole scroll's strip,
+ *  which the flight between two pages uses where the engine does not run. */
 export const SCROLL_MAP = [
   { stretch: 0, label: 'Home', href: '/', still: 'home' },
-  { stretch: 1, label: 'Work', href: '/work/', still: 'work' },
-  { stretch: 2, label: 'Notes', href: '/writing/', still: 'writing' },
-  { stretch: 3, label: 'Résumé', href: '/resume/', still: 'resume' },
-  { stretch: 4, label: 'Contact', href: '/contact/', still: 'contact' },
+  { stretch: 1, label: 'About', href: '/about/', still: 'about' },
+  { stretch: 2, label: 'Work', href: '/work/', still: 'work' },
+  { stretch: 3, label: 'Journal', href: '/writing/', still: 'writing' },
+  { stretch: 4, label: 'Résumé', href: '/resume/', still: 'resume' },
+  { stretch: 5, label: 'Contact', href: '/contact/', still: 'contact' },
 ] as const;
 
 /**
@@ -161,10 +163,10 @@ export const SCROLL_MAP = [
  * to it: a page stands alone, and the way to every other page is the header's.
  */
 export const NEXT_PLACE: Readonly<Partial<Record<PageId, { page: PageId; href: string; label: string }>>> = {
-  home: { page: 'work', href: '/work/', label: 'Work' },
+  home: { page: 'about', href: '/about/', label: 'About' },
   about: { page: 'work', href: '/work/', label: 'Work' },
-  work: { page: 'writing', href: '/writing/', label: 'Notes' },
-  case: { page: 'writing', href: '/writing/', label: 'Notes' },
+  work: { page: 'writing', href: '/writing/', label: 'Journal' },
+  case: { page: 'writing', href: '/writing/', label: 'Journal' },
   writing: { page: 'resume', href: '/resume/', label: 'Résumé' },
   article: { page: 'resume', href: '/resume/', label: 'Résumé' },
   resume: { page: 'contact', href: '/contact/', label: 'Contact' },

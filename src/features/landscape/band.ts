@@ -1,13 +1,16 @@
 /**
  * THE BAND: how the painting meets the page.
  *
- * The painting is one fixed band across the top of every page, in front of the words (styles/band.css). At a page's
- * top it stands at full size, the page's title inscribed in its sky; as the page is read it stands back (it settles
- * to `zoom` of its size over the first `run` of the scroll) and unrolls west with the rest of the scroll, and the
- * words rise under it and dissolve in the mist at its foot. Nothing is painted behind the words.
+ * At a page's top the painting is a band across the top of the window, and the page begins under it on the paper.
+ * As the page is read it sinks into the paper and lies behind the page as its background, unrolling west with the
+ * page's scroll (styles/band.css: it grows a little there, on the compositor; the stage itself is never repainted
+ * for it).
  *
- * Shared by the engine (the stage is painted 1 / zoom wider so the settled band is full), the page's styles (the root
- * layout sets these as custom properties) and the tools that cut the band's stills.
+ * Shared by the engine, the page's styles (the root layout sets these as custom properties) and the tools that cut
+ * the band's stills. `zoom` dates from when the band stood back as the page was read: the stage is still painted
+ * 1 / zoom of the window wide (the engine, the stills and the tests are cut to that), though the page now only ever
+ * shows it at full size or a little over. Painting it one window wide would be lighter; that needs the stills cut
+ * again.
  */
 export const BAND = {
   /** The settled band's size against the hero's, at 1200 px and up (the stage and its stills). */

@@ -30,6 +30,11 @@ export const ELEMENTS = {
   /** The light's bloom: a tight halo and a wide soft glow round each place's light, breathing slowly, Home's the
    *  strongest (shaders.ts, compiled in with EL_HALO). Off: the light keeps only its core, which the scene paints. */
   halo: true,
+  /** The reaches between the places (engine/sets/reach.ts): the rest pavilion and the walkers between the mountain and
+   *  the house, the boats going down to the town, the fishermen, the hamlet and the sail where the river opens into
+   *  the lake, the boats and the far landing of the crossing. Off: the places stand alone, with open water and mist
+   *  between them. */
+  reaches: true,
   // ---- how the painting meets the page
   /** Windows into the painting between a page's sections (the engine's glimpse windows). Off: the painting is the
    *  band alone (styles/band.css); the page has no windows, and the engine compiles their shader code out. */

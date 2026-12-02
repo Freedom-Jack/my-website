@@ -21,6 +21,7 @@ const GROUPS: { title: string; items: [ElementName, string][] }[] = [
     items: [
       ['waterfall', 'The waterfall falls'],
       ['halo', 'The light’s bloom'],
+      ['reaches', 'Between the places: boats, hamlets, walkers'],
       ['contactLife', 'Contact: the rushes bend, the ferry drops rings'],
       ['stillSettle', '“Still the landscape” settles instead of cutting'],
     ],

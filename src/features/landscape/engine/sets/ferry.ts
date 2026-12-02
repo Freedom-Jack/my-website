@@ -1,4 +1,4 @@
-import { rushes, ripples, farBird } from './young';
+import { rushes, ripples } from './young';
 import { el } from '../../elements';
 import type { RGB } from '../figures';
 // sets/ferry.ts — Contact (stretch 4): the crossing, where the ferry brings you across to meet him.
@@ -19,10 +19,11 @@ import {
   REF_PX, VH_PX, SCENE_FIELDS, sceneField, streams, vnoise, mix, mix3, stroke, dryBrush, wash, softWash, runs, anchor, bounds, ownSprite,
   type Env, type FigureMeta, type Pt, type Rng, type Streams,
 } from '../figures';
+import { sail, punt, sandbar, landing } from './reach';
 
 /** The set's stretch: every world x below is K + its offset (move the place by changing K). */
 const K = 4;
-export const meta: FigureMeta = { rect: [K + 0.5, K + 1.06, 0.1, 0.6], plane: 2, phase: 1 };
+export const meta: FigureMeta = { rect: [K + 0.02, K + 1.14, 0.1, 0.6], plane: 2, phase: 1 };   // (west over the crossing's open water: sets/reach.ts)
 
 const SEED = 11;
 
@@ -56,6 +57,16 @@ export function* draw(env: Env) {
   const drops: Pt[] | undefined = el('contactLife') ? ferryDrops(boat, sz, own) : undefined;
   anchor(env, 'shimmer', { x: X(K + 0.52), y: top, w: X(K + 1.04) - X(K + 0.52), h: Y(0.1) - top }, { rings: 2, ...(drops ? { drops } : {}) });
 
+  // ---- the crossing's open water, west of the ferry (sets/reach.ts): on the far shore, east of the mountain's
+  // foot, the landing the ferry is bound for (an open hall at the head of its steps, someone in white waiting there);
+  // a sail far out under the mountain; a covered boat making the crossing; nearer, a sandbar and its rushes
+  if (el('reaches') && big === 1) {
+    landing(env, X(K + 0.43), (x) => farY(x) - 2.5 + (vnoise(x / 40, 0.3, 43) - 0.5) * 2, own, 'landing', { far: 0.5 });
+    sail(env, X(K + 0.235), farY(X(K + 0.235)) + 9, 0.85, own('sail'), { dir: 1, far: 0.55 });
+    punt(env, X(K + 0.345), farY(X(K + 0.345)) + 34, own('boat', 'crossing'), own, 'crossing', { dir: 1, s: 0.78, L: 42, mate: true });
+    sandbar(env, X(K + 0.215), farY(X(K + 0.215)) + 64, 104, own('sandbar'), { tree: 'dome', reeds: 9 });
+    yield;
+  }
   reflections(env, boat, jet, own('reflections'), sz);           // the water first: the reflections and the wake
   {
     // a long glassy cyan wake fanning out behind the ferry toward the open water (two lines, a lit core)
@@ -93,14 +104,14 @@ export function* draw(env: Env) {
   {
     // ---- Contact's one painted moment: the ferry in the morning glow. Under the dawn light (lights.ts) a road of light
     // comes across the water toward the boat (glassy highlights over a faint clear cyan sheet, as on Writing's lake),
-    // the bow and the pole each stand in their own broken rings, and two far birds cross over the far shore.
+    // the bow and the pole each stand in their own broken rings.
     const { ctx, ink } = env, Rg = own('q3 glints');
     const lx = X(K + 0.8), y0 = farY(lx) + 3;
     const fb1 = boat.box, bx = fb1.x + fb1.w * 0.3, by = jet.wl + 30 * sz, ex = mix(lx, bx, 0.55);
     // (the road runs from the far shore under the light to the near water in front of the jetty, toward the boat; laid last,
     // over the bank's mist)
-    softWash(env, [[lx - 30, y0 - 2], [lx + 30, y0 - 2], [ex + 70 * sz, by + 4], [ex - 60 * sz, by + 4]], ink.rgba([128, 192, 216], 0.5), 10);
-    softWash(env, [[lx - 14, y0], [lx + 14, y0], [ex + 30 * sz, by], [ex - 26 * sz, by]], ink.rgba([108, 178, 206], 0.32), 6);
+    softWash(env, [[lx - 30, y0 - 2], [lx + 30, y0 - 2], [ex + 70 * sz, by + 4], [ex - 60 * sz, by + 4]], ink.rgba([150, 192, 216], 0.3), 10);
+    softWash(env, [[lx - 14, y0], [lx + 14, y0], [ex + 30 * sz, by], [ex - 26 * sz, by]], ink.rgba([128, 176, 206], 0.2), 6);
     for (let i = 0; i < 24; i++) {
       const t = i / 23, y = mix(y0 + 2, by - 2 * sz, t * t) + Rg() * 2, cx = mix(lx, ex, t * t), wdt = 24 + 120 * t * sz * 0.5, L = 12 + 34 * (1 - t) * Rg() + 14 * Rg() * (0.5 + t);
       const x = cx + (Rg() - 0.5) * wdt;
@@ -108,8 +119,6 @@ export function* draw(env: Env) {
     }
     ripples(env, fb1.x + fb1.w * 0.22, fb1.y + fb1.h * 0.97, 14 * sz, own('q3 rings'), { n: 3, sq: 0.25, alpha: 0.8 });
     ripples(env, fb1.x + fb1.w * 0.86, fb1.y + fb1.h * 0.9, 6 * sz, own('q3 rings', 2), { n: 2, sq: 0.25, alpha: 0.6 });
-    farBird(env, X(K + 0.72), Y(0.4), 8.5, -0.1, own('q3 birds', 1), 0.45);
-    farBird(env, X(K + 0.735), Y(0.415), 6.5, 0.15, own('q3 birds', 2), 0.55);
   }
   yield;
 }

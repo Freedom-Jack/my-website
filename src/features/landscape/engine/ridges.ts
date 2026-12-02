@@ -6,7 +6,7 @@
 // across the screen when the camera pans: ridges stay continuous from one stretch to the next.
 // Rebuilt on the CPU only when the view changes (resize, pan, composition); ~1-3 ms.
 
-import { LAYERS, massifs, MASSIF_STRIDE, sceneField, SCENE_FIELDS, resolve, spec, ampAt, type Resolved } from './compose';
+import { LAYERS, LET_IN, massifs, MASSIF_STRIDE, sceneField, SCENE_FIELDS, resolve, spec, ampAt, type Resolved } from './compose';
 import { pigmentAt } from './palette';
 
 export { LAYERS };
@@ -71,6 +71,11 @@ const NOISE = [
   { seed: 59, freq: 2.0, crest: 0.75, oct: 6, crag: 0.6 },
 ];
 const WORLD_VH = 1.6;
+/** How broadly a massif's broad crest is taken (its washes follow the mass, not every spire), and how broadly a
+ *  terraced hill's crest is rounded (fields, not crags: sets/terraces.ts rounds its own ground by the same): radii in
+ *  stretches. */
+const ROUND = 0.035;
+export const ROUND_TERR = 0.05;
 
 // The crossing's echo of the home peak: stretch 0's host plane exactly as the hero paints it (level distance,
 // presence 1, a desktop aspect), sampled around its main summit and scaled down onto the far shore, so the
@@ -95,10 +100,27 @@ function echo(dx: number) {
   return planeHeight(2, H.x0 + dx, H.m, H.P);
 }
 
-/** How far plane `l` rises above its base at world x `u` (viewport heights), before the scene's water. */
+/**
+ * How far plane `l` rises above its base at world x `u` (viewport heights), before the scene's water.
+ * The ridges' noise runs along its own coordinate. About's stretch (compose.ts LET_IN) was let into the scroll after
+ * the others were composed, so every place east of it reads the noise one stretch west, where it was composed (its
+ * crests, and what its figures stand on, are as they were), About's reads a reach of its own (NEW_AT), and the two
+ * meet inside About's stretch, over JOIN at each of its ends.
+ */
+const JOIN = 0.12, NEW_AT = 40;
+const smooth01 = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 function planeHeight(l: number, u: number, m: number[], P: Resolved) {
+  if (u <= LET_IN) return heightOn(l, u, u, m, P);
+  if (u >= LET_IN + 1) return heightOn(l, u, u - 1, m, P);
+  const own = heightOn(l, u, u + NEW_AT, m, P);
+  if (u < LET_IN + JOIN) { const a = heightOn(l, u, u, m, P); return a + (own - a) * smooth01((u - LET_IN) / JOIN); }
+  if (u > LET_IN + 1 - JOIN) { const b = heightOn(l, u, u - 1, m, P); return b + (own - b) * smooth01((LET_IN + 1 - u) / JOIN); }
+  return own;
+}
+/** planeHeight at world x `u`, its noise read at `nu`. */
+function heightOn(l: number, u: number, nu: number, m: number[], P: Resolved) {
   const { seed, freq, crest: cw, oct, crag } = NOISE[l];
-  const xw = u * WORLD_VH;
+  const xw = nu * WORLD_VH;
   const warp = 0.32 * fbm1(xw * 0.8 + seed, seed + 3, 3);
   const q = (xw + warp) * freq + seed * 1.7;
   const crest = ridged1(q, seed, oct);
@@ -172,7 +194,11 @@ export function buildRidges(samples: number, view: RidgeView, P: Resolved, out?:
   const raw = new Float32Array(samples);
   const tmp = new Float32Array(samples);
   const broad = new Float32Array(samples);
-  const rb = Math.max(3, Math.round(samples * 0.035));
+  // (a width in the world, ROUND stretches, never a share of the view: the stage is painted over the page's whole
+  // reach, twice a window's width and more, and a radius counted in the view's columns rounded the same hill twice as
+  // broadly there as in a window: the terraced hills stood lower than the terraces drawn for them, sets/terraces.ts)
+  const rb = Math.max(3, Math.round((samples * ROUND) / Math.max(0.1, wvis)));
+  const rt = Math.max(3, Math.round((samples * ROUND_TERR) / Math.max(0.1, wvis)));
   // scene fields per column (water, waterline, technique, near bank, shore) and the pigment
   const F = SCENE_FIELDS;
   const sf = new Float32Array(samples * F);
@@ -221,8 +247,8 @@ export function buildRidges(samples: number, view: RidgeView, P: Resolved, out?:
       let any = false;
       for (let c = 0; c < samples; c++) if (sf[c * F + 9] > 0.01) { any = true; break; }
       if (any) {
-        boxBlur(heights, tmp, samples, rb);
-        boxBlur(tmp, broad, samples, rb);
+        boxBlur(heights, tmp, samples, rt);
+        boxBlur(tmp, broad, samples, rt);
         for (let c = 0; c < samples; c++) { const t = sf[c * F + 9]; heights[c] += (broad[c] - heights[c]) * t * 0.75; }
       }
     }

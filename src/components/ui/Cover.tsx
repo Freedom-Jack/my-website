@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { bandFile } from '@/features/landscape/band-files';
 
 /**
  * A scene cut from the painting, at the head of a leaf (styles/leaves.css .cover): the place's own still, shown
@@ -21,7 +22,7 @@ export function Cover({
   ratio?: string;
   className?: string;
 }) {
-  const at = (f: string) => `url("/scenes/band/${scene}-${f}.webp")`;
+  const at = (f: string) => `url("${bandFile(`${scene}-${f}.webp`)}")`;
   return (
     <div
       className={className ? `cover ${className}` : 'cover'}

@@ -869,6 +869,11 @@ void main() {
       col = mix(col, mix(INK_F, MIST, 0.2), bk * 0.22 * inkT); cov = mix(cov, 1.0, bk * 0.22 * inkT);
       float cover = wS * smoothstep(-0.008, 0.034, below);
       if (nearY > -1.0) cover *= smoothstep(nearY - 0.008, nearY + 0.005, y);   // a river: its near bank is land
+      // open water (the lake, the crossing: no near bank before it) is painted under the far shore and goes back
+      // into the paper toward the viewer, as water is left in a painting: it never runs down to an edge of its own
+      // (the layer's foot, the sea's surface), and where it ends along the scroll it ends in mist, not in a block
+      // (a still mirror, the lake, holds further out: its far shore's whole reflection lies in it)
+      cover *= 1.0 - wO * smoothstep(0.085 + 0.1 * mirror, 0.235 + 0.12 * mirror, below + 0.02 * (T(vec2(p.x * 0.9, 0.61)) - 0.5));
       if (cover > 0.0) {
         // the water is reserved paper; near the far shore mist lies on it, thinning towards the viewer,
         // so the shore's misty foot runs on into the water without a line
@@ -924,7 +929,9 @@ void main() {
         vec3 IND = mix(AZ_M, INK_F, 0.38);
         float st = waterStrokes(p, below) * scn2.r;
         water = mix(water, mix(STROKE, mix(INK_F, AZ_D, 0.35), ind), st * mix(0.5, 0.32, smoothstep(0.05, 0.3, below)) * pr);
-        water = mix(water, mix(MIST, IND, 0.72), clamp(ind * (0.62 + 0.38 * smoothstep(0.0, 0.22, below)) * 1.2, 0.0, 0.66));
+        // (a tint, strongest a little below the far shore and thinning toward the viewer: a slab of indigo is a
+        // different painting from the scroll's other waters)
+        water = mix(water, mix(MIST, IND, 0.72), clamp(ind * (0.5 + 0.5 * smoothstep(0.0, 0.06, below)) * (1.0 - 0.5 * smoothstep(0.07, 0.2, below)) * 0.62, 0.0, 0.5));
         col = mix(col, water, cover); cov = mix(cov, 1.0, cover);
         mm = mix(mm, 0.36, cover);
       }
