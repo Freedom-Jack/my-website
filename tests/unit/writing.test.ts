@@ -85,112 +85,36 @@ describe("a note's outline (features/writing/notes)", () => {
   });
 });
 
-describe("a note's properties (features/writing/notes)", () => {
-  it('finds what a note carries besides its words, in the order the filter offers it', async () => {
-    const { includesOf } = await import('@/features/writing/notes');
-    const src =
-      '---\ntitle: x\n---\n\nWords.\n\n<Quote cite="https://example.com">A said thing.</Quote>\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```ts\nconst x = 1;\n```\n';
-    expect(includesOf(src, {})).toEqual(['table', 'quote', 'code']);
-    expect(includesOf('---\ntitle: x\n---\n\nWords only.\n', { tally: {}, from: { commits: [1] } })).toEqual([
-      'chart',
-      'commits',
-    ]);
-    expect(includesOf('---\ntitle: x\n---\n\nWords only.\n', { from: { commits: [] } })).toEqual([]);
-  });
-
-  it('puts its reading time in a band', async () => {
-    const { lengthOf } = await import('@/features/writing/notes');
-    expect([1, 2, 3, 4, 7, 8, 30].map(lengthOf)).toEqual(['1', '2-3', '2-3', '4-7', '4-7', '8', '8']);
-  });
-});
-
-describe("the filter's long properties (features/writing/filter-list)", () => {
-  it('finds within a long property by its own search, the chosen always kept', async () => {
-    const { found } = await import('@/features/writing/filter-list');
-    const many = Array.from({ length: 14 }, (_, i) => ({ id: `p${i}`, label: `Project ${i}` }));
-    expect(found(many, [])).toHaveLength(14);
-    expect(found(many, ['p2'], 'project 1').map((o) => o.id)).toEqual(['p1', 'p2', 'p10', 'p11', 'p12', 'p13']);
-    expect(found(many, [], '  ')).toHaveLength(14);
-  });
-});
-
-describe("Writing's list, as data (features/writing/properties)", () => {
-  const e = (slug: string, o: Partial<import('@/features/writing/properties').Entry>) => ({
+describe("the Journal's list, as data (features/writing/list)", () => {
+  const e = (slug: string, o: Partial<import('@/features/writing/list').Entry>) => ({
     slug,
     title: slug,
-    line: '',
     date: '2026-01-01',
     minutes: 1,
     order: 1,
-    includes: [],
-    length: '1',
-    year: '2026',
     ...o,
   });
-  const notes = [
-    e('a', {
-      topic: 'agents',
-      kind: 'explainer',
-      date: '2025-04-20',
-      year: '2025',
-      order: 1,
-      minutes: 2,
-      length: '2-3',
-    }),
-    e('b', {
-      topic: 'evaluation',
-      kind: 'experiment',
-      project: 'briefbench',
-      includes: ['chart', 'commits'],
-      order: 2,
-    }),
-    e('c', { topic: 'site', kind: 'fix', project: 'my-website', order: 3 }),
-    e('d', { topic: 'evaluation', kind: 'fix', project: 'briefbench', order: 4, title: 'Caching the lake' }),
+  const posts = [
+    e('a', { date: '2025-04-20', order: 1, minutes: 2 }),
+    e('b', { order: 2 }),
+    e('c', { order: 3 }),
+    e('d', { order: 4 }),
   ];
 
-  it("offers only what some note has, each property's choices in its own order, with how many have each", async () => {
-    const { facetsOf } = await import('@/features/writing/properties');
-    const f = Object.fromEntries(facetsOf(notes).map((x) => [x.id, x]));
-    // (by use, the most used first; a tie by name)
-    expect(f.topic!.options.map((o) => [o.id, o.total])).toEqual([
-      ['evaluation', 2],
-      ['agents', 1],
-      ['site', 1],
-    ]);
-    expect(f.project!.options.map((o) => o.id)).toEqual(['briefbench', 'my-website']);
-    // (in its given order, and the newest first)
-    expect(f.includes!.options.map((o) => o.id)).toEqual(['chart', 'commits']);
-    expect(f.year!.options.map((o) => o.id)).toEqual(['2026', '2025']);
-  });
-
-  it('any chosen value within a property, every property between them, and the search over words and labels', async () => {
-    const { passes, termsOf } = await import('@/features/writing/properties');
-    const pick = (p: Record<string, string[]>, words = '') =>
-      notes.filter((n) => passes(n, p, termsOf(words))).map((n) => n.slug);
-    expect(pick({ topic: ['evaluation', 'site'] })).toEqual(['b', 'c', 'd']);
-    expect(pick({ topic: ['evaluation'], kind: ['fix'] })).toEqual(['d']);
-    expect(pick({}, 'lake')).toEqual(['d']);
-    expect(pick({}, 'experiment briefbench')).toEqual(['b']);
-    // (a choice's own count leaves its own property out)
-    expect(notes.filter((n) => passes(n, { topic: ['agents'] }, [], 'topic'))).toHaveLength(4);
-  });
-
   it('orders newest first by default, the later of one day first', async () => {
-    const { ORDER } = await import('@/features/writing/properties');
-    expect([...notes].sort(ORDER.newest).map((n) => n.slug)).toEqual(['d', 'c', 'b', 'a']);
-    expect([...notes].sort(ORDER.oldest).map((n) => n.slug)).toEqual(['a', 'b', 'c', 'd']);
-    expect([...notes].sort(ORDER.longest)[0]!.slug).toBe('a');
+    const { ORDER } = await import('@/features/writing/list');
+    expect([...posts].sort(ORDER.newest).map((n) => n.slug)).toEqual(['d', 'c', 'b', 'a']);
+    expect([...posts].sort(ORDER.oldest).map((n) => n.slug)).toEqual(['a', 'b', 'c', 'd']);
+    expect([...posts].sort(ORDER.longest)[0]!.slug).toBe('a');
+    expect([...posts].sort(ORDER.shortest).at(-1)!.slug).toBe('a');
   });
 
-  it('keeps a choice in the address and reads it back, keeping only what is offered', async () => {
-    const { facetsOf, readAddress, writeAddress, asksOf } = await import('@/features/writing/properties');
-    const facets = facetsOf(notes);
-    const q = writeAddress('?utm=x', { topic: ['evaluation', 'site'], kind: [] }, 'oldest');
-    expect(q).toBe('?utm=x&topic=evaluation,site&sort=oldest');
-    expect(readAddress(q, facets)).toEqual({ picked: { topic: ['evaluation', 'site'] }, sort: 'oldest' });
-    expect(readAddress('?topic=nonsense&sort=sideways', facets)).toEqual({ picked: {}, sort: 'newest' });
-    expect(writeAddress('?topic=agents', {}, 'newest')).toBe('');
-    expect([asksOf('?topic=agents'), asksOf('?sort=oldest'), asksOf('?utm=x'), asksOf('')]).toEqual([
+  it('keeps the order in the address and reads it back, newest first by default', async () => {
+    const { sortOf, withSort, asksOf } = await import('@/features/writing/list');
+    expect(withSort('?utm=x', 'oldest')).toBe('?utm=x&sort=oldest');
+    expect(withSort('?sort=oldest', 'newest')).toBe('');
+    expect([sortOf('?sort=oldest'), sortOf('?sort=sideways'), sortOf('')]).toEqual(['oldest', 'newest', 'newest']);
+    expect([asksOf('?sort=oldest'), asksOf('?a=1&sort=longest'), asksOf('?sort=newest'), asksOf('?utm=x')]).toEqual([
       true,
       true,
       false,

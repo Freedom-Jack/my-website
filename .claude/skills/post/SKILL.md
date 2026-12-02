@@ -1,13 +1,17 @@
 ---
 name: post
-description: Turn Jack's recent commits into one short note on his site's Writing page, and ready the same note for LinkedIn (its words and its slides, a document post). Use when Jack asks to post, write a note or a post, turn today's work into a post, publish a draft note, or sync a note to LinkedIn.
+description: Write one post for Jack's site's Journal (an article, a thought, a story or a short post, from his recent commits or from his own words), and ready the same post for LinkedIn (its words and its slides, a document post). Use when Jack asks to post, write a note or a post, turn today's work into a post, publish a draft post, or sync a post to LinkedIn.
 ---
 
-# /post: one note, from the work, to the site and LinkedIn
+# /post: one post, to the site's Journal and LinkedIn
 
-A note is one file, `content/writing/<slug>.mdx`. Everything else follows from it: its number, its row in Writing's list
-with its properties (its type, topic, project, reading time, date; the filter beside the list chooses by them and by
-what it includes), its facts beside its words (published, type, topic, length, project, commits, changes) (and its plate at the head when it is the newest or marked `featured: true`), its own page (every
+The Journal (`/writing/`) holds anything he writes: an article, a thought, a story, a short post as he would put on
+LinkedIn, from his work or not (his word, 2026-12-02). A post from the work starts from his commits (sections 1 and 2
+below); any other starts from his own words: he says what it is about, you draft it in his voice (section 3), and its
+facts are only what he told you.
+
+A post is one file, `content/writing/<slug>.mdx`. Everything else follows from it: its number, its row in the
+Journal's list (its type, topic, reading time, date), its facts beside its words (published, type, topic, length, project, commits, changes) (and its plate at the head when it is the newest or marked `featured: true`), its own page (every
 note in the one centred reading form, signed and sealed with his seal and one seal carved from each commit), its link preview (`/writing/<slug>/og.png`) and its LinkedIn slides (`tools/slides.ts`: the note unrolled as
 one handscroll, cut into 1080 × 1350 pages, posted as a PDF document). `tools/post.ts` does the chores. Read `AGENTS.md` (the hard rules)
 before writing a word, and `git status` before writing a file: another session may share this folder.
@@ -129,7 +133,7 @@ check again.
    PNG) to `~/Downloads/note-<n>-<slug>/` and shows them in Finder, and prints the first comment (the note's address
    on the site). Jack posts it himself: paste the text, add the PDF as a document (its title is the note's), post,
    then add the comment. When he sends the post's address, put it in the front matter as
-   `linkedin:` (Writing then says "Discussed on LinkedIn").
+   `linkedin:` (its page then says "Discuss on LinkedIn" over its words, and "Discussed" in its facts).
 5. Commit, on his yes: the note, its `public/writing/<slug>/`, `public/ask/index.json` (and `content/site.ts` if it
    changed), as "Note No. <n>: <title>". `master` deploys the live site: never push to it. From `master`, make a
    branch `note/<slug>`, push it and open a pull request; Vercel builds a preview of it, and Jack's merge publishes

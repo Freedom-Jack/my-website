@@ -5,7 +5,7 @@ import type { ComponentType } from 'react';
 import { z } from 'zod';
 import { writing } from '@content/pages/writing';
 import { imageSize } from '@/lib/image-size';
-import type { Entry } from './properties';
+import type { Entry } from './list';
 
 /**
  * The writing: one MDX file per note in content/writing/ (its file name is its address, /writing/<file-name>/).
@@ -27,9 +27,8 @@ import type { Entry } from './properties';
  *   featured?    true: Writing features it at the head of the page (the newest so marked; else the newest note)
  *   draft?       true: built only in a preview (NEXT_PUBLIC_INK_QA=1), never on the live site
  *   modified?, modifiedNote?, metaDescription? (else the description), keywords?
- * Found in the note itself, for Writing's list and its filter: its year, its reading time (and its band of
- * `lengths`), and what it carries besides its words (`includes`: its tally, its picture, a table, a quotation, code,
- * its commits). Newest first everywhere. How to add one: CONTENT.md, or /post in Claude Code (.claude/skills/post).
+ * Found in the note itself: its length in words and its reading time, its sections and its closing line. Newest
+ * first everywhere. How to add one: CONTENT.md, or /post in Claude Code (.claude/skills/post).
  */
 
 const isoDate = z.union([z.string(), z.date()]).transform((v, ctx) => {
@@ -158,12 +157,6 @@ export type NoteMeta = Omit<z.infer<typeof noteFrontmatter>, 'figure' | 'metaDes
   sections: { id: string; text: string }[];
   /** its closing line, plain (a short note ends on its point): Writing's featured plate, when it has no figure */
   closing: string;
-  /** the year it was published */
-  year: string;
-  /** its band of reading time (content/pages/writing.ts `lengths`) */
-  length: string;
-  /** what it carries besides its words, keys of content/pages/writing.ts `includes` */
-  includes: string[];
 };
 export interface Note {
   meta: NoteMeta;
@@ -198,24 +191,6 @@ function countWords(src: string): number {
     .replace(/[#>*_`|[\]-]/g, ' ')
     .split(/\s+/)
     .filter((w) => /\w/.test(w)).length;
-}
-
-/** The band of reading time a note's minutes fall in. */
-export const lengthOf = (minutes: number) =>
-  (writing.lengths.find((l) => l.upTo === undefined || minutes <= l.upTo) ?? writing.lengths.at(-1)!).id;
-
-/** What a note carries besides its words, in the order of content/pages/writing.ts `includes`. */
-export function includesOf(src: string, data: { tally?: unknown; figure?: unknown; from?: { commits: unknown[] } }) {
-  const body = src.replace(/^---\n[\s\S]*?\n---\n/, '');
-  const has: Record<string, boolean> = {
-    chart: Boolean(data.tally),
-    picture: Boolean(data.figure),
-    table: /^\|.*\|\s*$/m.test(body),
-    quote: /<Quote\b|^>\s/m.test(body),
-    code: /^```/m.test(body),
-    commits: (data.from?.commits.length ?? 0) > 0,
-  };
-  return Object.keys(writing.includes).filter((k) => has[k]);
 }
 
 /** Markdown and MDX taken out of a line of the body. */
@@ -300,9 +275,6 @@ async function load(): Promise<Note[]> {
         words: count,
         minutes: mins,
         ...outline(src),
-        year: data.published.slice(0, 4),
-        length: lengthOf(mins),
-        includes: includesOf(src, data),
       },
       Body,
     };
@@ -328,20 +300,15 @@ export async function allNotes(): Promise<NoteMeta[]> {
   return (await series()).map((n) => n.meta).reverse();
 }
 
-/** A note as Writing's list knows it (features/writing/properties). */
+/** A post as the Journal's list knows it (features/writing/list). */
 export const entryOf = (n: NoteMeta): Entry => ({
   slug: n.slug,
   title: n.title,
-  line: n.description,
   date: n.published,
   minutes: n.minutes,
   order: n.number,
   ...(n.topic ? { topic: n.topic } : {}),
   ...(n.kind ? { kind: n.kind } : {}),
-  ...(n.from ? { project: n.from.repo } : {}),
-  includes: n.includes,
-  length: n.length,
-  year: n.year,
 });
 
 /**
