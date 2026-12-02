@@ -40,14 +40,14 @@ export const site = {
   },
 
   /**
-   * The header's nav, in the painting's order: the nav and the handscroll both run About → Work → Writing → Résumé →
+   * The header's nav, in the painting's order: the nav and the handscroll both run About → Projects → Writing → Résumé →
    * Contact, so moving along the nav moves along the
    * painting.
    */
   nav: [
     { label: 'About', href: '/about/' },
-    { label: 'Work', href: '/work/' },
-    { label: 'Notes', href: '/writing/' },
+    { label: 'Projects', href: '/work/' },
+    { label: 'Journal', href: '/writing/' },
     { label: 'Résumé', href: '/resume/' },
     { label: 'Contact', href: '/contact/' },
   ],
@@ -66,12 +66,14 @@ export const site = {
       'Words on paper and one painting, drawn by code. No analytics, nothing fetched from a third party, and nothing you type is sent anywhere.',
     build: 'Build',
     lastChanged: 'Last changed',
+    /** the name of the scroll's map, for a screen reader */
+    names: 'The whole scroll',
     /** the measured number's words: "LCP 1.1 s, Lighthouse mobile, simulated" */
     lcp: 'LCP',
   },
 
   /** "Last changed October 2026" in the tail: the month of the last content change. Change it with the words. */
-  updated: '2026-10',
+  updated: '2026-12',
 
   /**
    * The launch gate (AGENTS.md, hard rules): no "Source code" link and no Work entry for this repository while the
@@ -81,6 +83,14 @@ export const site = {
    */
   showSourceCode: false,
   sourceCodeUrl: 'https://github.com/Freedom-Jack/my-website',
+
+  /**
+   * The Projects page's open projects (docs/SHOWCASE.md): each one's own `.showcase/` folder. While this is false
+   * the page reads the committed copy only (content/projects/snapshot.json), because the folders are not in their
+   * repositories yet. Set to true once they are: the page then reads GitHub on the server, hourly, wherever a
+   * GITHUB_TOKEN is set, and keeps the committed copy for QA builds and for when GitHub cannot be reached.
+   */
+  showcaseLive: false,
 
   /** Person JSON-LD: third person, the same claims as the visible text. */
   seo: {

@@ -62,7 +62,7 @@ export function ContactPage() {
                 <dd>
                   <a href={l.href} type={l.out ? undefined : 'application/pdf'}>
                     {l.text}
-                    <span className={l.out ? `${styles.go} ${styles.out}` : styles.go}>
+                    <span className={styles.go}>
                       <Arrow />
                     </span>
                   </a>

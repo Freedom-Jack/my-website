@@ -1,19 +1,34 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ENGINE_MARK, isSoftware, PHONE, ROUTES, scrollTo, settle, TABLET } from './support/pages';
+import {
+  ENGINE_MARK,
+  fontsReady,
+  isSoftware,
+  PHONE,
+  ROUTES,
+  scrollTo,
+  settle,
+  SMALL_PHONE,
+  TABLET,
+} from './support/pages';
 
 /**
- * THE BAND (styles/band.css, components/layout/Band): the painting, one fixed band across the top of every page, in
- * front of the words.
- *   - at a page's top it is on screen with that page's still loaded (every device, before and without any script);
- *   - as the page is read it stands back (it settles) and the words pass under it;
- *   - under reduced motion, or with "Still the landscape", it stands settled and nothing moves;
+ * THE BAND (styles/band.css, components/layout/Band): the painting.
+ *   - at a page's top it is a band across the top of the window, with that page's still loaded (every device, before
+ *     and without any script); the page begins at its foot, its title in the mist there (on a laptop lifted into the
+ *     painting's foot, about the middle of the window; narrower, right under the painting);
+ *   - as the page is read it sinks into the paper and lies behind the page as its background (it grows a little, the
+ *     veil comes up over it), still unrolling west; it does not stay on top and nothing of it stands over the words;
+ *   - under reduced motion, or with "Still the landscape", it is a band at the page's top that leaves with the page,
+ *     and nothing moves;
  *   - the engine is for wide screens with a hardware GPU only: a phone, a tablet, a quiet page, a page on Save-Data
  *     and a laptop without a GPU fetch none of it (0 engine bytes: no script holding its shaders, no worker);
  *   - without JavaScript every page still shows its still and all its words.
+ * The tail carries the whole scroll in miniature (components/layout/ScrollMap).
  * CI has no GPU: there the probe keeps every page on its still, and the tests about the live engine skip.
  */
 
-/** The band as it stands now: its box, its own scale, how far its still has travelled west, what its still shows. */
+/** The band as it stands now: its box, its own scale, the paper over it, how far its still has travelled west, what
+ *  its still shows. */
 const bandNow = (page: Page) =>
   page.evaluate(() => {
     const band = document.querySelector<HTMLElement>('.band')!;
@@ -21,7 +36,9 @@ const bandNow = (page: Page) =>
     const still = document.querySelector<HTMLElement>('.band__still:not(.is-waiting)');
     const img = still?.querySelector('img') ?? null;
     const m = (el: Element | null) => (el ? new DOMMatrixReadOnly(getComputedStyle(el).transform) : null);
+    const veil = document.querySelector<HTMLElement>('.band-veil');
     return {
+      veil: veil && getComputedStyle(veil).display !== 'none' ? Number(getComputedStyle(veil).opacity) : 0,
       top: r.top,
       left: r.left,
       width: r.width,
@@ -102,27 +119,32 @@ for (const size of [
       }
     });
 
-    test('read one screen down, the band has stood back and the words pass under it', async ({ page }) => {
+    test('read one screen down, the painting has sunk into the paper: the page’s background, unrolling west', async ({
+      page,
+    }) => {
       for (const r of ROUTES.filter((x) => ['home', 'work', 'case', 'note', 'resume'].includes(x.id))) {
         await page.goto(r.path);
         await settle(page);
         const top = await bandNow(page);
+        // (at the top it is the painting itself: nothing over it)
+        expect(top.veil, r.id).toBe(0);
         await scrollTo(page, top.window[1]);
         const read = await bandNow(page);
-        // it has settled: smaller about the window's top-left corner, still as wide as the window; and it has
-        // unrolled west
-        expect(read.scale, r.id).toBeGreaterThan(0.5);
-        expect(read.scale, r.id).toBeLessThan(0.7);
-        expect(read.height, r.id).toBeCloseTo(top.height * read.scale, 0);
-        expect(read.width, r.id).toBeGreaterThanOrEqual(read.window[0] - 1);
-        expect([read.top, read.left], r.id).toEqual([0, 0]);
+        // it has not gone with the page: still at the window's top, grown a little about the window's middle...
+        expect(read.top, r.id).toBeCloseTo(0, 0);
+        expect(read.scale, r.id).toBeGreaterThan(1.05);
+        expect(read.scale, r.id).toBeLessThan(1.4);
+        expect(read.left, r.id).toBeLessThan(0);
+        expect(read.left + read.width, r.id).toBeGreaterThanOrEqual(read.window[0]);
+        // ...with most of the paper over it, and some of the painting left
+        expect(read.veil, r.id).toBeGreaterThan(0.7);
+        expect(read.veil, r.id).toBeLessThan(0.95);
+        // ...and it has unrolled west
         expect(read.west, `${r.id}: the still has travelled west`).toBeLessThan(-10);
-        // the words pass under it: somewhere in the next screen a line of the page lies inside the band's box, and
-        // what is painted at that point is the band (asked with its pointer-events on: it lets the pointer through)
-        await page.addStyleTag({ content: '.band, .band * { pointer-events: auto !important; }' });
-        let under: { text: string; top: string } | null = null;
-        for (let i = 0; i < 8 && !under; i++) {
-          under = await page.evaluate(() => {
+        // the words lie over it: where a line of the page stands inside the painting's box, what is at that point
+        // is the page, never the painting (read on a little where a picture, not a line, fills the window's top)
+        const wordsOver = () =>
+          page.evaluate(() => {
             const band = document.querySelector('.band')!.getBoundingClientRect();
             for (const el of document.querySelectorAll<HTMLElement>('main :is(p, li, h2, h3, dt, dd, td)')) {
               if (el.closest('.inscription') || !el.innerText.trim() || !el.checkVisibility()) continue;
@@ -130,66 +152,296 @@ for (const size of [
               const y = Math.max(b.top + 3, 90);
               if (y > Math.min(b.bottom, band.bottom * 0.8) || b.width < 8) continue;
               const hit = document.elementFromPoint(Math.max(1, b.left + Math.min(12, b.width / 2)), y);
-              return {
-                text: el.innerText.trim().slice(0, 40),
-                // (the band itself, or what is inscribed in its sky: the page's title and its line)
-                top: hit?.closest('.band, .inscription') ? 'band' : String(hit?.className),
-              };
+              return { text: el.innerText.trim().slice(0, 40), inPage: !!hit?.closest('main') };
             }
             return null;
           });
-          if (!under) await scrollTo(page, (await page.evaluate(() => scrollY)) + 110);
+        let over = await wordsOver();
+        for (let on = 1; !over && on <= 8; on++) {
+          await scrollTo(page, top.window[1] + on * 140);
+          over = await wordsOver();
         }
-        expect(under, `${r.id}: no words came under the band`).not.toBeNull();
-        expect(under!.top, `${r.id}: "${under!.text}" is under the band`).toBe('band');
+        expect(over, `${r.id}: no words stood over the painting`).not.toBeNull();
+        expect(over!.inPage, `${r.id}: "${over!.text}" is on the page`).toBe(true);
+        // back at the top it is the band again
+        await scrollTo(page, 0);
+        const back = await bandNow(page);
+        expect(back.scale, r.id).toBeCloseTo(1, 3);
+        expect(back.veil, r.id).toBe(0);
       }
     });
 
     for (const quiet of ['reduced motion', 'Still the landscape'] as const) {
-      test(`${quiet}: the band is the page's opening picture, nothing on it moves, and it leaves with the page's top`, async ({
-        page,
-      }) => {
+      test(`${quiet}: the painting is a band at the page’s top, and leaves with it`, async ({ page }) => {
         if (quiet === 'reduced motion') await page.emulateMedia({ reducedMotion: 'reduce' });
         else await page.addInitScript(() => localStorage.setItem('ink:still', '1'));
-        const band = () =>
-          page.evaluate(() => {
-            const b = document.querySelector('.band')!;
-            const box = b.getBoundingClientRect();
-            return {
-              position: getComputedStyle(b).position,
-              top: Math.round(box.top),
-              width: Math.round(box.width),
-              // (the animations that would move it: none runs)
-              moving: b.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length,
-              win: innerWidth,
-            };
-          });
         for (const r of ROUTES.filter((x) => ['home', 'case'].includes(x.id))) {
           await page.goto(r.path);
           await settle(page);
-          const top = await band();
-          expect(top.position, r.id).toBe('absolute');
-          expect(top.top, r.id).toBe(0);
-          expect(top.width, r.id).toBe(top.win);
+          const top = await bandNow(page);
+          expect(top.scale, r.id).toBeCloseTo(1, 3);
+          expect(top.loaded, r.id).toBe(true);
           expect(top.moving, `${r.id}: animations on the band`).toBe(0);
-          await scrollTo(page, 400);
-          const read = await band();
-          expect(read.top, `${r.id}: the band left with the page`).toBe(-400);
-          expect(read.moving, `${r.id}: animations on the band`).toBe(0);
+          expect(top.veil, r.id).toBe(0);
+          // (the stage's overhang does not widen the page: a phone would shrink the page to fit it)
+          expect(top.window[0], r.id).toBe(size.use.viewport.width);
+          await scrollTo(page, top.window[1]);
+          // (the same band, the same still at the same place in it: gone up with the page, nothing over the page)
+          const read = await bandNow(page);
+          const gone = await page.evaluate(() => scrollY);
+          expect(gone, r.id).toBeGreaterThan(top.window[1] / 2);
+          expect(read.top, r.id).toBeCloseTo(-gone, 0);
+          expect({ ...read, top: 0, shown: true }, r.id).toEqual({ ...top, top: 0, shown: true });
         }
       });
     }
   });
 }
 
-test('a page stands alone: nothing to press in the painting, and no way on at its end', async ({ page }) => {
+/** Where the page's opening stands in the first window: its title, the block that holds it, what is inscribed
+ *  (Home's brush script), the header's foot and the painting's (the band's box at the page's top). */
+const openingNow = (page: Page) =>
+  page.evaluate(() => {
+    const box = (e: Element) => {
+      const b = e.getBoundingClientRect();
+      return { top: b.top, bottom: b.bottom, left: b.left, right: b.right };
+    };
+    // (the page's title: the first thing set in the ink; the Résumé's h1 is his name, lower, in the sheet)
+    const title = document.querySelector('main .title')!;
+    const art = document.querySelector('main .inscription__art');
+    return {
+      title: box(title),
+      head: box(title.parentElement!),
+      art: art ? box(art) : null,
+      bar: document.querySelector('.site-header')!.getBoundingClientRect().bottom,
+      band: document.querySelector('.band-anchor')!.getBoundingClientRect().bottom,
+      win: [innerWidth, innerHeight] as const,
+    };
+  });
+
+// (a test a window: each reads nine pages, and the title's place is the stylesheet's alone, so the fonts are all it
+// waits for)
+for (const use of [
+  { width: 1512, height: 777 }, // (Jack's own window)
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 1728, height: 880 },
+  { width: 1024, height: 768 },
+]) {
+  test(`a laptop’s first window, ${use.width} × ${use.height}: the page’s opening stands in the mist at the painting’s foot, about the middle of the window`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(use);
+    for (const r of ROUTES) {
+      await page.goto(r.path);
+      await fontsReady(page);
+      const at = await openingNow(page);
+      // the title begins inside the painting's own box, in the last of it, where the mist has gathered: lifted into
+      // the painting's foot, not set under it
+      expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band);
+      expect(at.title.top, `${r.id}: the title’s top`).toBeGreaterThan(at.band * 0.78);
+      // ...about the middle of the window, never in its bottom third (Jack: "the text is too bottom")
+      expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeGreaterThan(0.4);
+      expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeLessThan(0.6);
+      // the opening is whole in the window, with room under it for the page's next line
+      expect(at.head.bottom / at.win[1], `${r.id}: the opening’s foot`).toBeLessThan(0.9);
+    }
+  });
+}
+
+for (const use of [TABLET.viewport, PHONE.viewport, SMALL_PHONE.viewport, { width: 320, height: 568 }]) {
+  test(`narrower, and on a phone, ${use.width} × ${use.height}: the page’s title stands right under the painting`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(use);
+    for (const r of ROUTES) {
+      await page.goto(r.path);
+      await fontsReady(page);
+      const at = await openingNow(page);
+      // (at the painting's foot, in its mist: a note's title stands under its kicker)
+      expect(at.title.top, `${r.id}: the title’s top`).toBeGreaterThanOrEqual(at.band * 0.95);
+      expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band + 64);
+      expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeLessThan(0.62);
+      expect(at.title.bottom / at.win[1], `${r.id}: the title’s foot`).toBeLessThan(0.9);
+    }
+  });
+}
+
+test('Home’s inscription ends above his name, however short the window', async ({ page }) => {
+  // (the brush script and its seal stand in the sky; his name stands at the painting's foot, on a laptop lifted into
+  // it: in a short window the script is drawn smaller, styles/band.css .inscription__art)
+  for (const use of [
+    { width: 1512, height: 777 },
+    { width: 1512, height: 560 },
+    { width: 1280, height: 600 },
+    { width: 1024, height: 548 },
+    { width: 1024, height: 530 },
+    { width: 844, height: 390 },
+    TABLET.viewport,
+    PHONE.viewport,
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(use);
+    await page.goto('/');
+    await fontsReady(page);
+    const at = await openingNow(page);
+    const where = `at ${use.width} × ${use.height}`;
+    expect(at.art, `${where}: the inscription`).not.toBeNull();
+    expect(at.art!.top, `${where}: the inscription’s top`).toBeGreaterThanOrEqual(at.bar);
+    expect(at.title.top - at.art!.bottom, `${where}: the room between the seal and his name`).toBeGreaterThanOrEqual(8);
+  }
+});
+
+test('the header’s row holds at every width: no place’s word stands on the seal or on his name', async ({ page }) => {
+  // (every 12 px from the narrowest phone to a tablet, and the phones people carry: the row gives way by itself,
+  // whatever the places are called; a place renamed with a longer word must not break it at a width nobody tried)
+  const widths = new Set([320, 340, 360, 374, 375, 390, 393, 412, 428, 430, 480, 496, 640]);
+  for (let w = 320; w <= 760; w += 12) widths.add(w);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/work/');
+  await settle(page);
+  for (const width of [...widths].sort((a, b) => a - b)) {
+    await page.setViewportSize({ width, height: 700 });
+    const row = await page.evaluate(() => {
+      const x = (e: Element) => e.getBoundingClientRect();
+      const home = x(document.querySelector('.site-header__home')!);
+      const seal = x(document.querySelector('.site-header__home .seal')!);
+      const name = x(document.querySelector('.site-header__name')!);
+      const words = [...document.querySelectorAll('.site-nav__list a')].map(x);
+      const ask = x(document.querySelector('.ask-door')!);
+      // his name is shown when it stands in the way home's row; where it has given way it lies under the row
+      const shown = name.width > 2 && name.top < home.bottom - 1;
+      return {
+        seal: [seal.left, seal.right] as const,
+        name: shown ? { right: name.right, whole: name.bottom <= home.bottom + 0.5 && name.right <= home.right } : null,
+        words: words.map((w) => [w.left, w.right] as const),
+        ask: [ask.left, ask.right] as const,
+        wide: document.documentElement.scrollWidth,
+      };
+    });
+    expect(row.words.length, `${width} px`).toBe(5);
+    expect(row.seal[0], `${width} px: the seal is inside the window`).toBeGreaterThanOrEqual(0);
+    if (row.name) expect(row.name.whole, `${width} px: his name is whole or not shown at all`).toBe(true);
+    if (width >= 640) expect(row.name, `${width} px: his name stands beside the seal`).not.toBeNull();
+    // (each thing in the row stands clear of the one before it, and the last inside the window)
+    let edge = Math.max(row.seal[1], row.name?.right ?? 0);
+    for (const [left, right] of [...row.words, row.ask]) {
+      expect(left, `${width} px: the row’s things stand apart`).toBeGreaterThan(edge + 2);
+      edge = right;
+    }
+    expect(edge, `${width} px: the Ask is inside the window`).toBeLessThanOrEqual(width);
+    expect(row.wide, `${width} px: the page is as wide as the window`).toBe(width);
+  }
+});
+
+test('the header says which page this is: the current place’s word is heavier, a stroke under it', async ({ page }) => {
+  for (const use of [PHONE.viewport, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(use);
+    let stood: number[] | undefined;
+    for (const r of ROUTES) {
+      await page.goto(r.path);
+      await settle(page);
+      // (every link of the bar: is it marked, how heavy its word is, how much of its stroke is drawn)
+      const marks = await page.locator('.site-header a').evaluateAll((as) =>
+        as.map((a) => {
+          const home = a.classList.contains('site-header__home');
+          const word = home ? a.querySelector('.site-header__name')! : a;
+          return {
+            href: a.getAttribute('href'),
+            current: a.hasAttribute('aria-current'),
+            weight: Number(getComputedStyle(home ? a : word).fontWeight),
+            stroke: new DOMMatrixReadOnly(getComputedStyle(word, '::after').transform).a,
+          };
+        }),
+      );
+      const here = marks.filter((m) => m.current);
+      expect(
+        here.map((m) => m.href),
+        r.id,
+      ).toEqual(r.current === null ? [] : [r.current]);
+      for (const m of here) {
+        expect(m.stroke, `${r.id}: the stroke under ${m.href}`).toBeGreaterThan(0.99);
+        if (m.href !== '/') expect(m.weight, `${r.id}: ${m.href}`).toBeGreaterThanOrEqual(600);
+      }
+      for (const m of marks.filter((x) => !x.current)) {
+        expect(m.stroke, `${r.id}: no stroke under ${m.href}`).toBe(0);
+        if (m.href !== '/') expect(m.weight, `${r.id}: ${m.href}`).toBeLessThan(600);
+      }
+      // (a word keeps the room of its heavier self: the bar's words stand where they stand on every page)
+      const lefts = await page
+        .locator('.site-nav__list a')
+        .evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().left)));
+      expect(lefts.length, r.id).toBe(5);
+      stood ??= lefts;
+      expect(lefts, `${r.id}: the bar's words have moved`).toEqual(stood);
+    }
+  }
+});
+
+test('a page stands alone: nothing to press in the painting, and no way on in its body', async ({ page }) => {
   for (const use of [PHONE.viewport, { width: 1440, height: 900 }]) {
     await page.setViewportSize(use);
     for (const path of ['/', '/work/', '/work/rag-assistant/']) {
       await page.goto(path);
       await settle(page);
-      expect(await page.locator('.band a, .inscription a, .way-on, .scrollmap').count(), path).toBe(0);
+      expect(await page.locator('.band a, .inscription a, .way-on, main .scrollmap').count(), path).toBe(0);
     }
+  }
+});
+
+test('the tail carries the whole scroll: six places named, each a link, the strip fetched as the tail nears', async ({
+  page,
+}) => {
+  for (const use of [PHONE.viewport, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(use);
+    await page.goto('/work/');
+    await settle(page);
+    const map = page.locator('.tail nav.scrollmap');
+    await expect(map).toHaveCount(1);
+    expect(await map.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual([
+      '/',
+      '/about/',
+      '/work/',
+      '/writing/',
+      '/resume/',
+      '/contact/',
+    ]);
+    // (at the page's top the tail is far off: its picture is not asked for with the first screen's)
+    const art = map.locator('img');
+    await expect(art).toHaveCount(0);
+    await scrollTo(page, 1e6);
+    await expect.poll(() => art.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    // (the current place's name is in the window: a narrow strip opens on it)
+    const name = await map.locator('a[aria-current] .scrollmap__name').boundingBox();
+    expect(name!.x).toBeGreaterThanOrEqual(0);
+    expect(name!.x + name!.width).toBeLessThanOrEqual(use.width);
+    // you are here: the mist lies over every place but this page's, where it is lifted
+    await expect
+      .poll(() =>
+        map
+          .locator('a')
+          .evaluateAll((as) =>
+            as.map((a) => [
+              a.getAttribute('href'),
+              Number(getComputedStyle(a.querySelector('.scrollmap__mist')!).opacity),
+            ]),
+          ),
+      )
+      .toEqual([
+        ['/', 1],
+        ['/about/', 1],
+        ['/work/', 0],
+        ['/writing/', 1],
+        ['/resume/', 1],
+        ['/contact/', 1],
+      ]);
+    // (the mists reach no further than the strip: the pan is exactly as long as the strip)
+    expect(
+      await map.locator('.scrollmap__pan').evaluate((el) => {
+        const strip = el.querySelector('.scrollmap__strip')!.getBoundingClientRect();
+        return Math.abs(el.scrollWidth - strip.width);
+      }),
+    ).toBeLessThan(2);
   }
 });
 

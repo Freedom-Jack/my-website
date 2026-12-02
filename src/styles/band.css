@@ -1,30 +1,62 @@
 /* ==========================================================================
    band.css — THE BAND: how the painting meets the page (features/landscape/band.ts).
 
-   The painting is the page's background: one band fixed across the top of the window, behind everything. At a
-   page's top it is the whole first screen, the header on its sky. As the page is read, the body's sheets of paper
-   (styles/shell.css) pass over it, and it shows at their sides and between them, unrolling west with the page's
-   scroll. At the page's end it stands whole again, as the scroll's end (the tail). It never stands over the words,
-   and nothing is washed out behind them: the words are on their own paper.
+   At a page's top the painting is a band across the top of the window, the header on its sky. At its foot it goes
+   into mist, and the page begins there, its title at the painting's foot (--band-mist, --band-flow: tokens.css): on
+   a laptop lifted into it, in a bank of the mist gathered at the painting's lower left, so the title stands about
+   the middle of the window; narrower, right under the painting. As the page is read the band does not stay on top
+   and does not leave: over the first
+   stretch of the scroll (--band-run) it sinks into the paper and becomes the page's background. It grows a little,
+   the paper comes up over it (.band-veil), and from there it lies faint behind the words, still unrolling west with
+   the page's scroll. Where nothing may move (no scroll timelines, reduced motion, "Still the landscape") it is a
+   band at the page's top and leaves with it.
 
-     .band                 fixed, behind the page
+     .band-frame           the window's width at the page's top: it cuts the stage's overhang where the band is in the flow
+     .band                 fixed behind the page (in the flow at the page's top where nothing moves)
        .band__clip         the painting's box: a plain rectangular clip
          .band__still      the page's still: the wide stage cut ahead (tools/build-band.ts), on every device
          .plates           the live stage's layers, 1200 px and up (features/landscape/plates/sink.ts)
          .landscape        the engine's canvas: page changes, 1200 px and up
-       .band__mist         the mist at its foot: paper over the clip's edge, thinning out above and below it
+       .band__mist         the mist at its foot: the painting goes into the paper over the last of its box
+                           (::before, a laptop: the bank of it where the page's title stands)
+     .band-veil            the paper that comes up over it as the page is read: one opacity on its own layer
+
 
    Plain layers only (plates/sink.ts, measured): transforms and one rectangular clip. No mask, filter or blend mode
-   on the band or in it.
+   on the band or in it, and no opacity on it: the veil is a layer of its own over it.
    ========================================================================== */
 
+/* (the stage is wider than the window: left in the page's flow it would widen the page, and a phone would shrink
+   the page to fit it. A band fixed to the window is not cut by this) */
+.band-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-band);
+  width: 100%;
+  height: var(--band-clip);
+  overflow-x: clip;
+  pointer-events: none;
+}
 .band {
-  position: fixed;
+  position: absolute;
   left: 0;
   top: 0;
   z-index: var(--z-band);
   width: calc(100vw / var(--band-zoom)); /* the stage is painted this wide (features/landscape/band.ts) */
   height: var(--band-clip);
+  transform-origin: 50vw 0; /* (it grows about the window's own middle, from its top) */
+  pointer-events: none;
+}
+.band-veil {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-band);
+  /* (the page's own paper, grain and all: what the painting sinks into) */
+  background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px)
+    var(--paper-tile-size, 256px);
+  opacity: 0;
   pointer-events: none;
 }
 .band__clip {
@@ -162,22 +194,63 @@ html:not([data-live='on']) .landscape {
   visibility: hidden; /* (laid out, so the engine mounts at its true size) */
 }
 
-/* ---------- the mist at its foot ---------- */
+/* ---------- the mist at its foot ----------
+   The painting goes into the mist over the last --band-mist of its box (a slow rise: no line where it ends) and is
+   the paper by the box's foot; the paper holds over the band's own edge and thins out under it.
+   From a small laptop's width up the page's opening stands in the painting's foot (--band-flow: tokens.css), so the
+   mist gathers there (::before): a bank of it, flat on top, highest at the painting's lower left where a page's
+   title stands and thinning out to the right, where the painting keeps its foot. No painted thing lies under the
+   title's letters. It is the painting's own mist: gradients over the painting, never a mask on it. */
 .band__mist {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% - var(--band-sea) * 0.9);
-  height: calc(var(--band-sea) * 1.6);
+  top: calc(var(--band-h) - var(--band-mist));
+  height: calc(var(--band-mist) + var(--band-sea) * 2);
   background: linear-gradient(
     to bottom,
-    rgb(239 241 238 / 0) 0%,
-    rgb(239 241 238 / 0.5) 26%,
-    var(--paper) 52%,
-    var(--paper) 58%,
-    rgb(239 241 238 / 0.55) 78%,
+    rgb(239 241 238 / 0) 0,
+    rgb(239 241 238 / 0.1) calc(var(--band-mist) * 0.2),
+    rgb(239 241 238 / 0.35) calc(var(--band-mist) * 0.4),
+    rgb(239 241 238 / 0.65) calc(var(--band-mist) * 0.6),
+    rgb(239 241 238 / 0.9) calc(var(--band-mist) * 0.8),
+    var(--paper) var(--band-mist),
+    var(--paper) calc(var(--band-mist) + var(--band-sea)),
+    rgb(239 241 238 / 0.55) calc(var(--band-mist) + var(--band-sea) * 1.5),
     rgb(239 241 238 / 0) 100%
   );
+}
+/* (its box: from where the bank begins down to the painting's foot, where the mist above is the paper already; half
+   a window wider than the window at each side, so the bank can stand further right. The bank is the top of a wide,
+   low ellipse whose middle lies far under the box, at the page's left edge, where its words begin) */
+@media (min-width: 62rem) and (min-height: 34rem) {
+  .band__mist::before {
+    --top: calc(var(--band-flow) - var(--open-mist));
+    content: '';
+    position: absolute;
+    left: -50vw;
+    top: calc(var(--top) - var(--band-h) + var(--band-mist));
+    width: 200vw;
+    height: calc(var(--band-h) - var(--top));
+    background: radial-gradient(
+      ellipse 120vw calc(var(--band-h) * 0.62) at calc(50vw + var(--edge)) calc(var(--open-mist) + var(--band-h) * 0.5),
+      rgb(239 241 238 / 0.96) 76%,
+      rgb(239 241 238 / 0.8) 83%,
+      rgb(239 241 238 / 0.45) 91%,
+      rgb(239 241 238 / 0.15) 96%,
+      rgb(239 241 238 / 0) 100%
+    );
+  }
+  /* (a post's opening is centred under the lake: its mist gathers in the middle. Where things may move it drifts
+     there as the page changes: one transform, on the compositor) */
+  body:has(> main[data-page='article']) .band__mist::before {
+    translate: calc(50vw - var(--edge)) 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.is-still) .band__mist::before {
+    transition: translate var(--dur-route-pan) var(--ease-ink);
+  }
 }
 
 /* ---------- what is inscribed in its sky (components/page/Inscription) ----------
@@ -202,7 +275,10 @@ html:not([data-live='on']) .landscape {
   max-width: calc(100vw - 2 * var(--gutter));
 }
 .inscription__art {
-  --em: clamp(1.25rem, 2.05vw, 1.875rem); /* one character */
+  /* one character. In a short window, small enough that the columns and the seal end above his name, which stands
+     at the painting's foot (--band-flow: tokens.css): the header, the room over the columns and a breath under the
+     seal are the 5.25rem */
+  --em: min(clamp(1.25rem, 2.05vw, 1.875rem), max(0.875rem, (var(--band-flow) - 5.25rem) / var(--h)));
   flex: none;
   width: auto;
   max-width: none;
@@ -224,13 +300,27 @@ html:not([data-live='on']) .landscape {
   color: var(--ink-2);
 }
 /* ---------- the motion: the page's own scroll timeline, on the compositor ----------
-   The painting unrolls west over the whole page (the live stage's plates do the same: plates/sink.ts). What is
-   inscribed leaves with the page's top, thinning before it would pass under the header's words. One transform and
-   one opacity. Where the browser has no scroll timelines, under reduced motion and "Still the landscape", the
-   painting stands still behind the page. */
+   The painting sinks into the paper over the first --band-run of the scroll (the band grows a little, the veil comes
+   up over it: most of it in the first half, before the words are far over the painting), and unrolls west over the
+   whole page (the live stage's plates do the same: plates/sink.ts). What is inscribed leaves with the page's top.
+   Two transforms and two opacities. Where the browser has no scroll timelines, under reduced motion and "Still the
+   landscape", the band stands at the page's top and leaves with it. */
 @keyframes band-travel {
   to {
     transform: translate3d(calc(var(--travel-px) * -1), 0, 0);
+  }
+}
+@keyframes band-sink {
+  to {
+    transform: scale(var(--band-grow));
+  }
+}
+@keyframes band-veil {
+  40% {
+    opacity: calc(var(--band-veil) * 0.93);
+  }
+  to {
+    opacity: var(--band-veil);
   }
 }
 @keyframes inscription-out {
@@ -241,12 +331,30 @@ html:not([data-live='on']) .landscape {
 }
 @supports (animation-timeline: scroll()) and (animation-range: 0px 1px) {
   @media (prefers-reduced-motion: no-preference) {
+    html:not(.is-still) .band {
+      position: fixed;
+      animation: band-sink linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px var(--band-run);
+      will-change: transform;
+    }
+    html:not(.is-still) .band-veil {
+      display: block;
+      animation: band-veil linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px var(--band-run);
+      will-change: opacity;
+    }
     /* (the unroll, over the whole page; on a page shorter than its travel it goes at most 0.75 px a px of scroll, as
        the live stage does: engine UNROLL.maxRate) */
     html:not(.is-still) .band__still {
       animation: band-travel linear both;
       animation-timeline: scroll(root block);
       animation-range: 0px max(100%, calc(var(--travel-px) / 0.75));
+    }
+    /* (a page change takes the two off the scroll's clock and eases them itself: features/navigation/band.ts) */
+    html.is-lifting:not(.is-still) :is(.band, .band-veil) {
+      animation: none;
     }
     html:not(.is-still) .inscription {
       animation: inscription-out linear both;
@@ -258,7 +366,8 @@ html:not([data-live='on']) .landscape {
 
 /* On paper, and in forced colours (where the painting is not shown: styles/base.css), nothing is inscribed. */
 @media print, (forced-colors: active) {
-  .inscription {
-    display: none;
+  .inscription,
+  .band-veil {
+    display: none !important;
   }
 }

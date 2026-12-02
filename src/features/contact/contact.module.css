@@ -93,28 +93,17 @@
   color: var(--indigo);
 }
 
-/* what a press does: leave for the profile (the arrow turned up and out) or open the PDF (straight on) */
+/* the mark at the row's end (prose.css .arrow): the row is a way on */
 .go {
   display: inline-flex;
   color: var(--ink-3);
   transition: color var(--dur-hover) var(--ease-out);
 }
 .go :global(.arrow) {
-  width: 1.05rem;
-  height: 1.05rem;
-  transition: transform 360ms var(--ease-ink);
-}
-.out :global(.arrow) {
-  transform: rotate(-45deg);
+  font-size: 1.0625rem;
 }
 .way:hover .go {
   color: currentColor;
-}
-.way:hover .go :global(.arrow) {
-  transform: translateX(0.25rem);
-}
-.way:hover .out :global(.arrow) {
-  transform: rotate(-45deg) translateX(0.25rem);
 }
 
 /* ---------- the email's row: "Copy" at the row's end, where the arrows stand, and the seal it presses beside it,
@@ -192,12 +181,6 @@
     animation: press 340ms var(--ease-ink) both;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .go :global(.arrow) {
-    transition: none;
-  }
-}
-
 /* ---------- tablets and phones: the invitation, then the ways, one under the other ---------- */
 @media (max-width: 61.99rem) {
   .sheet.sheet {

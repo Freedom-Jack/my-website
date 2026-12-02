@@ -9,7 +9,9 @@
   --mist: #f1f6f8;
   --ink: #0c151c; /* burnt ink: text */
   --ink-2: #2b3941; /* second ink: running text beside a lead */
-  --ink-3: #54656e; /* third ink: labels, measures, notes (5.6:1 on paper) */
+  /* third ink: labels, measures, notes. 6.4:1 on paper, and 4.5:1 or more on the darkest of the painting where it
+     lies under the page's veil (--band-veil): the two are set together */
+  --ink-3: #4b5b64;
   --ink-4: #8a9aa3; /* marks only: never text */
   --line: rgb(12 21 28 / 0.14); /* the one rule: a hairline */
   --line-2: rgb(12 21 28 / 0.3);
@@ -55,17 +57,12 @@
   --s-10: 8rem;
 
   /* ---- The page: twelve columns between two gutters ---- */
-  /* The body lies on the painting as sheets of paper (styles/shell.css): the painting keeps a margin at each side of
-     a sheet (--sheet-out) and shows between two sheets (--sheet-gap); --gutter is a sheet's own inner margin. */
-  --sheet-out: clamp(0.5rem, 5vw, 6rem);
-  --sheet-w: min(100vw - 2 * var(--sheet-out), 72rem);
-  --sheet-gap: clamp(1.25rem, 4.5vw, 4rem);
-  --gutter: clamp(1rem, 3vw, 2.75rem);
+  --gutter: clamp(1.25rem, 5vw, 4.5rem);
   --gap: clamp(1rem, 1.7vw, 1.5rem);
-  --max: var(--sheet-w);
+  --max: 90rem;
   --header-h: 3.5rem;
-  /* where the page's words begin from the window's left edge: a sheet's inner margin */
-  --edge: calc((100vw - var(--sheet-w)) / 2 + var(--gutter));
+  /* where the page's words begin from the window's left edge */
+  --edge: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
 
   /* ---- THE BAND (styles/band.css, features/landscape/band.ts). The root layout sets --band-zoom and
           --band-zoom-narrow from band.ts; the rest follows from the window. ---- */
@@ -75,13 +72,25 @@
      for, on a window wider than the painting's widest scale) */
   --band-h: min(41.667vw, 62svh, var(--band-scale) * 0.66);
   --band-water: 0.66; /* the waterline's place down that box (engine/compose.ts HERO.at) */
-  --band-sea: calc(var(--band-h) * 0.13); /* the sea of mist under the box, still inside the band */
+  /* the painting's foot. Over the last --band-mist of the box it goes into the mist, and by the box's foot it is the
+     paper; --band-sea more of the paper lies under the box, still inside the band (the band's own edge is in it) */
+  --band-mist: calc(var(--band-h) * 0.18);
+  --band-sea: calc(var(--band-h) * 0.06);
   --band-clip: calc(var(--band-h) + var(--band-sea)); /* the band's whole height at the page's top */
-  /* the page under it: the first sheet starts in the mist at the band's foot, and reaches the header after
-     --band-run of scroll (the header takes its paper then) */
-  --band-flow: calc(var(--band-h) + var(--band-sea) * 0.35);
+  /* the page begins in that mist, where the painting has just gone into the paper: its title stands at the
+     painting's foot, one picture with it, and the page's opening is whole in the first window (wider windows lift
+     it into the painting's foot: below). Over the first --band-run of the page's scroll (until the page's first line
+     reaches the header) the painting sinks into the paper and becomes the page's background: it grows a little
+     (--band-grow) and the paper comes up over it (--band-veil: how much of the paper, 0 to 1) */
+  --band-flow: calc(var(--band-h) * 0.975);
+  /* the mist that gathers where a lifted opening stands (styles/band.css .band__mist::before): how far above the
+     opening's first line it begins */
+  --open-mist: calc(var(--band-h) * 0.14);
+  --band-lead: clamp(0.25rem, 0.8vw, 0.75rem); /* the page's first line under that */
   --band-rest: var(--header-h); /* what stays over the page while it is read: the header */
   --band-run: calc(var(--band-flow) - var(--header-h));
+  --band-grow: 1.16;
+  --band-veil: 0.87;
 
   /* ---- Motion ---- */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -97,12 +106,23 @@
 
   /* ---- Layers ---- */
   --z-ask: 9; /* the Ask's panel: over the page and the band, under the header's bar */
-  --z-band: 0; /* the painting: the page's background, behind every sheet */
+  --z-band: 0; /* the painting, behind the page */
   --z-title: 2; /* what is inscribed in its sky (inside <main>) */
   --z-header: 10;
   --z-skip: 50;
 }
 
+/* From a small laptop's width up (where a page's title keeps to the left columns: styles/shell.css .page-head) the
+   page's opening is lifted into the painting's foot: its words begin --band-flow down the painting's box, in the
+   mist gathered at the painting's lower left, a little under the middle of the window and no longer at its foot
+   (Jack, of the title under the painting: "the text is too bottom"). Narrower, the band is lower in the window and
+   the title runs the page's width: it stays under the painting, as it does in a window too short to hold both
+   Home's inscription and his name in the painting's height. The same two conditions: styles/band.css. */
+@media (min-width: 62rem) and (min-height: 34rem) {
+  :root {
+    --band-flow: calc(var(--band-h) * 0.84);
+  }
+}
 /* Tablets: the band is the still alone; one stretch stands a little wider than the window. */
 @media (max-width: 74.99rem) {
   :root {
@@ -120,7 +140,10 @@
     --band-scale: 195vw;
     --band-h: min(50svh, 118vw); /* (never taller than the still has sky for: tools/build-band.ts TALL) */
     --band-water: 0.72;
-    --band-sea: calc(var(--band-h) * 0.14);
+    /* (the place stands low in a phone's band, down to the box's foot: the mist begins late and the page under it) */
+    --band-mist: calc(var(--band-h) * 0.1);
+    --band-sea: calc(var(--band-h) * 0.1);
+    --band-flow: calc(var(--band-h) * 1.05);
     --header-h: 3.25rem;
   }
 }

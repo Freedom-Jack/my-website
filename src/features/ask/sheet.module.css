@@ -119,12 +119,10 @@
   outline: none;
   box-shadow: none;
 }
+/* (the question line's own hairline is its rule: the word, and the whole arrow after it) */
 .go {
   flex: none;
   margin-bottom: 0.1rem;
-}
-.go :global(.go__words) {
-  background: none; /* the question line's own hairline is its rule */
 }
 
 /* the examples: plain words to press */
@@ -258,9 +256,6 @@
 .closer:disabled {
   color: var(--ink-3);
   cursor: default;
-}
-.closer:disabled :global(.arrow) {
-  transform: none;
 }
 
 /* an honest no: as plain as a yes */

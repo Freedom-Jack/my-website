@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { ask as words } from '@content/pages/ask';
 import { Arrow } from '@/components/ui/Arrow';
+import { Way } from '@/components/ui/Way';
 import { Seal } from '@/components/ui/Seal';
 import { quiet } from '@/features/chrome/still';
 import { normPath } from '@/features/landscape/places';
@@ -426,7 +427,7 @@ export function Sheet({ ask, from, onHandle, onClosed }: SheetProps) {
               aria-describedby="ask-hint"
             />
             <button type="submit" className={`go ${styles.go}`}>
-              <span className="go__words">{words.go}</span>
+              {words.go}
               <Arrow />
             </button>
           </div>
@@ -516,8 +517,7 @@ export function Sheet({ ask, from, onHandle, onClosed }: SheetProps) {
                 disabled={busy}
                 onClick={() => void read(view.q, view.w, view.places, seq.current)}
               >
-                <span className="go__words">{r.closer}</span>
-                <Arrow />
+                <Way>{r.closer}</Way>
               </button>
             </div>
           ) : null}

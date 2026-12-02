@@ -55,11 +55,12 @@ export async function sampledContrast(
   };
   if (clip.width < 1 || clip.height < 1) return { worst: 0, need: 0, color: info.color, unsampled: 'hidden' };
   await el.evaluate((e) => e.classList.add('__contrast-probe'));
-  // (the text made transparent; a token struck through, [data-struck], is struck by its own ::after: like a
+  // (the text made transparent, at once: a colour that eases, as the tail map's names do, would be caught half gone;
+  // a token struck through, [data-struck], is struck by its own ::after: like a
   // line-through, the strike is the text's decoration, not the ground under it, so it goes with the text)
   const style = await page.addStyleTag({
     content:
-      '.__contrast-probe, .__contrast-probe * { color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; fill: transparent !important; stroke: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; } .__contrast-probe::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; } .__contrast-probe[data-struck]::after { visibility: hidden !important; }',
+      '.__contrast-probe, .__contrast-probe *, .__contrast-probe::before, .__contrast-probe::after { transition: none !important; } .__contrast-probe, .__contrast-probe * { color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; fill: transparent !important; stroke: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; } .__contrast-probe::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; } .__contrast-probe[data-struck]::after { visibility: hidden !important; }',
   });
   // (as it stands now: `animations: 'disabled'` would run the band's scroll-driven settling and travel to their end)
   const png = await page.screenshot({ clip, caret: 'hide' });

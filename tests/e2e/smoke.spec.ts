@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { resumePage } from '../../content/pages/resume';
+import { CAREER_KIT_PDF } from '../../src/lib/compliance';
 import { PHONE, ROUTES, settle, TABLET, watch } from './support/pages';
 import { tapsAndOverflow } from './support/taps';
 
@@ -44,7 +46,8 @@ for (const size of SIZES) {
         expect(html).not.toMatch(PHONE_NUMBER);
         expect(html).not.toMatch(STREET);
         expect(html).not.toMatch(CITY);
-        expect(html).not.toMatch(/QijinXu_Resume\.pdf/i);
+        // (the old résumé file's name, anywhere but at the one address allowed it: his career-kit PDF, AGENTS.md)
+        expect(html.split(CAREER_KIT_PDF).join('')).not.toMatch(/QijinXu_Resume\.pdf/i);
         expect(html).not.toMatch(/\bPMP\b|Project Management Professional/);
         const text = await page.evaluate(() => document.body.innerText);
         expect(text).not.toMatch(CJK);
@@ -67,9 +70,12 @@ for (const size of SIZES) {
         // which lies off the map, marks nothing
         const current = await page
           .locator('[aria-current]')
-          .evaluateAll((els) => els.map((e) => `${e.closest('nav, header')?.className}:${e.getAttribute('href')}`));
+          .evaluateAll((els) => els.map((e) => `${e.closest('nav, header')?.classList[0]}:${e.getAttribute('href')}`));
         if (r.current === null) expect(current).toEqual([]);
-        else expect(current.sort()).toEqual([`${r.current === '/' ? 'site-header' : 'site-nav'}:${r.current}`]);
+        else
+          expect(current.sort()).toEqual(
+            [`${r.current === '/' ? 'site-header' : 'site-nav'}:${r.current}`, `scrollmap:${r.current}`].sort(),
+          );
         // the tail signs every page with one seal; the header's way home is the seal and his name
         await expect(page.locator('.tail .seal')).toHaveCount(1);
         await expect(page.locator('.site-header .seal')).toHaveCount(1);
@@ -125,14 +131,17 @@ test('the machine-readable files say what the pages say, and nothing to an AI ag
   expect((await request.get('/writing/feed.xml')).status()).toBe(200);
 });
 
-test('the résumé’s PDF link opens the one generated PDF, under his name', async ({ page, request }) => {
+// (his call, 2026-12-02: the button opens his own career-kit PDF where it lives, and the site's /resume.pdf forwards
+// there for now; the forward is read without following it, so the test never waits on GitHub)
+test('the résumé’s PDF link opens his own career-kit PDF, and /resume.pdf forwards to it', async ({
+  page,
+  request,
+}) => {
   await page.goto('/resume/');
   const link = page.locator('main a[href$=".pdf"]');
   await expect(link).toHaveCount(1);
-  await expect(link).toHaveAttribute('href', '/resume.pdf');
-  const pdf = await request.get('/resume.pdf');
-  expect(pdf.status()).toBe(200);
-  expect(pdf.headers()['content-type']).toContain('application/pdf');
-  expect(pdf.headers()['content-disposition']).toContain('Qijin-Xu-Resume.pdf');
-  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  await expect(link).toHaveAttribute('href', resumePage.pdfHref);
+  const forward = await request.get('/resume.pdf', { maxRedirects: 0 });
+  expect(forward.status()).toBe(307);
+  expect(forward.headers()['location']).toBe(resumePage.pdfHref);
 });

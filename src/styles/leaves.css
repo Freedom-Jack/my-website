@@ -9,6 +9,7 @@
 
      .sec-head      a section's head
      .leaf          a leaf; .leaf--link lifts under the pointer; .leaf__body its words
+     .ledger        a ruled list on a leaf of its own: .ledger__head, .ledger__row, .ledger__to
      .cover         a scene cut from the painting (components/ui/Cover)
      .chips .chip   small facts kept together
      .btn           the page's action; .btn--ghost the second one
@@ -18,6 +19,7 @@
 :root {
   --leaf: #f9faf8;
   --r: 0.875rem;
+  --ledger-pad: clamp(1rem, 1.9vw, 1.75rem); /* a ledger's rows stand this far in from its sheet's edges */
   --shadow-leaf:
     0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 2px rgb(12 21 28 / 0.05), 0 22px 44px -30px rgb(12 21 28 / 0.38);
   --shadow-lift:
@@ -130,13 +132,142 @@
   font-weight: 600;
   color: var(--ink);
 }
-.leaf__go .arrow {
-  width: 1em;
-  height: 1em;
-  transition: transform 360ms var(--ease-ink);
+.leaf--link:hover {
+  --arrow-run: 1;
 }
-.leaf--link:hover .leaf__go .arrow {
-  transform: translateX(0.3em);
+
+/* ---------- a ledger: a ruled list lying on a leaf of its own ----------
+   What a page lists (its projects, its notes) lies on one sheet of the lighter paper, so the painting behind the
+   page never runs under a row's words and the list stands clear of it. A row is ruled off from the one above by a
+   hairline drawn in from the sheet's edges. The row that is taken (under the pointer, holding the focus, or the one
+   that is open: [aria-expanded='true'], [aria-current]) wears one stroke of the brush at its head and a breath of
+   azurite, and its mark moves on (prose.css --arrow-run).
+     .ledger         the sheet
+     .ledger__head   the names of its columns, over the rows
+     .ledger__row    a row; its columns are its own page's business
+     .ledger__to     the row's link, which reaches over the whole row
+   A list's rows are the sheet's children or lie in one list inside it; a first row has no rule over it
+   (--ledger-rule: 0px, which a page sets itself where its rows are nested deeper).
+   Nothing lies over or under a resting row's words but the sheet's own colour: the hairlines are an image on a
+   border, never a background, and the stroke and the wash are hidden, not only clear, until the row is taken. So
+   the contrast of every word on the sheet can be told from the styles alone (the a11y check judges them so, and
+   samples pixels only for the few it cannot). */
+.ledger {
+  background: var(--leaf);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-leaf);
+}
+.ledger__head,
+.ledger__row {
+  border: 0 solid transparent;
+  border-image: linear-gradient(
+      to right,
+      transparent var(--ledger-pad),
+      var(--line) var(--ledger-pad) calc(100% - var(--ledger-pad)),
+      transparent calc(100% - var(--ledger-pad))
+    )
+    1;
+}
+.ledger__head {
+  padding: 0.875rem var(--ledger-pad) 0.75rem;
+  border-bottom-width: 1px;
+  font: 600 var(--t-label) / 1 var(--font-text);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ledger__row {
+  position: relative;
+  isolation: isolate;
+  padding-inline: var(--ledger-pad);
+  border-top-width: var(--ledger-rule, 1px);
+}
+:is(.ledger, .ledger > :is(ol, ul)) > .ledger__row:first-child {
+  --ledger-rule: 0px;
+}
+/* the stroke of the brush at the head of the row that is taken... */
+.ledger__row::before {
+  content: '';
+  position: absolute;
+  left: 0.4375rem;
+  top: 50%;
+  width: 0.25rem;
+  height: min(2rem, 100% - 1.5rem);
+  translate: 0 -50%;
+  border-radius: 45% 55% 50% 50% / 14% 12% 10% 16%;
+  background: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  scale: 1 0.25;
+}
+/* ...and the breath of azurite under it, laid inside the row and thinning away to the right */
+.ledger__row::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0.25rem;
+  border-radius: calc(var(--r) - 0.25rem);
+  background: linear-gradient(to right, rgb(46 121 176 / 0.11), rgb(46 121 176 / 0.04) 46%, rgb(46 121 176 / 0) 82%);
+  opacity: 0;
+  visibility: hidden;
+}
+.ledger__row:is(:hover, :focus-visible, :has(:focus-visible), [aria-expanded='true'], [aria-current])::before {
+  opacity: 0.92;
+  visibility: visible;
+  scale: 1;
+}
+.ledger__row:is(:hover, :focus-visible, :has(:focus-visible), [aria-expanded='true'], [aria-current])::after {
+  opacity: 1;
+  visibility: visible;
+}
+.ledger__row:is(:hover, :has(:focus-visible)) {
+  --arrow-run: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.is-still) .ledger__row::before {
+    transition:
+      opacity 0.25s,
+      visibility 0.32s,
+      scale 0.32s var(--ease-ink);
+  }
+  html:not(.is-still) .ledger__row::after {
+    transition:
+      opacity 0.25s,
+      visibility 0.25s;
+  }
+}
+/* the row's link: it reaches over the whole row, and the row shows its focus */
+.ledger__to {
+  text-decoration: none;
+}
+.ledger__to::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+.ledger__to:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.ledger__to:focus-visible::after {
+  outline: 2px solid var(--azure);
+  outline-offset: -0.25rem;
+  border-radius: calc(var(--r) - 0.25rem);
+}
+/* (print and forced colours: plain borders, edge to edge) */
+@media print, (forced-colors: active) {
+  .ledger__head,
+  .ledger__row {
+    border-color: var(--line);
+    border-image: none;
+  }
+}
+@media (forced-colors: active) {
+  .ledger__row::before {
+    background: CanvasText;
+  }
 }
 
 /* ---------- a scene cut from the painting (components/ui/Cover) ----------
@@ -230,10 +361,6 @@
   border-color: var(--ink);
   color: var(--ink);
 }
-.btn .arrow {
-  width: 1em;
-  height: 1em;
-}
 
 /* ---------- a figure: ink over a dab of azurite wash ---------- */
 .num {
@@ -272,7 +399,8 @@
   }
 }
 @media print {
-  .leaf {
+  .leaf,
+  .ledger {
     box-shadow: none;
     background: none;
   }

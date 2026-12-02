@@ -132,37 +132,57 @@
   color: inherit;
 }
 
-/* ---------- the way a link is taken: words and an arrow drawn after them ---------- */
+/* ---------- a way on: words on their rule, and the mark after them ----------
+   (components/ui/Go, Way, Arrow.) The mark is a chevron cut by the brush: two flicks that meet in a point, pressed
+   where they meet and thinning as they leave. It has no shaft, and it is the same mark whether the way stays on the
+   site or leaves it. It is as tall as the capitals it follows: its size is its font-size, so a row's end makes it
+   larger by giving it one. Whatever takes it (a link or button under the pointer or focused, a row: anything that
+   sets --arrow-run to 1) moves it on a little.
+   A way on's words (.go__words) are underlined as every link on the site is, the mark after the last of them. */
 .go {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.4em;
   min-height: 2.75rem;
   font-weight: 500;
   text-decoration: none;
   color: var(--ink);
 }
+.go__way {
+  line-height: 1.3;
+}
+/* (the site's own underline, base.css: a hairline that takes the ink when the way is taken) */
 .go__words {
-  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat;
-  padding-bottom: 0.2em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.24em;
+  transition: text-decoration-color var(--dur-hover) var(--ease-out);
 }
-.go .arrow {
-  width: 1.05em;
-  height: 1.05em;
-  transition: transform 360ms var(--ease-ink);
-}
-.go:hover .arrow {
-  transform: translateX(0.3em);
+.go:is(:hover, :focus-visible) .go__words {
+  text-decoration-color: currentColor;
 }
 .arrow {
   display: inline-block;
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+  width: 0.73em;
+  height: 0.9em;
+  overflow: visible;
+  /* (in a line of words: its middle at the middle of the capitals) */
+  vertical-align: -0.11em;
+  fill: currentColor;
+  translate: calc(var(--arrow-run, 0) * 0.22em) 0;
+}
+:is(a, button):is(:hover, :focus-visible) {
+  --arrow-run: 1;
+}
+:is(a, button):disabled {
+  --arrow-run: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.is-still) .arrow {
+    transition: translate 320ms var(--ease-ink);
+  }
 }
 
 /* ---------- a hairline ---------- */
