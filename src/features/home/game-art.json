@@ -1,0 +1,66 @@
+{
+  "arknights": {
+    "a": "/games/arknights-6f8e5154-a.webp",
+    "a2": "/games/arknights-6f8e5154-a2.webp",
+    "t": "/games/arknights-6f8e5154-t.webp",
+    "s": "/games/arknights-6f8e5154-s.webp",
+    "focus": "50% 50%",
+    "source": "arknights.global (Yostar), its wallpaper gallery: Happy Half Year Anniversary (2020), the first cast (the Doctor, Amiya, Kal'tsit, Ch'en) under the logo, Arknights over its Chinese title"
+  },
+  "wuthering-waves": {
+    "a": "/games/wuthering-waves-4398afdb-a.webp",
+    "a2": "/games/wuthering-waves-4398afdb-a2.webp",
+    "t": "/games/wuthering-waves-4398afdb-t.webp",
+    "s": "/games/wuthering-waves-4398afdb-s.webp",
+    "focus": "50% 40%",
+    "source": "Kuro Games' own Chinese channel on YouTube (@WutheringWaves.ZH.official): the picture of its launch film, Waking of a World (May 2024), the heroine beside the title, in Chinese over Wuthering Waves (the stores' art is a later update's; Kuro's sites are filtered, Bilibili refuses)"
+  },
+  "azur-promilia": {
+    "a": "/games/azur-promilia-2505c505-a.webp",
+    "a2": "/games/azur-promilia-2505c505-a2.webp",
+    "t": "/games/azur-promilia-2505c505-t.webp",
+    "s": "/games/azur-promilia-2505c505-s.webp",
+    "focus": "50% 50%",
+    "source": "Apple App Store (China), Azur Promilia (Shanghai ManNai, Manjuu): its launch key art, the title at its corner, cut above the launch slogan and its watermark"
+  },
+  "grand-theft-auto-vi": {
+    "a": "/games/grand-theft-auto-vi-ba010f78-a.webp",
+    "a2": "/games/grand-theft-auto-vi-ba010f78-a2.webp",
+    "t": "/games/grand-theft-auto-vi-ba010f78-t.webp",
+    "s": "/games/grand-theft-auto-vi-ba010f78-s.webp",
+    "focus": "50% 50%",
+    "source": "Microsoft Store, Grand Theft Auto VI (Rockstar Games): TitledHeroArt, its cover art"
+  },
+  "black-myth-wukong": {
+    "a": "/games/black-myth-wukong-feb6ab0c-a.webp",
+    "a2": "/games/black-myth-wukong-feb6ab0c-a2.webp",
+    "t": "/games/black-myth-wukong-feb6ab0c-t.webp",
+    "s": "/games/black-myth-wukong-feb6ab0c-s.webp",
+    "focus": "50% 50%",
+    "source": "Microsoft Store (China), Black Myth: Wukong (Game Science): TitledHeroArt, the key art with the Chinese title in brush and its seal"
+  },
+  "phantom-blade-zero": {
+    "a": "/games/phantom-blade-zero-2f9bd6ca-a.webp",
+    "a2": "/games/phantom-blade-zero-2f9bd6ca-a2.webp",
+    "t": "/games/phantom-blade-zero-2f9bd6ca-t.webp",
+    "s": "/games/phantom-blade-zero-2f9bd6ca-s.webp",
+    "focus": "50% 50%",
+    "source": "S-GAME, pbz.s-game.com: its own share picture, the hero under the Chinese title in brush"
+  },
+  "brotato": {
+    "a": "/games/brotato-6f69dad0-a.webp",
+    "a2": "/games/brotato-6f69dad0-a2.webp",
+    "t": "/games/brotato-6f69dad0-t.webp",
+    "s": "/games/brotato-6f69dad0-s.webp",
+    "focus": "50% 40%",
+    "source": "Microsoft Store, Brotato (Seaven Studio): TitledHeroArt"
+  },
+  "monster-hunter-world": {
+    "a": "/games/monster-hunter-world-cfdf09d7-a.webp",
+    "a2": "/games/monster-hunter-world-cfdf09d7-a2.webp",
+    "t": "/games/monster-hunter-world-cfdf09d7-t.webp",
+    "s": "/games/monster-hunter-world-cfdf09d7-s.webp",
+    "focus": "50% 50%",
+    "source": "Microsoft Store, Monster Hunter: World (Capcom): TitledHeroArt, its launch key art"
+  }
+}

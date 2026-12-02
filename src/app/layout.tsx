@@ -7,6 +7,7 @@ import { InkDefs } from '@/components/layout/InkDefs';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Tail } from '@/components/layout/Tail';
 import { AskHost } from '@/features/ask/AskHost';
+import { FlightHost } from '@/features/home/flight/FlightHost';
 import { elementClasses } from '@/features/landscape/elements';
 import { Navigation } from '@/features/navigation/Navigation';
 import { Switches } from '@/features/qa/Switches';
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
         <Tail />
         <AskHost />
+        <FlightHost />
         <JsonLd data={personLd()} />
         <Navigation />
         {/* the preview's switch panel: QA builds only (never in the production site) */}
