@@ -351,7 +351,10 @@ he has said so far and is open to change when he says otherwise. Update it when 
   stands where every page's title does; a post's centred head has its bank of mist in the middle. A tablet upright
   and a phone are exactly the previous version, and so is a window too short to hold both Home's brush script and
   his name in the painting's height (as a window shortens the script is drawn smaller, so its seal always ends
-  above his name). My reading (mine): he liked the second pass's picture and disliked only how far down the eye had
+  above his name). Found on the way, and mended: as Home was scrolled, the brush script and its line in English went
+  up behind the header's words half faded (on a phone the line ran straight through the places' names); it is gone
+  into the sky now before its first stroke reaches them. My reading (mine): he liked the second pass's picture and
+  disliked only how far down the eye had
   to go for the words; the redesign answered that by changing the picture, which was the mistake. Lesson: when he
   likes a version and names one fault in it, mend the fault inside that version; "it needs to be redesign" was how
   strongly he felt the fault, not a brief to replace what he liked. If the title is still too low for him, the one

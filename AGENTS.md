@@ -65,7 +65,9 @@ page is read. The veil's strength and the labels' ink (`--ink-3`) are set togeth
 reads on the darkest of the painting (an e2e check, which also samples the opening's words where they stand in the
 mist). Where nothing may move (no scroll timelines, reduced motion, "Still the landscape") the band stands at the
 page's top and leaves with it. Home alone carries an inscription in its sky (a few columns of brush script with the
-seal, the line in English beside it; in a short window it is drawn smaller, so its seal always ends above his name).
+seal, the line in English beside it; in a short window it is drawn smaller, so its seal always ends above his name;
+as the page is read it goes up with the page and is gone into the sky before its first stroke reaches the header's
+words).
 The engine paints the band live at 1200 px and up; below that, and before the engine is live, it shows stills cut
 from the engine (`public/scenes/band/`). Its numbers live in `src/features/landscape/band.ts`, the `--band-*` tokens
 and `tools/build-band.ts`. This is current layout and open; changing it means changing those, `band.css`,

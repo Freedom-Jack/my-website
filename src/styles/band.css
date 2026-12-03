@@ -255,8 +255,10 @@ html:not([data-live='on']) .landscape {
 
 /* ---------- what is inscribed in its sky (components/page/Inscription) ----------
    Home's alone: a few small columns of brush script with the seal, as a painting carries one, and the line in
-   English beside it. It stands in the sky at the page's top and leaves with it. */
+   English beside it. It stands in the sky at the page's top and leaves with it: gone into the sky before its first
+   stroke reaches the header's words (the motion, below). */
 .inscription {
+  --under: clamp(0.75rem, 2.2vw, 1.75rem); /* the sky between the header's foot and its first stroke */
   position: absolute;
   left: 0;
   top: 0;
@@ -268,7 +270,7 @@ html:not([data-live='on']) .landscape {
 .inscription__at {
   position: absolute;
   left: var(--edge);
-  top: calc(var(--header-h) + clamp(0.75rem, 2.2vw, 1.75rem));
+  top: calc(var(--header-h) + var(--under));
   display: flex;
   align-items: flex-start;
   gap: clamp(0.875rem, 1.6vw, 1.5rem);
@@ -356,10 +358,14 @@ html:not([data-live='on']) .landscape {
     html.is-lifting:not(.is-still) :is(.band, .band-veil) {
       animation: none;
     }
+    /* (what is inscribed goes up with the page, and the header stands on the bare sky until the page's first line
+       reaches it: so it has gone into the sky by the time its first stroke comes to the header's words, the lower
+       third of the bar. Left to fade over a longer stretch, its line in English ran through the header's places on
+       a phone) */
     html:not(.is-still) .inscription {
       animation: inscription-out linear both;
       animation-timeline: scroll(root block);
-      animation-range: 0px calc(var(--band-run) * 0.4);
+      animation-range: 0px calc(var(--under) + var(--header-h) * 0.3);
     }
   }
 }
