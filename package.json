@@ -22,18 +22,17 @@
     "check:compliance": "node tools/compliance.ts",
     "check:links": "node tools/linkcheck.ts",
     "build:pdf": "node tools/build-pdf.ts",
-    "build:stills": "node tools/build-stills.ts",
     "build:og": "node tools/build-og.ts",
     "build:ask": "node tools/build-ask.ts",
-    "build:heroes": "node tools/build-heroes.ts",
-    "build:scroll": "node tools/build-scroll.ts",
+    "build:band": "node tools/build-band.ts",
     "check:budgets": "node tools/check-budgets.ts",
-    "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build:stills -- --check && npm run build:heroes -- --check"
+    "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build:band -- --check"
   },
   "dependencies": {
     "@mdx-js/loader": "3.1.1",
     "@next/mdx": "16.4.6",
     "hast-util-to-string": "3.0.1",
+    "ink-arcade": "github:Freedom-Jack/ink-arcade#v0.1.0",
     "next": "16.4.6",
     "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
@@ -43,6 +42,7 @@
     "remark-gfm": "4.0.1",
     "remark-mdx-frontmatter": "6.0.0",
     "server-only": "0.0.1",
+    "sharp": "0.35.5",
     "unist-util-visit": "5.1.0",
     "zod": "4.6.7"
   },

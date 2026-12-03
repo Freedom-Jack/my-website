@@ -30,13 +30,23 @@ type Band = [number, number];
 // far ranges and guests multiply in 'deep', and so on.
 type Massif = [plane: number, x: number, w: number, gain: number, role: Role];
 const STRETCHES: Massif[][] = [
-  // 0 · home: the upper left stays open for the name.
+  // 0 · home: his mountain at the right; the upper left stays open (Home's inscription stands in that sky).
   [
     [0, 0.22, 0.24, 0.5, 'far'], [0, 0.62, 0.30, 0.7, 'far'],
     [1, 0.04, 0.15, 0.55, 'guest'], [1, 0.50, 0.18, 0.45, 'guest'], [1, 0.97, 0.20, 0.8, 'guest'],
     [2, 0.66, 0.10, 0.8, 'host'], [2, 0.77, 0.09, 1.0, 'host'], [2, 0.40, 0.12, 0.2, 'guest'],
     [3, 0.91, 0.12, 1.0, 'near'], [3, 1.02, 0.10, 0.55, 'near'], [3, 0.60, 0.07, 0.15, 'near'],
     [4, 0.02, 0.22, 0.95, 'fg'], [4, 0.26, 0.12, 0.35, 'fg'], [4, 1.02, 0.06, 0.4, 'fg'],
+  ],
+  // 1 · valley (About): the valley between his mountain and the town, where the river first shows. West, dry land
+  // in the mountain's own crisp ink (Home's east crag at the left, a middle hill, long ranges behind); from the middle
+  // on, the river, its far bank standing on the water with his house on it (sets/retreat.ts) and one mountain of
+  // middle height behind the house, well under his own; the east end low and open toward the town.
+  [
+    [0, 0.30, 0.30, 0.60, 'far'], [0, 0.82, 0.26, 0.50, 'far'],
+    [1, 0.20, 0.12, 0.60, 'guest'], [1, 0.50, 0.12, 0.62, 'guest'], [1, 0.92, 0.10, 0.44, 'guest'],
+    [2, 0.31, 0.09, 0.62, 'guest'], [2, 0.50, 0.10, 0.44, 'guest'], [2, 0.75, 0.10, 0.54, 'host'], [2, 0.85, 0.07, 0.34, 'guest'],
+    [2, 0.95, 0.08, 0.26, 'guest'],
   ],
   // One world: every page paints the scroll with one composition (level, presence 1: places.ts), so a place looks the
   // same from every page and the far range is one line from end to end; each place's character lives here, in its own
@@ -58,35 +68,48 @@ const STRETCHES: Massif[][] = [
     // at the east one broad, low headland where the river turns and opens into the lake (u 1.04; narrow crags there
     // read as stray triangles in the mist). (No massif at the west seam: anything there adds to Home's near crag at
     // u 1.02; the near bank's land is the town's own, sets/market.ts.)
-    [3, 1.04, 0.12, 0.3, 'near'],
+    [3, 1.04, 0.12, 0.16, 'near'],
   ],
-  // 2 · lake: a still lake. A low far shore (the lake's peak on the right, long pale ranges behind) stands on the
-  // waterline; the near and middle distance are open water. Work's spur is the headland at its left; the terraces'
-  // foreground hill closes it at its right, where the river leaves it.
+  // 2 · lake: a still lake. Its far shore stands on the waterline: the lake's own peak and its two shoulders on the
+  // right, in the same ink and azurite as his mountain and about two-thirds as tall, lower hills running west from it
+  // toward the town, long pale ranges behind; the near and middle distance are open water. Work's low spur is at its
+  // left; the terraces' foreground hill closes it at its right, where the river leaves it.
   [
-    [0, 0.18, 0.30, 0.28, 'far'], [0, 0.68, 0.30, 0.40, 'far'],
-    [1, 0.07, 0.09, 0.34, 'guest'], [1, 0.46, 0.14, 0.21, 'guest'], [1, 0.97, 0.10, 0.28, 'guest'],
-    [2, 0.76, 0.07, 0.48, 'host'], [2, 0.845, 0.05, 0.2, 'host'], [2, 0.665, 0.045, 0.09, 'host'],
+    [0, 0.18, 0.30, 0.34, 'far'], [0, 0.68, 0.30, 0.46, 'far'],
+    [1, 0.07, 0.09, 0.40, 'guest'], [1, 0.30, 0.12, 0.46, 'guest'], [1, 0.52, 0.14, 0.34, 'guest'], [1, 0.97, 0.10, 0.40, 'guest'],
+    [2, 0.20, 0.09, 0.32, 'guest'], [2, 0.36, 0.07, 0.48, 'guest'], [2, 0.50, 0.08, 0.26, 'guest'],
+    [2, 0.76, 0.075, 0.82, 'host'], [2, 0.845, 0.05, 0.46, 'host'], [2, 0.665, 0.045, 0.3, 'host'],
+    // (this row was a near headland at the lake's west, u .16: over open water a near plane is only a pale grey cone in
+    // the mist, and the reach between the town and the pavilion has its own sandbar and boats, sets/reach.ts. In its
+    // place, a low hill at the river's mouth, u .06, so the far shore's hills run on from the lake to the town: with
+    // none there the shore between them was a bare line and the town stood cut off from the range. It keeps the row:
+    // a massif's skew is drawn from its row's number (massifs: seat(k) * 31 + j), so a row added or taken out above
+    // the others would re-cut every mountain after it)
+    [2, 0.06, 0.06, 0.22, 'guest'],
+    [3, 0.98, 0.09, 0.30, 'near'],
   ],
   // 3 · terraced fields (Résumé): low, rounded hills on the river's far bank, terraced down to the water, years of
   // steady work in rows like a record (SCENES[3].tech.terr draws the terraces and rounds the crests); no crag stands
   // above them. On the near bank, lower terraced hills; a long, low far range behind.
   [
     [0, 0.30, 0.36, 0.26, 'far'], [0, 0.84, 0.30, 0.30, 'far'],
-    [1, 0.22, 0.17, 0.30, 'guest'], [1, 0.60, 0.15, 0.36, 'guest'], [1, 0.98, 0.14, 0.30, 'guest'],
+    [1, 0.22, 0.17, 0.34, 'guest'], [1, 0.58, 0.13, 0.56, 'guest'], [1, 0.98, 0.14, 0.34, 'guest'],
     [2, 0.44, 0.14, 0.46, 'host'], [2, 0.70, 0.13, 0.58, 'host'], [2, 0.93, 0.11, 0.38, 'host'],
     [3, 0.56, 0.12, 0.22, 'near'], [3, 0.84, 0.11, 0.26, 'near'],
     [4, 0.06, 0.16, 0.4, 'fg'],
   ],
-  // 4 · crossing: open water in the near and middle distance. On the far shore, low pale ranges and,
+  // 4 · crossing: open water in the near and middle distance. On the far shore a two-summit mountain at the left (the
+  // last of the range that runs the whole scroll, in the same ink), low pale ranges and,
   // on the right (clear of Contact's address), the home peak seen from across the water: an 'echo' row draws
   // stretch 0's host plane itself, sampled around its main summit (the crowned mass, the notch, the second
   // peak), at a fraction of its size on a far plane, so it takes the pale, soft ink of distance (ridges.ts, echo()).
   // [plane, x of the main summit, scale, gain, 'echo']
   [
-    [0, 0.26, 0.34, 0.30, 'far'], [0, 0.86, 0.28, 0.34, 'far'],
-    [1, 0.16, 0.09, 0.26, 'guest'], [1, 0.36, 0.11, 0.30, 'guest'], [1, 0.97, 0.07, 0.24, 'guest'],
-    [1, 0.84, 0.5, 1.0, 'echo'],
+    [0, 0.26, 0.34, 0.36, 'far'], [0, 0.86, 0.28, 0.40, 'far'],
+    [1, 0.16, 0.09, 0.34, 'guest'], [1, 0.36, 0.11, 0.40, 'guest'], [1, 0.97, 0.07, 0.30, 'guest'],
+    [2, 0.12, 0.10, 0.42, 'guest'], [2, 0.27, 0.095, 0.80, 'host'], [2, 0.385, 0.08, 0.34, 'guest'], [2, 0.49, 0.09, 0.26, 'guest'],
+    [3, 0.04, 0.09, 0.28, 'near'],
+    [1, 0.84, 0.5, 1.5, 'echo'],
   ],
   // 5 · a single peak standing alone in the mist beyond the water (the 404): one tall, narrow host and nothing beside it
   // but a far, pale range low in the mist; no guest and no near crag (either makes it read as another range)
@@ -113,6 +136,11 @@ const HOST_X = STRETCHES.map((s) => {
   return best[1];
 });
 const tableFor = (k: number) => (k < 0 || k >= STRETCH_COUNT ? QUIET : STRETCHES[k]);
+/** About's stretch (LET_IN) was let into the scroll after the others were composed: every place east of it keeps the
+ *  chance it was composed on, one stretch west (a massif's skew here; the ridges' noise, ridges.ts). `seat(k)` is the
+ *  number a stretch's own chance is drawn from. */
+export const LET_IN = 1;
+const seat = (k: number) => (k < LET_IN ? k : k === LET_IN ? 97 : k - 1);
 
 // Scenes: what each stretch is a picture of, beyond where its mountains stand. A scene can change the
 // brush technique (bone: contour and texture strokes, 1 = full, 0 = boneless wash; ink: strength) and lay
@@ -253,6 +281,14 @@ export const SCENES: Scene[] = [
       // near crags at the scroll's left end stay in its bottom feather
       closing: { wide: { scale: 600, band: [0.19, 0.6], fbIn: 0, right: 1.06 }, phone: { slack: 1 } },
     } },
+  // About: the valley. The river shows from the saddle under Home's east crag on (the same river as the town's: its
+  // waterline, its near bank, its strokes), the far shore standing on it (shore 1), boned and inked as the mountain
+  // is. (It begins in the saddle, u .15-.33, where no hill stands: where the water begins a far-shore plane's foot
+  // rises to the waterline over a short way, and a hill's dark flank there would be cut off in a straight edge.)
+  { name: 'valley', page: WORLD, tech: { at: [0.10, 0.98], bone: 1.0, ink: 1.2 },
+    water: { at: [0.24, 1.02], y: 0.289, near: 0.209, strokes: 1.2, refl: 0.5, banks: 0, shore: 1 },
+    // (the hero looks at the house; the unroll holds while the last farmhouse stands in the margin)
+    frame: { focus: [0.585, 0.272], keepU: 0.5, closingU: 0.9, holdU: 0.86 } },
   // The river: the town stands on its far bank and the hills keep their own misty feet above it (shore 0).
   { name: 'river', page: WORLD, tech: { at: [0.06, 0.98], bone: 1.0, ink: 1.5 },
     water: { at: [0.02, 1.0], y: 0.289, near: 0.209, strokes: 1.2, refl: 0.4, banks: 0, shore: 0,
@@ -282,14 +318,15 @@ export const SCENES: Scene[] = [
     frame: { focus: [0.565, 0.272], keepU: 0.482, closingU: 0.98, insideU: 0.72, insideUNarrow: 0.92, holdU: 0.86 } },
   // Writing: a still lake, where the river opens out (its near bank sinks out of view between the town and the lake).
   // The low far shore and its whole reflection: the waterline the river's, the mirror below it (water.mirror: a still,
-  // whole reflection, few strokes). Boneless and pale (tech.ink): the quietest place on the scroll.
-  { name: 'lake', page: WORLD, tech: { at: [-0.10, 1.02], bone: 0.1, ink: 0.85 }, water: { at: [0.0, 1.0], y: 0.29, strokes: 0.25, refl: 1, banks: 1, mirror: 1 },
+  // whole reflection, few strokes). Its mountains are boned and inked as Home's are (one hand the whole scroll), a
+  // little lighter: still the quietest place.
+  { name: 'lake', page: WORLD, tech: { at: [-0.10, 1.02], bone: 0.7, ink: 1.1 }, water: { at: [0.0, 1.0], y: 0.29, strokes: 0.25, refl: 1, banks: 1, mirror: 1 },
     // (the closing looks east, where the lake narrows toward the terraces, the river going on, and so does its twin,
     // which shares Writing's first screen with the strip; a note opens inside the lake, the pavilion close)
     frame: { focus: [0.8, 0.3], twinU: 0.98, closingU: 0.98, insideU: 0.84 } },
   // Résumé: the river narrows again and runs along the foot of the terraced hills, which step down to its far bank
-  // (tech.terr), in pale malachite; lower terraced hills on its near bank.
-  { name: 'shore', page: WORLD, tech: { at: [0.02, 0.98], bone: 0.5, ink: 1.3, terr: 1 },
+  // (tech.terr), in the scroll's own azurite with a breath of malachite; lower terraced hills on its near bank.
+  { name: 'shore', page: WORLD, tech: { at: [0.02, 0.98], bone: 0.85, ink: 1.3, terr: 1 },
     water: { at: [0.0, 1.0], y: 0.29, near: 0.205, strokes: 0.35, refl: 0.5, banks: 0.4 },
     // (the ending looks east, toward the crossing. The unroll's hold: the right hill's blossom tree (its crown at 0.72,
     // the tree at 0.77, the east shoulder at 0.85, the terraces to 1.0) stands a quarter of the way into the margin to
@@ -298,8 +335,10 @@ export const SCENES: Scene[] = [
     // water, which the page change's pan crosses)
     frame: { focus: [0.65, 0.3], closingU: 0.98, holdU: 0.78 } },
   // Contact: the crossing, where the river opens into wide water: the far shore (the echo of Home's mountain at the
-  // right), the open water below it in pale indigo with long ripples, the ferry at the jetty on the near side.
-  { name: 'crossing', page: WORLD, tech: { at: [-0.02, 0.98], bone: 0.22, ink: 0.96, inkPortrait: 1.06 }, water: { at: [0.0, 0.96], y: 0.29, strokes: 1, refl: 0.75, banks: 0.8 },
+  // right), the open water below it in pale indigo with long ripples, the ferry at the jetty on the near side. The
+  // water runs on east past the jetty, a third of the way into the next stretch, and ends in the mist before the lone
+  // peak (it never ends at the place's own edge, which would read as the end of a block).
+  { name: 'crossing', page: WORLD, tech: { at: [-0.02, 0.98], bone: 0.7, ink: 1.1, inkPortrait: 1.12 }, water: { at: [0.0, 1.36], y: 0.29, strokes: 1, refl: 0.75, banks: 0.8 },
     // (the twin: west along the crossing, the far shore's long low ranges over the open water, the ferry out of view.
     // The unroll's hold: just east of the jetty's end (0.7), so the moored ferry (0.635) and the jetty stand in the
     // margin, clear of the reading column, to the page's end (held at 0.7, the travel falls under 100 px; held
@@ -564,7 +603,7 @@ export function massifs(u0: number, u1: number, P: Resolved): Massifs {
       const c = k + x;
       if (c + ww * 4 < u0 || c - ww * 4 > u1) return;
       // mountains are never symmetric: one flank long, the other a cliff
-      const skew = (skewHash(k * 31 + j) - 0.5) * 0.7;
+      const skew = (skewHash(seat(k) * 31 + j) - 0.5) * 0.7;
       out[l].push(c, ww * (1 + skew), ww * (1 - skew), g * P.role[role], host ? 1 : 0);
     });
   }

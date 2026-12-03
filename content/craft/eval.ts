@@ -1,5 +1,5 @@
 /**
- * DRAFT (for Jack): the evaluation set behind the eval piece on Work ("How good is the search?"). Twenty questions a
+ * DRAFT (for Jack): the evaluation set behind the eval piece ("How good is the search?", on the assistant's case page). Twenty questions a
  * visitor might ask these pages, written by the site's author (not Jack), each with the passage that answers it (named
  * by a phrase it contains; the build resolves it to its passage). Recall@1 and @3 of the lexical search are computed at
  * build from this list and printed with n, the author and every miss. Nothing in the search is tuned on these
@@ -8,9 +8,10 @@
 export const evalSet: ReadonlyArray<{ q: string; gold: string | readonly string[] }> = [
   {
     q: 'How many users did the insurance assistant serve?',
-    gold: 'for 50,000+ users of an insurance support assistant',
+    gold: 'for a 50,000+ user base',
   },
-  { q: 'What was the return on investment of the RAG assistant?', gold: '525% ROI within 12 months' },
+  // (the case and the résumé both say it, in these words)
+  { q: 'What was the return on investment of the RAG assistant?', gold: '525% ROI in 12 months' },
   {
     q: 'Which framework orchestrated the insurance assistant?',
     gold: 'built with LangChain across Azure, AWS and GCP',
@@ -32,7 +33,7 @@ export const evalSet: ReadonlyArray<{ q: string; gold: string | readonly string[
     // the case and the résumé both say it, in two wordings; either passage answers
     gold: [
       'OpenLineage-based lineage tool that documents multi-source data flows',
-      'OpenLineage-based lineage tool that auto-documents',
+      'OpenLineage-based data lineage tool auto-documenting',
     ],
   },
   {

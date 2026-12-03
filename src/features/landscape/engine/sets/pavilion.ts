@@ -1,4 +1,4 @@
-import { rushes, willowTip, loosePetal, ripples } from './young';
+import { rushes, willowTip, ripples } from './young';
 import { el } from '../../elements';
 // sets/pavilion.ts — Writing and the Note (stretch 2): the still lake. One corner, in the manner of Ma Yuan and Xia
 // Gui: at the lower right a low rocky spit runs out from the shore (lost in mist) into the still water; on it an
@@ -7,7 +7,7 @@ import { el } from '../../elements';
 // the far peak; a pine grows from the rock behind and leans out over the roof and the water. The pavilion, the rocks
 // and the pine are ink greys only, and stand faint and broken in the water below (the scene shader mirrors only the
 // far shore: the reflection is drawn here). Rushes frame the water's edge; Writing's one painted moment (below) adds
-// a willow, glints of light and a few petals on the water.
+// a willow, glints of light and a few rings on the water.
 // Life: the faintest shimmer in the reflection.
 //
 // A figure set (figures.ts, THE SET API): meta + draw(env), in world px. Painted after plane 2's mist band and the
@@ -19,11 +19,12 @@ import { el } from '../../elements';
 // (keep-out edge K + 0.59 at 1440). The spit's tail runs on to K + 1.215, into the layer's melting end, so on wide
 // screens it leaves the frame at the right edge.
 
-import { REF_PX, VH_PX, streams, vnoise, mix, mix3, wash, softWash, stroke, dryBrush, runs, ellipse, anchor, ownSprite, bounds, type Env, type FigureMeta, type Pt, type RGB } from '../figures';
+import { REF_PX, VH_PX, SCENE_FIELDS, sceneField, streams, vnoise, mix, mix3, wash, softWash, stroke, dryBrush, runs, ellipse, anchor, ownSprite, bounds, type Env, type FigureMeta, type Pt, type RGB } from '../figures';
+import { hamlet, sail, punt, sandbar } from './reach';
 
 /** The set's stretch: every world x below is K + its offset (move the place by changing K). */
 const K = 2;
-export const meta: FigureMeta = { rect: [K + 0.78, K + 1.22, 0.10, 0.7], plane: 2, phase: 1 };   // (up into the sky for the willow)
+export const meta: FigureMeta = { rect: [K + 0.1, K + 1.22, 0.1, 0.7], plane: 2, phase: 1 };   // (west over the lake's open reach: sets/reach.ts; up into the sky for the willow)
 interface Rock { key: string; top: Pt[]; k: number; P: Pt[] }
 
 const SEED = 31;
@@ -44,6 +45,19 @@ export function* draw(env: Env) {
   // the shade
   const INK = C.ink, INK2 = C.ink2, PAL = mix3(C.ink2, C.white, 0.62), SHADE = mix3(C.ink2, C.indigo, 0.3);
   const xEnd = X(K + 1.215);                               // the shore the spit leaves from: into the layer's melting end
+
+  // ---- the lake's west reach (sets/reach.ts), where the river has just opened out, between the town and the
+  // pavilion: a fishing hamlet under the far shore's west hills, a punt with two men out on the water, a sail far out
+  // under the far shore, and nearer, a sandbar with its rushes and one tree
+  if (el('reaches') && b === 1) {
+    const f = new Float32Array(SCENE_FIELDS);
+    const shore = (x: number) => { sceneField(x / REF_PX, env.P, f); return Y(f[1] > 0 ? f[1] : 0.29); };   // the far shore's waterline
+    hamlet(env, X(K + 0.34), (x) => shore(x) - 2.5 + (vnoise(x / 40, 0.7, 41) - 0.5) * 2, own, 'hamlet', { far: 0.36 });
+    sail(env, X(K + 0.54), shore(X(K + 0.54)) + 8, 0.82, own('sail'), { dir: 1, far: 0.55 });
+    punt(env, X(K + 0.46), shore(X(K + 0.46)) + 42, own('boat', 'lake'), own, 'lake', { dir: -1, s: 0.75, L: 40, mate: true });
+    sandbar(env, X(K + 0.665), shore(X(K + 0.665)) + 60, 118, own('sandbar'), { tree: 'pollard', reeds: 10 });
+    yield;
+  }
 
   // ---- the ground: the spit's tip (a low ledge and a stone), the rock under the pavilion, the taller rock the pine
   // grows from, and the tail running back to the shore, lost in the mist (local units, y up is negative)
@@ -319,8 +333,7 @@ export function* draw(env: Env) {
   yield;
   // ---- Writing's one painted moment: the lake in spring. A willow comes in from the top-right corner and lets its
   // long fresh-green strands down over the water toward the pavilion (the lake's willow: longer, looser than the river
-  // town's tip); a few petals that have drifted down lie on the still water, each with its own broken rings and their
-  // lit arcs. The shader paints the light's glitter column; the glints below lie over it.
+  // town's tip); here and there a ring opens on the still water, broken, with its lit arc. The shader paints the light's glitter column; the glints below lie over it.
   if (el('boughs')) {
     // (it comes in from the right, under the window's top feather, so the whole of it is seen. Its own sprite, pinned
     // to the frame (figures.ts LifeParams.pinned): its root lies just past the wide hero's east edge, on the layer's
@@ -352,11 +365,10 @@ export function* draw(env: Env) {
   }
   yield;
   {
-    const Rq = own('q3 petals');
+    const Rq = own('q3 petals');   // (rings on the still water: a fish rising, a drop falling)
     for (const [du, dy, r] of [[-0.062, 9, 5.2], [-0.035, 21, 4.4], [0.052, 27, 5.6], [-0.1, 31, 3.8], [0.008, 40, 4.8]] as const) {
       const x = X(K + 0.925 + du), y = wy + dy * b;
       ripples(env, x, y, (5 + r) * b, Rq, { n: 2, sq: 0.24, alpha: 0.75 });
-      loosePetal(env, x, y - 0.4 * b, r * b, Rq, 0.04);
     }
   }
   yield;

@@ -31,12 +31,10 @@ export function publicResume(publications: Publication[]) {
       email: r.basics.email,
       url: `${site.url}/`,
       summary: text(r.basics.summary),
-      location: r.basics.location,
       profiles: r.basics.profiles,
     },
     work: r.work.map((w) => ({
       name: w.name,
-      ...(w.location ? { location: w.location } : {}),
       ...(w.url ? { url: w.url } : {}),
       position: w.position,
       startDate: w.startDate,

@@ -2,7 +2,8 @@ import { home } from '@content/pages/home';
 import { llms } from '@content/pages/llms';
 import { site } from '@content/site';
 import { allCases } from '@/features/work/cases';
-import { monthYear } from '@/lib/dates';
+import { allNotes } from '@/features/writing/notes';
+import { longDate, monthYear } from '@/lib/dates';
 import { plain } from '@/lib/markup';
 import { absolute } from '@/lib/seo';
 
@@ -10,7 +11,7 @@ import { absolute } from '@/lib/seo';
 export const dynamic = 'force-static';
 
 export async function GET() {
-  const cases = await allCases();
+  const [cases, notes] = await Promise.all([allCases(), allNotes()]);
   const lines = [
     `# ${site.name}`,
     '',
@@ -28,6 +29,11 @@ export async function GET() {
     '## Projects',
     ...cases.map(
       (c) => `- [${plain(c.title)}](${absolute(c.href)}): ${plain(c.outcome)} (${c.years}; ${c.role}, ${c.org})`,
+    ),
+    '',
+    '## Journal',
+    ...notes.map(
+      (n) => `- [${plain(n.title)}](${absolute(n.href)}) (${longDate(n.published)}): ${plain(n.description)}`,
     ),
     '',
     '## Public evidence',

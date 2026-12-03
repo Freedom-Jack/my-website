@@ -10,15 +10,13 @@
 // Strength 0 is ink only (the ink painting, unchanged). Pans interpolate strength between scenes.
 
 /**
- * Strength per scene (stretch 0..5: peak, river, lake, shore, crossing, lone-peak), per palette.
+ * Strength per scene (stretch 0..6: peak, valley, river, lake, shore, crossing, lone-peak), per palette.
  * `figures`: how much colour the figure layers take (figures.ts inks()).
  */
 export const PALETTES = Object.freeze({
-  // (the Résumé's terraces and Contact's water carry their malachite and indigo at .70 / .75, so they read under
-  // their mist and every place has its own colour)
-  // (the lake keeps a breath of the blue-green and the lone peak a trace, so the colour runs along the whole
-  // scroll and only fades, never stops)
-  misted: Object.freeze({ scenes: Object.freeze([0.85, 0.70, 0.36, 0.70, 0.75, 0.32]), figures: 1 }),
+  // (one hand the whole scroll: every place takes the pigment at about the same strength, Home's mountain a little
+  // more and the lone peak off the map a little less, so no place reads as a different painting)
+  misted: Object.freeze({ scenes: Object.freeze([0.85, 0.80, 0.70, 0.78, 0.78, 0.78, 0.6]), figures: 1 }),
 });
 
 const DEFAULT_PALETTE = 'misted';
@@ -36,9 +34,10 @@ export function paletteName(p: unknown): PaletteName {
  */
 const LEAN = Object.freeze([
   { mal: 0.42, water: 0 },     // peak (Home): azurite-led
+  { mal: 0.5, water: 0 },      // valley (About): the mountain's own colour, a little greener by the bamboo
   { mal: 0.55, water: 0 },     // river (Work): blue-green hills
-  { mal: 0.5, water: 0 },      // lake: a breath of colour
-  { mal: 0.82, water: 0 },     // shore (Résumé): pale malachite on the terraces
+  { mal: 0.44, water: 0 },     // lake: azurite-led, as his mountain is
+  { mal: 0.5, water: 0 },      // shore (Résumé): azurite-led like the rest, a breath of malachite on the terraces
   { mal: 0.3, water: 1 },      // crossing (Contact): indigo water
   { mal: 0.5, water: 0 },      // lone peak: a trace of colour
 ]);
@@ -54,6 +53,9 @@ const SEAM = 0.34;   // wide, so the colour shifts gradually along the scroll (n
 export function pigmentAt(u: number, palette: string = DEFAULT_PALETTE, out: number[] = [0, 0, 0]): number[] {
   const table = PALETTES[paletteName(palette)].scenes;
   const n = table.length;
+  // (west of the scroll's first place and east of its last, the end place's own pigment runs on into the mist: a
+  // view that opens before u 0, About's, would otherwise meet the colour at a cut edge)
+  u = Math.min(n, Math.max(0, u));
   let s = 0, m = 0, w = 0, sum = 0;
   for (let k = Math.max(0, Math.floor(u) - 1); k <= Math.min(n - 1, Math.floor(u) + 1); k++) {
     const t = smooth(k - SEAM, k + SEAM, u) * (1 - smooth(k + 1 - SEAM, k + 1 + SEAM, u));

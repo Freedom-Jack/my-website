@@ -21,18 +21,9 @@ const GROUPS: { title: string; items: [ElementName, string][] }[] = [
     items: [
       ['waterfall', 'The waterfall falls'],
       ['halo', 'The light’s bloom'],
+      ['reaches', 'Between the places: boats, hamlets, walkers'],
       ['contactLife', 'Contact: the rushes bend, the ferry drops rings'],
       ['stillSettle', '“Still the landscape” settles instead of cutting'],
-    ],
-  },
-  {
-    title: 'The page',
-    items: [
-      ['ask', 'Ask the painting: the line on Home (a real model in the browser)'],
-      ['glimpses', 'Windows into the painting between sections (phones)'],
-      ['flow', 'The dot that runs along Work’s diagrams'],
-      ['focus', 'Ink focus rings and selection'],
-      ['rowrule', 'The jade rule under a hovered row'],
     ],
   },
 ];

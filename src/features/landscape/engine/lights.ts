@@ -9,14 +9,15 @@ type Light = readonly [u: number, y: number, r: number, w: number];
 
 const LIGHTS: readonly Light[] = [
   [0.724, 0.518, 0.155, 1.0], // Home: behind the host peak, low enough to clear the header
-  [1.8, 0.5, 0.24, -0.45], // Work: a wide sky glow over the bridge and the town
-  [2.85, 0.47, 0.11, 0.62], // Writing: a low moon glow over the lake, glittering in it
-  [3.8, 0.4, 0.26, -0.42], // Résumé: a morning haze behind the terraced hill
-  [4.8, 0.45, 0.22, 0.55], // Contact: a pale dawn over the crossing, a glint on the water
-  [5.7, 0.7, 0.3, -0.35], // 404
+  [1.86, 0.52, 0.22, -0.4], // About: a soft sky glow over the valley's east end, toward the town
+  [2.8, 0.5, 0.24, -0.45], // Work: a wide sky glow over the bridge and the town
+  [3.85, 0.47, 0.11, 0.62], // Writing: a low moon glow over the lake, glittering in it
+  [4.8, 0.4, 0.26, -0.42], // Résumé: a morning haze behind the terraced hill
+  [5.8, 0.45, 0.22, 0.55], // Contact: a pale dawn over the crossing, a glint on the water
+  [6.7, 0.7, 0.3, -0.35], // 404
 ];
 
-/** The GLSL lightK0(k): the table above (k outside 0..5: none). */
+/** The GLSL lightK0(k): the table above (k outside its rows: none). */
 export function lightsGLSL(): string {
   const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
   const rows = LIGHTS.map((L, k) => {

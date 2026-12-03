@@ -5,7 +5,6 @@ import path from 'node:path';
 import { home } from '@content/pages/home';
 import { work } from '@content/pages/work';
 import { contact } from '@content/pages/contact';
-import { site } from '@content/site';
 import { resume } from '@/features/resume/resume';
 import { placeForPath } from '@/features/landscape/places';
 import { plain } from '@/lib/markup';
@@ -339,30 +338,41 @@ export function buildCorpus(): Corpus {
     });
   };
 
-  // Home: its sections across the mountain, in the page's order
+  // Home: who he is, Now (when it has lines) and the games, across the mountain, in the page's order (Now's own lead
+  // is About's line, filed there)
   const h = home;
   const hf = 'content/pages/home.ts';
   const mountain = (i: number) => spread(i, 5, 0.3, 0.9);
   emit('home', '/', 'Home', [
-    ...h.hero.lead.map((t) => unit(hf, 'First screen', t, mountain(0))),
-    ...h.about.paragraphs.map((t) => unit(hf, 'About me', t, mountain(1), 'about-title')),
-    unit('content/site.ts', 'About me', site.bio, mountain(1), 'about-title'),
-    ...h.workOn.rows.flatMap((r) => [
-      { ...unit(hf, 'What I work on', r.title, mountain(2), 'work-on-title'), title: true as const },
-      unit(hf, 'What I work on', r.line, mountain(2), 'work-on-title'),
-    ]),
+    unit(hf, 'First screen', h.first.me, mountain(0)),
     ...h.now.lines.map((l) => unit(hf, 'Now', `${l.label}: ${l.text}`, mountain(3), 'now-title')),
-    unit(hf, 'Say hello', h.hello.line, mountain(4), 'say-hello-title'),
+    unit(hf, 'Games', h.games.line, mountain(3), 'games-title'),
+    unit(
+      hf,
+      'Games',
+      `${h.games.title}: ${h.games.together.map((g) => g.name).join(', ')}.`,
+      mountain(3),
+      'games-title',
+    ),
+    unit(
+      hf,
+      'Games',
+      `${h.games.lately}: ${h.games.console.map((g) => g.name).join(', ')}.`,
+      mountain(3),
+      'games-title',
+    ),
+  ]);
+  // About: his title line under the page's title, then his own paragraphs, on the same mountain
+  emit('about', '/about/', 'About', [
+    unit(hf, 'About', h.first.title, mountain(1)),
+    ...h.about.paragraphs.map((t) => unit(hf, 'About me', t, mountain(1), 'about-title')),
   ]);
 
-  // Work: the index's own words, at the town's own view
+  // Projects: the page's own words, at the town's own view
   const wf = 'content/pages/work.ts';
-  emit('work', '/work/', 'Work', [
-    unit(wf, 'Work', work.intro, null),
-    unit(wf, 'How I build', work.build.statement, null, 'build-title'),
-    unit(wf, 'How I build', work.build.line, null, 'build-title'),
-    ...work.build.diagram.steps.map((t) => unit(wf, 'How I build', t, null, 'build-title')),
-    unit(wf, 'In the open', work.open.intro, null, 'open'),
+  emit('work', '/work/', work.title, [
+    unit(wf, work.title, work.intro, null),
+    unit(wf, work.index.section, work.index.intro, null, 'six-title'),
   ]);
 
   // the six cases: each its own quay along the town, by its order in the index
@@ -380,8 +390,9 @@ export function buildCorpus(): Corpus {
     ]);
   });
 
-  // each note on the lake (Writing's own intro is one short sentence, so it is not a passage)
-  for (const n of mdxFiles('content/writing'))
+  // each note on the lake (Writing's own intro is one short sentence, so it is not a passage); never a draft, which
+  // the live site does not carry (frontMatter reads every scalar as text: `draft: true` is "true")
+  for (const n of mdxFiles('content/writing').filter((f) => String(f.data.draft) !== 'true'))
     emit(
       `note.${n.slug}`,
       `/writing/${n.slug}/`,
@@ -416,7 +427,11 @@ export function buildCorpus(): Corpus {
 
   // Contact, at the ferry (the crossing's own view)
   const cf = 'content/pages/contact.ts';
-  emit('contact', '/contact/', 'Contact', [unit(cf, 'Contact', contact.intro, null)]);
+  // (the invitation and the line about answering under it: one passage, as the page sets them)
+  emit('contact', '/contact/', 'Contact', [
+    unit(cf, 'Contact', contact.intro, null),
+    unit(cf, 'Contact', contact.response, null),
+  ]);
 
   const hash = sha8(chunks.map((c) => c.text).join('\n'));
   return { chunks, files: [...files.values()], hash };

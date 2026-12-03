@@ -30,6 +30,7 @@ import { VEILS, TRAIL, LIFE } from './shaders';
 import { paletteName } from './palette';
 import { figureMeta } from './figure-meta';
 import { el } from '../elements';
+import { BAND } from '../band';
 import { createFigureSource, type FigureSource } from './figure-source';
 import { framingAt, pageSpec, layerScaleAt, SCENES } from './compose';
 import type { Distance, Framing, Spec, WindowKind } from './compose';
@@ -49,15 +50,12 @@ export interface EngineHandle extends LandscapeHandle {
 
 const S_SCENE = 2, S_PRESENT = 4, S_MEASURE = 8, S_SCROLL = 16, S_ALL = 31;   // dirty flags
 const ARRIVE_END = 1.7;   // s, the bloom is over (matches the shader's "settled")
-const LONG_CAP = 1920;    // internal buffer: long side cap
+const LONG_CAP = 3072;    // internal buffer: long side cap (the canvas is the band: 1 / BAND.zoom of the window wide)
 const AMBIENT_MS = 70;    // drifting mist: < 15 fps on every GPU
 // THE PLATES: the stage developed into the page's own layers on wide screens (see the controller's section)
 const PLATE_MS = 33;      // their small life: <= 30 fps, and only the part of a plate that holds it is repainted
-const PLATE_IDLE = 300000;   // ...asleep after five minutes without input (a part of a plate costs little)
+const PLATE_IDLE = 60000;    // ...asleep after a minute without input (the band is on every screen of every page)
 const PLATE_TILE = 2048;  // a plate is developed in tiles no larger than this (and never larger than the darkroom)
-/** How far down the far layer's top is held under the header's band (CSS px: the band's foot, the ease below it and
- *  its billows), which is also the scroll over which the page lets that plate go. */
-const PLATE_BAND = 320;
 const POINTER_MS = 33;    // the wake: <= 30 fps
 const IDLE_MS = 45000;    // no pointer / scroll / key / visibility input for this long: the drift...
 const EASE_OUT_MS = 2000; // ...eases to a stop over ~2 s (the loop then sleeps)
@@ -181,6 +179,9 @@ const STAGE_AT: Record<number, Partial<StageTunables>> = {
   4: { sink: [0.02, 0.1, 0.2], air: 0.85, foot: 1, seed: 0.81, botF: 0.35 },    // Contact, the crossing
 };
 const PLACE_KEYS = ['sink', 'air', 'foot', 'seed', 'botF'] as const;
+/** How far above the near planes' foot their cloud belt reaches (scene heights: shaders.ts b2y, its billows and its
+ *  falloff): the near layer's crop starts no lower. */
+const NEAR_BELT = 0.31;
 // Where the stage is not painted (below 1200 px, or a stage given up: stageVeto), a living page's strip and closing are
 // each painted at rest, on a hardware GPU, as two depth layers: the back (the sky and the far ranges) and the front
 // (the place: its planes from `split` on, with its figures), which drifts sideways over the back with the scroll
@@ -204,8 +205,8 @@ const PART = {
  * from the east (drift, box widths), and the windows into the painting take their east-going, level poses (GLIMPSE).
  */
 const UNROLL = {
-  share: 0.6,        // of the way from this page's hero to the next place's
-  reach: 0.35,       // stretches: Contact's travel (no next place; the crossing's open water runs on)
+  share: BAND.share, // of the way from this page's hero to the next place's (band.ts: the page's styles use it too)
+  reach: BAND.reach, // stretches: Contact's travel (no next place; the crossing's open water runs on)
   maxRate: 0.75,     // CSS px of travel per CSS px of scroll at most (a short page travels less; the pan carries more)
   holdAt: 0.25,      // a place's last named thing (compose.ts Frame.holdU) stops the travel this far into the margin
                      // (of the margin's width, from the reading column's edge): the margin shows a drawn place to the end
@@ -536,6 +537,10 @@ interface Stage {
   wvis: number;
   wvisX: number;
   ext: number;
+  /** ...and the reach the far (combined) layer on show was painted with: `ext` is the reach being painted for, and
+   *  the far layer is repainted last (stage(): single to three layers, one a frame), so until it is, what is shown
+   *  is still as wide as this. */
+  extFar: number;
   ok: boolean;
   single: boolean;
   alloc: boolean;
@@ -833,7 +838,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   // full size, into the far layer's view.
   const st: Stage = {
     layers: STAGE_IDS.map((id) => ({ id, key: '', painted: false, pending: false, draft: false, crop: [0, 0, 1, 1] })),
-    buf: null, samples: 0, view: new Float32Array(4), fr: null, left: 0, wvis: 1, wvisX: 1, ext: 0, ok: false, single: true, alloc: false,
+    buf: null, samples: 0, view: new Float32Array(4), fr: null, left: 0, wvis: 1, wvisX: 1, ext: 0, extFar: 0, ok: false, single: true, alloc: false,
     topDoc: 0, bottomDoc: 0, stripVis: false, slidePx: 0, slideK: 0, slideT: 0,
     glide: false, sepK: 1,   // the pose glides to its targets (after a pan); the far layer's own depth (0 while combined)
     offsets: new Float32Array(12), k: new Float32Array(4), sea: new Float32Array(4), rects: new Float32Array(12),
@@ -906,7 +911,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   let drawnFigs = false;     // the first full scene is up (a layer ready before it follows the bloom instead of fading)
   const figSource = () => (figSrc ??= createFigureSource());
   const layerScale = (k: number) => {
-    if (cls === 'wide') return Math.round(Math.min(cssW || innerWidth, 1700) / 40) * 40;
+    if (cls === 'wide') return Math.round(Math.min(innerWidth, 1700) / 40) * 40;   // (the window's width: the canvas is the band, wider)
     return layerScaleAt(k, cls, cssW || innerWidth);
   };
   /** The closing's layer scale at stretch k: the strip's when the closing shows it within LAYER_SHARE, else its own
@@ -1193,10 +1198,11 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   // ---------------------------------------------------------------- sizing
   function resize(force = false) {
     if (!renderer) return false;
-    const r = surface.getBoundingClientRect();
-    const w = Math.round(r.width) || innerWidth;
-    const h = Math.round(r.height) || innerHeight;
-    rect = { left: r.left, top: r.top, width: w, height: h };
+    // (the canvas's layout size, never its rect: it is the band's own box (styles/band.css: 1 / BAND.zoom of the
+    // window's width, the band's height), which a scroll scales; at the page's top its origin is the viewport's)
+    const w = Math.round(surface.clientWidth) || innerWidth;
+    const h = Math.round(surface.clientHeight) || innerHeight;
+    rect = { left: 0, top: 0, width: w, height: h };
     const c = classNow();
     const clsChanged = c !== cls;
     cls = c;
@@ -1478,8 +1484,8 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       const k = Math.min(STRETCH_COUNT - 1, Math.max(0, Math.round(tween ? tween.to : stretch)));
       const box = { width: sb0.width, height: sb0.height, keepoutRight: wins[0].keepR, ...insideBox() };
       const A = framingAt(k, 'wide', box, 'strip');
-      // (the next place on the chain: Home → Work → Writing → the Résumé → Contact; the 404 is off the map)
-      const B = k <= 3 ? framingAt(k + 1, 'wide', { ...box, inside: false, insideU: undefined }, 'strip') : null;
+      // (the next place on the chain: Home → About → Work → Writing → the Résumé → Contact; the 404 is off the map)
+      const B = k < STRETCH_COUNT - 2 ? framingAt(k + 1, 'wide', { ...box, inside: false, insideU: undefined }, 'strip') : null;
       const travel = B ? UNROLL.share * Math.max(0, B.worldLeft - A.worldLeft) : UNROLL.reach;
       const maxY = Math.max(0, document.documentElement.scrollHeight - innerHeight);
       let px = Math.min(travel * A.scale, UNROLL.maxRate * maxY);
@@ -1929,6 +1935,8 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     // next place comes in from the east as the painting slides), a pan's combined layer as wide as the slide still is;
     // and with the same ridge columns per CSS px as the viewport-wide painting (the extension rounds up to whole
     // columns), so the rest frame keeps its silhouettes to the pixel.
+    // (THE BAND: the canvas is the band's own box, 1 / BAND.zoom of the window's width, so the settled band is full of
+    // painting; the reach below is the page's travel beyond that)
     const left0 = Math.max(0, -st.slidePx) * (single ? st.slideK : 1);
     // (every layer wider than its furthest travel by 64 px, so no crop's edge can come into view)
     const sBase = Math.min(1536, Math.max(320, Math.round(W / 1.25)));
@@ -1952,6 +1960,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     const kr = wins[0].keepR !== null && wins[0].keepR > 0 ? wins[0].keepR + sb.left : null;
     const keep = kr !== null ? new Float32Array([kr / cssWX, 1, 140 / cssWX, (kr + 40) / cssWX]) : new Float32Array(4);
     const P = resolve(curSpec, 1.6);
+    const sp0 = T.split;
     const vis = slots.filter((s) => s.k > 0.001 && st.left + st.wvisX > s.L.meta.rect[0] && st.left < s.L.meta.rect[1]);
     const fk = (f: FigureSlot | null) => (f ? `${f.id}@${f.k.toFixed(2)}` : '-');
     // the ridges (shared by the three layers: a crop reads them at its own columns) and the crops, per geometry
@@ -1960,7 +1969,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     if (geo !== st.geo || !st.buf) {
       st.buf = buildRidges(samples, { left: st.left, wvis: st.wvisX, aspect: cssWX * unit, palette, pigment: 1 }, P, st.buf);
       st.samples = samples;
-      stageCrops(unit, top, kr, cssWX);
+      stageCrops(unit, top, kr, cssWX, P.foot[sp0[1]] + NEAR_BELT);
       st.geo = geo;
     }
     const base = [geo, U0.draft ? 'd' : 'f', mode, arrive.toFixed(3)].join('|');
@@ -2011,6 +2020,8 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       L.pending = !ok;
       L.key = ok ? job.key : '';
       L.painted = L.painted || ok;
+      // (the far layer is painted: it is as wide as the reach now, and so is its plate)
+      if (ok && job.j === 0) { st.extFar = st.ext; st.rects.set([0, 0, cssWX / (cssW || 1), 1], 0); }
       L.draft = !!U.draft;
       done = done && ok;
       if (ok) { if (U.draft) { counts.drafts++; counts.draftAt = Math.round(performance.now()); } else counts.fullAt = Math.round(performance.now()); }
@@ -2026,7 +2037,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
    * from their highest crest or figure down to the line below which the sea always covers them (the sea keeps to the
    * deepest sink: a layer that sinks less shows at most that difference more of itself).
    */
-  function stageCrops(unit: number, top: number, kr: number | null, cssWX = cssW) {
+  function stageCrops(unit: number, top: number, kr: number | null, cssWX = cssW, nearBelt = -Infinity) {
     const sp = T.split, n = st.samples, buf = st.buf!;   // (paintStage has just built the ridges)
     // (left of the keep-out's mist a layer is clear)
     const x0 = kr !== null ? Math.max(0, Math.floor(kr - 240)) : 0;
@@ -2041,6 +2052,9 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       // (the crops start at the crests and the figures: less to paint and to hold, the reach being wider)
       for (const m of figs) if (m.plane >= lo && m.plane <= hi && m.rect[1] > st.left && m.rect[0] < st.left + st.wvisX) h = Math.max(h, m.rect[3]);
       h += 0.03;                                                                // soft ink edges, crest texture
+      // (the near layer also holds the cloud belt that lies over the near planes: where their crests are low, the
+      // lake and the crossing, a crop at the crests would cut the belt across in a ruled line)
+      if (i === 1) h = Math.max(h, nearBelt);
       let y0 = Math.min(cssH - 8, Math.max(0, Math.floor((top - h) / unit)));
       const below = rest + (seaSink() - T.sink[i + 1]) + T.billow * 0.75 + T.soft;
       let y1 = T.seaK >= 0.99 ? Math.min(cssH, Math.max(y0 + 8, Math.ceil(below * vh) + 6)) : cssH;
@@ -2053,7 +2067,9 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       const R = st.rects;
       R.set([x0 / cssW, 1 - y1 / vh, cssWX / cssW, 1 - y0 / vh], (i + 1) * 4);
     });
-    st.rects.set([0, 0, cssWX / (cssW || 1), 1], 0);   // (the far layer's width, viewports: the unroll paints it as wide as the reach)
+    // (the far layer's own width, viewports, is set when it is painted: stage(). Until then the one on show keeps the
+    // width it was painted with, or a wider reach would stretch it for the frames before its turn)
+    if (!st.layers[0].painted) { st.rects.set([0, 0, cssWX / (cssW || 1), 1], 0); st.extFar = st.ext; }
   }
   /** The stage's present uniforms: each layer's slide, alpha and crop, the sea, and the inner places' soft crops, footer
    *  and grade. */
@@ -2362,7 +2378,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
 
   // ---------------------------------------------------------------- THE PLATES: the stage, developed
   /** How far right the stage's life may lie (canvas uv x): the screen, or on the plates the layers' whole painted width. */
-  const lifeXMax = () => (platesOn() ? (cssW + st.ext) / (cssW || 1) : 1);
+  const lifeXMax = () => (platesOn() ? (cssW + st.extFar) / (cssW || 1) : 1);
   let pageMaxY = 0;
   /** Is any of the plates' life on screen now? What rides the stage has gone west with the page's scroll (off the
    *  screen's edge); what is pinned to the frame is always there. */
@@ -2387,15 +2403,14 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   function plateList(pin: PlateBox | null): Plate[] {
     const out: Plate[] = [];
     const vh = cssH || 1, s = W / (cssW || 1);
-    const wx = cssW + st.ext;                       // the layers' painted width (CSS px)
+    // the layers' painted width (CSS px). While the stage is still one combined layer (just after a pan), that is the
+    // width the far layer on show was painted with, not the reach the three layers are being painted for
+    const wx = cssW + (st.single ? st.extFar : st.ext);
     const P = (kind: PlateKind, l: number, t: number, w: number, h: number): Plate => ({ kind, css: [l, t, w, h],
       uv: [l / cssW, 1 - (t + h) / vh, w / cssW, h / vh], px: [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))] });
-    // the far plate travels west with the rest, so it holds the sky whole; its top under the header's paper band (the
-    // sky's way out of the paper: shaders.ts, the band) is a plate of its own over it, the far plate's own rows, pixel
-    // for pixel, so the two meet without a line
+    // the far plate travels west with the rest, so it holds the sky whole (the header stands on the sky itself)
     const far = P(1, 0, 0, wx, cssH);
-    const bp = Math.min(far.px[1], Math.round(PLATE_BAND * s));
-    out.push(far, { ...P(10, 0, 0, far.css[2], (bp / far.px[1]) * cssH), px: [far.px[0], bp], off: far.px[1] - bp });
+    out.push(far);
     if (!st.single) for (let j = 1; j < 3; j++) {
       const c = st.layers[j].crop;
       if (c && st.layers[j].painted && c[2] > c[0] && c[3] > c[1]) out.push(P((j + 1) as PlateKind, c[0], c[1], c[2] - c[0], c[3] - c[1]));
@@ -2461,7 +2476,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     return {
       boxes,
       travel: Math.max(0, Math.round(-st.slidePx * 100) / 100),
-      maxY: Math.max(1, Math.round(pageMaxY)), band: PLATE_BAND,
+      maxY: Math.max(1, Math.round(pageMaxY)),
       still: quantized(),
     };
   }
@@ -2506,10 +2521,9 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       if (B.kind === 5) continue;
       const e = plateCanvas(B.kind);
       // (the band's plate lies over the far plate's top: what moves on the far plate there moves on it too)
-      const holds = B.kind === lk || (B.kind === 10 && lk === 1);
+      const holds = B.kind === lk;
       if (all || (e && (e.c.width !== B.px[0] || e.c.height !== B.px[1]))) { develop(Uf, B); if (holds && u) plateLast.set(B.kind, platePart(B, u)); continue; }
       if (!holds || !u || !seen) continue;
-      if (B.kind === 10 && (window.scrollY || 0) > PLATE_BAND) continue;   // (let go: nothing of it shows)
       const now = platePart(B, u);
       develop(Uf, B, partUnion(plateLast.get(B.kind), now));
       plateLast.set(B.kind, now);
@@ -2524,7 +2538,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       sink!.developed?.(6);
     }
     // a plate the stage does not hold now is blank
-    for (const k of [2, 3, 4, 5, 10] as PlateKind[]) if (!list.some((B) => B.kind === k)) { const e = plateCtx.get(k); if (e && e.c.width > 1) { e.c.width = 1; e.c.height = 1; } }
+    for (const k of [2, 3, 4, 5] as PlateKind[]) if (!list.some((B) => B.kind === k)) { const e = plateCtx.get(k); if (e && e.c.width > 1) { e.c.width = 1; e.c.height = 1; } }
     if (!platesShown) { platesShown = true; sink!.show(true); }
     // the darkroom is only as large as what still moves (every copy out of it copies the whole of it): after the
     // plates were developed whole it shrinks to the largest moving part; a larger part grows it again (gl.ts plate)
@@ -2767,7 +2781,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       const rx = 78 / (cssW || 1), ry = 78 / 3.4 / vh + 8 / vh;
       U[0] = Math.min(U[0], p[0] - rx); U[1] = Math.min(U[1], p[1] - ry); U[2] = Math.max(U[2], p[0] + rx); U[3] = Math.max(U[3], p[1] + ry);
     });
-    stirKU.set([stirs.length ? 1 : 0, 0, stage ? cssW / ((cssW + st.ext) || 1) : 1, 0]);
+    stirKU.set([stirs.length ? 1 : 0, 0, stage ? cssW / ((cssW + st.extFar) || 1) : 1, 0]);
     // where each kind's run starts (shimmer, smoke, willow, sprite), the count, the view
     const from = (k: number) => { let i = 0; while (i < lifeN && lifeA[i * 4] < k) i++; return i; };
     lifeTs.set([from(1), from(2), from(3), from(4), lifeN, lv.t, 0, 0]);

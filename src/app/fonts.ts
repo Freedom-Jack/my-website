@@ -1,35 +1,33 @@
-import { Familjen_Grotesk, Sofia_Sans_Extra_Condensed } from 'next/font/google';
-
-// Two web faces, self-hosted by next/font at build time (no request to Google from the visitor), about 35 KB in all
-// (the budget: at most two files and 45 KB before the LCP):
-//   the name face, Sofia Sans Extra Condensed 900 (~16 KB): the name, the page titles, the figures;
-//   the reading face, Familjen Grotesk, one variable Latin file for every weight 400–700 (~19 KB): everything read or
-//   pressed. Facts (dates, figures, labels) are set in the system mono stack (tokens.css --font-code), 0 KB.
-// Their family names go first in tokens.css's stacks (fontFaces, below), ahead of the hand-measured,
-// metric-matched local fallbacks. The seal's one glyph is an outline in components/ui/Seal: no CJK font is loaded at all.
-
-/** Body, UI and headings: variable (wght 400–700), one static Latin subset. */
-const bodyFace = Familjen_Grotesk({
-  subsets: ['latin'],
-  display: 'swap',
-  adjustFontFallback: false,
-});
-
-/** The name, the page titles and the figures (Sofia Sans Extra Condensed 900). */
-const nameFace = Sofia_Sans_Extra_Condensed({
-  subsets: ['latin'],
-  weight: '900',
-  display: 'swap',
-  adjustFontFallback: false,
-});
+import localFont from 'next/font/local';
 
 /**
- * The faces' own family names only, as --font-*-face on <html>. next/font's own variables also list a generated
- * Arial-based fallback (it adds one even with adjustFontFallback off), which would stand in before the
- * hand-measured fallbacks of tokens.css, and draw glyphs no subset carries (the "→" of "All writing →") in Arial.
+ * Two voices, two files, about 52 KB, served from this site (src/app/fonts, SIL Open Font License 1.1: see
+ * src/app/fonts/NOTICE.md), each trimmed to the characters the site sets:
+ *   the ink     Shippori Mincho B1, weight 500: the Latin of a Ming-style book face, its corners softened as ink
+ *               bleeds into paper. Headings, a page's opening sentence, figures;
+ *   the text    Hanken Grotesk, one variable file (400 to 700): everything read or pressed, and the small labels.
+ * Both are preloaded (the first screen sets both). Each comes with a metric-matched local fallback (next/font), so
+ * the swap moves nothing. What is inscribed in the painting is not type at all: it is drawn
+ * (components/page/Inscription).
  */
-const first = (family: string) => family.split(',')[0]!.trim();
-export const fontFaces = {
-  '--font-body-face': first(bodyFace.style.fontFamily),
-  '--font-name-face': first(nameFace.style.fontFamily),
-} as Record<string, string>;
+const ink = localFont({
+  src: './fonts/shippori-mincho-b1-500.woff2',
+  weight: '500',
+  style: 'normal',
+  display: 'swap',
+  variable: '--font-ink-face',
+  adjustFontFallback: 'Times New Roman',
+  fallback: ['Iowan Old Style', 'Palatino', 'Georgia', 'serif'],
+});
+
+const text = localFont({
+  src: './fonts/hanken-grotesk.woff2',
+  weight: '400 700',
+  display: 'swap',
+  variable: '--font-text-face',
+  adjustFontFallback: 'Arial',
+  fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+});
+
+/** The two faces' variables, as classes for <html>. */
+export const fontClasses = `${ink.variable} ${text.variable}`;

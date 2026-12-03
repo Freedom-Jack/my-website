@@ -14,29 +14,35 @@
 export const QUESTIONS: [opens: string, questions: string[]][] = [
   // ---------------------------------------------------------------- Home
   [
-    'Lead AI/ML Architect at CGI’s AI Center of Excellence in Toronto. I design',
+    'I build AI for a living.',
     [
       'Who are you?',
+      'Who is Qijin Xu?',
+      'Who is Jack Xu?',
       'What do you do?',
       'Tell me about yourself',
+      'What do you do for a living?',
+    ],
+  ],
+  [
+    'Lead AI/ML Architect, CGI AI Center of Excellence.',
+    [
       'What is your job?',
       'What is your job title?',
       'What is your current role?',
       'Where do you work?',
       'Which company do you work for?',
-      'Where are you based?',
-      'What city are you in?',
-      'What kind of AI do you build?',
-      'Which industries do you work in?',
     ],
   ],
   [
-    'Right now I’m leading an agent',
-    ['What are you working on right now?', 'What is your current project?', 'What are you leading at the moment?'],
-  ],
-  [
     'I’ve spent the last five years',
-    ['How long have you worked in AI?', 'How many years of experience do you have?', 'What is your background?'],
+    [
+      'How long have you worked in AI?',
+      'How many years of experience do you have?',
+      'What is your background?',
+      'What kind of AI do you build?',
+      'Give me a short bio',
+    ],
   ],
   [
     'Along the way the work earned two CGI Impact Awards',
@@ -72,80 +78,34 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
       'Do you play video games?',
     ],
   ],
-  ['Qijin Xu is a Lead AI/ML Architect', ['Who is Qijin Xu?', 'Who is Jack Xu?', 'Give me a short bio']],
   [
-    'About 90% of questions resolved without a person, for 50,000+',
+    'The ones I play with others are all on China’s servers.',
     [
-      'How many users did the insurance assistant serve?',
-      'How well did the support assistant work?',
-      'What share of questions did the assistant resolve on its own?',
+      'What games do you play?',
+      'Which games are you playing?',
+      'Can we play together?',
+      'Which server do you play on?',
+      'Do you play on Chinese servers?',
+      'Do you play gacha games?',
     ],
   ],
   [
-    'An agent that documents legacy code in a proprietary language and pulls out',
-    ['How much manual work will the agent save?', 'What does the legacy code agent pull out?'],
-  ],
-  [
-    '99.9% uptime on Canada’s largest auto-insurance',
-    ['What was the uptime of the database?', 'How big was the policy-history database?'],
-  ],
-  [
-    'Building: an agent memory system',
+    'Games: Arknights',
     [
-      'What are you building now?',
-      'What are you building in your own time?',
-      'What is Logic Foundry?',
-      'Are you working on agent memory?',
+      'Do you play Arknights?',
+      'Do you play Wuthering Waves?',
+      'Do you play Azur Promilia?',
+      'What mobile games do you play?',
     ],
   ],
-  ['Exploring: an AI-powered stock app.', ['What are you exploring?', 'What are you curious about lately?']],
   [
-    'For collaborations on production AI, or an invitation',
+    'Lately on console:',
     [
-      'How can I contact you?',
-      'What is your email address?',
-      'How do I reach you?',
-      'Are you on LinkedIn?',
-      'Are you on GitHub?',
-      'Can I invite you to speak?',
-      'Can we work together?',
-      'Are you open to collaborations?',
-      // (the site says nothing about new roles: such a question is shown where to write, nothing more)
-      'Are you open to new opportunities?',
-      'Can I hire you?',
-    ],
-  ],
-
-  // ---------------------------------------------------------------- Work
-  [
-    'Most of what I build runs inside client systems',
-    ['Can I see your code?', 'Is your work open source?', 'Why is the code not public?'],
-  ],
-  [
-    'A model is only as good as the system around it.',
-    ['What is your philosophy on AI?', 'What do you believe about building AI?', 'What matters most in an AI system?'],
-  ],
-  [
-    'For five years I’ve built those systems',
-    ['How do you build AI systems?', 'What does your architecture look like?', 'What are the layers of your systems?'],
-  ],
-  ['Lineage records where each piece of data came from', ['What is data lineage?', 'Do you use OpenLineage?']],
-  [
-    'The prepared data is indexed for search',
-    ['Which vector database do you use?', 'Do you use FAISS or Pinecone?', 'How do you index data for search?'],
-  ],
-  [
-    'A request reaches the agent workflow',
-    ['How do your agents decide what to do next?', 'What runs your agent workflows?'],
-  ],
-  ['The workflow calls vLLM-served models', ['How do you serve language models?', 'Do you host your own models?']],
-  [
-    'Guardrails: PII filtering keeps',
-    [
-      'What guardrails do you use?',
-      'How do you keep AI output safe?',
-      'How do you keep personal data out of a model?',
-      'How do you make sure the output is well-formed?',
+      'What console games do you play?',
+      'Do you play on PS5 or Steam?',
+      'Have you played GTA 6?',
+      'Have you played Black Myth: Wukong?',
+      'Do you play Monster Hunter?',
     ],
   ],
 
@@ -154,8 +114,12 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
     'An agent that reads legacy code in a proprietary language, documents it',
     [
       'What is the proprietary language agent?',
+      'What are you working on right now?',
+      'What is your current project?',
       'Tell me about the legacy code project',
       'What does the code agent do?',
+      'How much manual work will the agent save?',
+      'What does the legacy code agent pull out?',
     ],
   ],
   [
@@ -205,6 +169,9 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
       'What was the return on investment?',
       'What was the ROI of the chatbot?',
       'Did the assistant win an award?',
+      'How many users did the insurance assistant serve?',
+      'How well did the support assistant work?',
+      'What share of questions did the assistant resolve on its own?',
     ],
   ],
   ['The system runs across Azure, AWS and GCP.', ['Which clouds does the assistant run on?']],
@@ -261,7 +228,13 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
   // ---------------------------------------------------------------- hockey vision
   [
     'Models that watch a hockey broadcast',
-    ['What is the hockey project?', 'Have you worked in computer vision?', 'Tell me about the hockey video work'],
+    [
+      'What is the hockey project?',
+      'Have you worked in computer vision?',
+      'Tell me about the hockey video work',
+      'What was the uptime of the database?',
+      'How big was the policy-history database?',
+    ],
   ],
   ['AttentiveVision, a startup co-founded', ['What is AttentiveVision?', 'Who was the hockey project for?']],
   [
@@ -270,6 +243,8 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
       'What was your part in the hockey project?',
       'How did you track the players?',
       'Which models did you train for hockey video?',
+      'Have you used active learning?',
+      'How did you label the hockey data?',
     ],
   ],
   [
@@ -295,7 +270,7 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
 
   // ---------------------------------------------------------------- the Résumé
   [
-    'CGI Impact Award 2026: led development of an LLM-powered email agent',
+    'CGI Impact Award 2026: Led development of an LLM-powered Email Agent',
     ['What was the 2026 Impact Award for?', 'Tell me about the email agent', 'Have you built an email agent?'],
   ],
   [
@@ -316,28 +291,15 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
       'Which banks have you worked with?',
     ],
   ],
-  ['CGI Impact Award 2024: architected and shipped', ['What was the 2024 Impact Award for?']],
-  ['Automated AxiomSL rule updates at RBC', ['Have you worked with RBC?']],
-  [
-    'Built an event-detection annotation loop',
-    ['Have you used active learning?', 'How did you label the hockey data?'],
-  ],
-  [
-    'Built features in React, TypeScript, and Node.js',
-    [
-      'Do you have front-end experience?',
-      'Have you worked with React?',
-      'What did you do as an intern?',
-      'Did you work at TELUS?',
-    ],
-  ],
+  ['CGI Impact Award 2024: Architected and shipped', ['What was the 2024 Impact Award for?']],
+  ['Automated AxiomSL regulatory rule updates at RBC', ['Have you worked with RBC?']],
   [
     'Lead AI/ML Architect and Tech Lead at CGI’s AI Center of Excellence with 5+ years',
     ['Summarize your career', 'What is your professional summary?', 'What are your strengths?'],
   ],
   ['Python, Java, Go, SQL', ['What programming languages do you know?', 'Which languages do you code in?']],
   [
-    'PyTorch, JAX, LangGraph, RAG, agent workflows',
+    'PyTorch, LangGraph, Retrieval-Augmented Generation (RAG), AI agents',
     ['What is your tech stack?', 'What AI frameworks do you use?', 'Do you use the Model Context Protocol?'],
   ],
   ['Apache Spark, Kafka, Airflow', ['What data tools do you use?', 'Do you know Spark?', 'Do you use Airflow?']],
@@ -346,7 +308,7 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
     ['Which cloud platforms have you used?', 'What infrastructure tools do you use?'],
   ],
   [
-    'B.Sc. Computer Science, Specialized Honours',
+    'Bachelor of Science in Computer Science, Specialized Honours',
     ['What degree do you have?', 'What did you study?', 'What is your education?'],
   ],
   ['York University', ['Where did you study?', 'Which university did you attend?', 'Where did you go to school?']],
@@ -360,7 +322,23 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
 
   // ---------------------------------------------------------------- Contact
   [
-    'I’m always glad to hear about collaborations',
-    ['What would you like to hear about?', 'Do you give talks?', 'Do you write about AI?'],
+    'Work, an idea, a question, or just to say hello',
+    [
+      'What would you like to hear about?',
+      'How can I contact you?',
+      'What is your email address?',
+      'How do I reach you?',
+      'Are you on LinkedIn?',
+      'Are you on GitHub?',
+      'Can I invite you to speak?',
+      'Can we work together?',
+      'Are you open to collaborations?',
+      'Are you open to new opportunities?',
+      'Can I hire you?',
+      'Most of what I build runs inside client systems',
+      'Can I see your code?',
+      'Is your work open source?',
+      'Why is the code not public?',
+    ],
   ],
 ];

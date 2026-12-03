@@ -1,5 +1,5 @@
 // sets/terraces.ts — Résumé (stretch 3): the terraced fields of his record, stepping down to the shore. The two low
-// hills of plane 2 (the shader's tech.terr bands give them their pale malachite body) are cut into terraces, in rows
+// hills of plane 2 (the shader's tech.terr bands give them their azurite body, a breath of malachite in it) are cut into terraces, in rows
 // like a record. Each terrace wall is a level line (a field is flat: the water in it lies level), so its dry-brush lip
 // runs across the hill's face, sagging a little where the hill swells toward the viewer, bending down over each spur
 // and back into each gully, and meeting the hill's outline at its ends; the walls nest, never cross. Under each lip
@@ -13,17 +13,19 @@
 //
 // A figure set (figures.ts, THE SET API): meta + draw(env), in world px. Painted on plane 2 after its ink and before
 // its mist band (phase 0): plane 2's mist softens the lowest terraces, and plane 3's hills in front cover the rest.
-// Ground: plane 2's crest from planeTop, rounded here the way ridges.ts rounds terraced planes (the engine
-// rounds per view, by 3.5 % of the view's width; this uses a fixed radius between the wide and phone views, within
-// ~0.004 scene heights of both), so the lips stop a few px inside the outline, and the trees on the crowns stand a
-// little under it. The walls are drawn here, not registered to the shader's lips (those follow the crest; these are
+// Ground: plane 2's crest from planeTop, rounded here the way ridges.ts rounds terraced planes (by the same radius
+// in the world, ROUND_TERR), so the lips stop a few px inside the outline, and the trees on the crowns stand a little
+// under it. The walls are drawn here, not registered to the shader's lips (those follow the crest; these are
 // level), which stay underneath as a faint texture.
 
 import {
   REF_PX, VH_PX, SCENE_FIELDS, planeTop, sceneField, streams, vnoise, mix, mix3, clamp01, smooth, stroke, wash, softWash,
-  runs, ellipse, anchor, D, type Env, type FigureMeta, type Pt, type Rng, type RGB,
+  runs, ellipse, anchor, D, type Env, type FigureMeta, type Pt, type Rng,
 } from '../figures';
 import type { Resolved } from '../compose';
+import { ROUND_TERR } from '../ridges';
+import { el } from '../../elements';
+import { Ink, noiseTable, folk } from './market';
 
 /** The set's stretch: every world x below is K + its offset (move the place by changing K). */
 const K = 3;
@@ -35,7 +37,8 @@ const SEED = 11;
 
 // ---------------------------------------------------------------- the ground (plane 2, as the engine rounds it)
 const DU = 0.002;          // ground samples, in stretches
-const ROUND_R = 0.033;     // the terraced planes' rounding radius, in stretches (ridges.ts: 3.5 % of the view)
+const ROUND_R = ROUND_TERR; // the terraced planes' rounding radius, in stretches (ridges.ts rounds them by the same)
+const BROAD_R = 0.033;     // ...and their broad crest's (ridges.ts ROUND)
 function boxBlur(src: Float32Array, r: number) {
   const n = src.length, out = new Float32Array(n);
   let sum = 0, cnt = 0;
@@ -57,10 +60,10 @@ function groundModel(P: Resolved, ua: number, ub: number) {
     sceneField(u, P, f);
     terr[i] = f[9];
   }
-  const r = Math.max(3, Math.round(ROUND_R / DU));
+  const r = Math.max(3, Math.round(ROUND_R / DU)), rB = Math.max(3, Math.round(BROAD_R / DU));
   const b = boxBlur(boxBlur(raw, r), r);
   const crest = raw.map((h, i) => h + (b[i] - h) * terr[i] * 0.75);
-  const b2 = boxBlur(boxBlur(crest, r), r);
+  const b2 = boxBlur(boxBlur(crest, rB), rB);
   const broad = crest.map((h, i) => Math.max(b2[i], h - 0.25));
   const at = (A: Float32Array) => (u: number) => {
     const x = (u - ua) / DU, i = Math.max(0, Math.min(n - 2, Math.floor(x))), t = Math.min(1, Math.max(0, x - i));
@@ -297,12 +300,12 @@ export function* draw(env: Env) {
   };
   onCrest(K + 0.392, 0.012, 0.66, 'crown2', { pale: true });
   onCrest(K + 0.405, 0.011, 0.7, 'crown', { upright: true });
-  // (one tree on the crown is in blossom, the spring accent of the terraces; another, smaller, on the shoulder)
-  { const y = crest(K + 0.418) - 0.011; if (fade2(K + 0.418, y) >= 0.3) blossomTree(env, X(K + 0.418), Y(y), 2.1 * fk, own('tree', 'blossom')); }
+  // (the crown's tallest tree, and a smaller one on the right hill's shoulder: plain field trees, in ink)
+  onCrest(K + 0.418, 0.011, 1.05, 'crown3', {});
   onCrest(K + 0.432, 0.013, 0.62, 'crown4', {});
   onCrest(K + 0.525, 0.012, 0.75, 'saddle', { pale: true });
   onCrest(K + 0.539, 0.014, 0.6, 'saddle2', {});
-  { const y = crest(K + 0.772) - 0.012; if (fade2(K + 0.772, y) >= 0.3) blossomTree(env, X(K + 0.772), Y(y), 1.3 * fk, own('tree', 'shoulder blossom')); }
+  onCrest(K + 0.772, 0.012, 0.8, 'shoulder', { pale: true });
   if (start) {
     ctx.globalAlpha = clamp01(fade2(start[0] / REF_PX, 1 - start[1] / VH_PX) * 1.3);
     fieldTree(env, start[0] + 9 * wk, start[1] + 1.5 * wk, 0.8 * fk, own('tree', 'shore', 1), {});
@@ -310,44 +313,31 @@ export function* draw(env: Env) {
     ctx.globalAlpha = 1;
   }
   yield;
-  // (no bamboo here: it would be a third green, cut by the frame's edge)
-}
-
-/**
- * A tree in blossom, small in the far landscape (a peach on the terraces' crown): a short forked trunk under a
- * rounded crown of overlapping dabs, white and pale pink on its lit upper left, a deeper rose in its shade, over a
- * soft blush wash, a few dabs loose at its edge. (x, y) = the foot; s = scale (1 ~ 20 world px tall).
- */
-function blossomTree(env: Env, x: number, y: number, s: number, R: Rng) {
-  const { ctx, ink } = env;
-  const { C, rgba } = ink;
-  const ic = mix3(C.ink, C.navy, 0.3);
-  stroke(ctx, [[x, y + 0.5 * s], [x - 0.8 * s, y - 5 * s], [x + 0.3 * s, y - 9 * s]], { w: 1.7 * s, col: rgba(ic, 0.85), tin: 0.05, tout: 0.5, min: 0.4, seed: x });
-  stroke(ctx, [[x - 0.5 * s, y - 5.5 * s], [x - 4 * s, y - 10.5 * s]], { w: 0.9 * s, col: rgba(ic, 0.75), tin: 0.05, tout: 0.7, min: 0.2, seed: x + 1 });
-  stroke(ctx, [[x + 0.1 * s, y - 7.5 * s], [x + 4.4 * s, y - 11.5 * s]], { w: 0.8 * s, col: rgba(ic, 0.75), tin: 0.05, tout: 0.7, min: 0.2, seed: x + 2 });
-  const cx = x + 0.3 * s, cy = y - 13 * s, rx = 10.5 * s, ry = 6.8 * s;
-  softWash(env, ellipse(cx, cy, rx * 1.05, ry * 1.05, 24), rgba([246, 206, 222], 0.5), 1.6 * s);
-  const fam: RGB[] = [[255, 253, 254], [250, 222, 232], [242, 182, 202], [222, 132, 160]];
-  const lobes: [number, number, number][] = [[-5, 1, 5], [4.5, 0.5, 5.5], [0, -3, 5.5], [-1, 3.2, 4.5], [7, 3, 3.5]];
-  for (const [lx, ly, lr] of lobes) {
-    const n = Math.round(lr * 3.2);
-    for (let i = 0; i < n; i++) {
-      const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * lr * s;
-      const px = cx + lx * s + Math.cos(a) * rr, py = cy + ly * s + Math.sin(a) * rr * 0.75;
-      // lit upper left: white and pale; shade lower right: deeper rose
-      const lit = ((cx - px) / rx - (py - cy) / ry) * 0.5 + 0.5 + (R() - 0.5) * 0.5;
-      const c = fam[Math.max(0, Math.min(3, Math.floor((1 - lit) * 3.6)))];
-      const d = (0.9 + R() * 1.1) * s;
-      ctx.fillStyle = rgba(c, 0.82 + R() * 0.15);
-      ctx.beginPath(); ctx.ellipse(px, py, d, d * (0.6 + R() * 0.3), R() * 3, 0, Math.PI * 2); ctx.fill();
+  // ---- the people of the record (the town's own small figures: sets/market.ts folk): farmers at work on the treads,
+  // bent over the rows in their cone hats, two on the right hill under the farmhouse and two on the left hill, and
+  // one coming up the path under a carrying pole. Each stands on a wall's lip, where the wall is, and only where the
+  // hill is clear of its mist.
+  if (el('reaches')) {
+    noiseTable();
+    const F = new Ink(ctx);
+    const hands: [k: number, u: number, pose: 'bend' | 'stand', flip: boolean][] = [
+      [kh + 2, K + 0.585, 'bend', false], [kh + 3, K + 0.615, 'bend', true], [kh + 5, K + 0.7, 'stand', false],
+      [3, K + 0.385, 'bend', false], [5, K + 0.435, 'bend', true],
+    ];
+    hands.forEach(([k, uu, pose, flip], i) => {
+      const p = wallAt(k, uu);
+      if (!p || fade2(uu, p[3]) < 0.55) return;
+      folk(F, env, p[0], p[1] - 1.1 * wk, 0.8 * fk, own('hand', i), { pose, hat: 'cone', shadow: false, flip });
+    });
+    const lg = legs.length > 2 ? legs[legs.length - 3] : legs[0];
+    if (lg) {
+      const m = lg[lg.length >> 1];
+      if (fade2(m[0] / REF_PX, 1 - m[1] / VH_PX) > 0.5) folk(F, env, m[0], m[1] + 0.4, 0.8 * fk, own('porter'), { load: 'pole', hat: 'cone', shadow: false, flip: lg[lg.length - 1][0] < lg[0][0] });
     }
+    F.flush();
   }
-  // a few dabs loose at its edge
-  for (let i = 0; i < 4; i++) {
-    const a = R() * Math.PI * 2, px = cx + Math.cos(a) * rx * 1.15, py = cy + Math.sin(a) * ry * 1.2, d = 0.7 * s;
-    ctx.fillStyle = rgba(fam[1 + Math.floor(R() * 2)], 0.7);
-    ctx.beginPath(); ctx.ellipse(px, py, d, d * 0.7, R() * 3, 0, Math.PI * 2); ctx.fill();
-  }
+  yield;
+  // (no bamboo here: it would be a third green, cut by the frame's edge)
 }
 
 /**

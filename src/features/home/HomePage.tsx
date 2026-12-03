@@ -1,244 +1,203 @@
+import Link from 'next/link';
 import { home } from '@content/pages/home';
 import { site } from '@content/site';
+import { Inscription } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
-import { Glimpse } from '@/components/page/Glimpse';
-import { Strip } from '@/components/page/Strip';
-import { TextAction } from '@/components/ui/TextAction';
-import { LazyIsland } from '@/components/ui/LazyIsland';
-import { AskShell } from '@/features/ask/AskShell';
-import { allCases } from '@/features/work/cases';
-import { allNotes } from '@/features/writing/notes';
-import { Inline, InlineLink } from '@/lib/inline';
-import { longDate, monthYear } from '@/lib/dates';
-import { splitFigure } from '@/lib/figure';
+import { Arrow } from '@/components/ui/Arrow';
+import { Cover } from '@/components/ui/Cover';
+import { Seal } from '@/components/ui/Seal';
+import { Inline } from '@/lib/inline';
+import { monthYear } from '@/lib/dates';
 import { profilePageLd, websiteLd } from '@/lib/jsonld';
+import { Flight } from './flight/Flight';
+import art from './game-art.json';
 import styles from './home.module.css';
 
-/** "2023 – 2024" read as "2023 to 2024" in a mono measure line (the same years, the case's own). */
-const span = (years: string, to: string) => years.replace(' – ', ` ${to} `);
+/** Where along his mountain each of Now's leaves looks (0 west to 100 east). */
+const LOOK = [62, 84, 22];
+
+/** Each game's picture, cut by tools/build-games.ts from the publisher's own art; a game without one has none. */
+const ART: Partial<Record<string, { a: string; a2: string; t: string; s: string; focus: string }>> = art;
 
 /**
- * Home (/): Jack's "about me" page.
- *
- * The first screen: the name at a fifth of the screen in his mountain's mist, the verb line, the title line, one
- * counted proof, the dated line, the one action.
- *
- * Below it the page uses the whole frame, and the words step across the painting as it slides west:
- *   About me, with the portrait, at the left while his mountain still stands at the right, and Now in a cloud of its
- *   own that drifts up across the peaks;
- *   What I work on as three steps down the page, left to right, each with its case's own figure as an ink numeral (a
- *   projection is an outline, never filled: it is not yet real), the mountain showing between the steps;
- *   Ask the painting (features/ask): a real model in the visitor's browser, answering with a line of the site's own;
- *   Writing and Say hello side by side;
- *   and the ending: the next place's name inked into the painting where the river town has come into view.
- * Every word: content/pages/home.ts; every figure and year: the case's front matter (content/work/*.mdx).
+ * With a mouse or a keyboard, the game pointed at shows its picture over the screen: it comes in washed in the
+ * painting's ink and then takes its own colour (styles: home.module.css .art). One rule per game that has a
+ * picture, written from the content (CSS cannot match a name to a name by itself). A picture is fetched only when its
+ * game is first pointed at: until then it is not displayed, and a lazy image that is not displayed is not fetched.
  */
-export async function HomePage() {
-  const [notes, cases] = await Promise.all([allNotes(), allCases()]);
-  const { first, hero, about, workOn, now, writing, hello } = home;
-  const byHref = (href: string) => cases.find((c) => c.href === href);
-  const proofCase = cases.find((c) => c.slug === first.proof.case);
-  const nowCase = cases.find((c) => c.slug === first.now.case);
-  if (!proofCase || !nowCase)
-    throw new Error('content/pages/home.ts: the first screen names a case that does not exist');
-  const fig = splitFigure(proofCase.figure);
+const pickCss = (slugs: string[]) =>
+  slugs
+    .map(
+      (s) =>
+        `[data-games]:has([data-pick="${s}"]:is(:hover,:focus-visible)) [data-art="${s}"]{display:block;opacity:1;filter:none;@starting-style{opacity:0;filter:var(--wash)}}`,
+    )
+    .join('');
+
+/**
+ * Home (/): his mountain, the river's source. His personal page (his word, 2026-11-26: "about me from a personal
+ * website perspective ... non-work related"), and short: two things.
+ *
+ * The first screen is the painting, its inscription in the sky. On the paper:
+ *   1  who he is: his name, signed with the seal, and his own few words about his life (what he does for a living,
+ *      what he does with the rest of his time); under them the sword flight: his own mountain, and on it a small
+ *      cultivator on a flying sword, out of the xianxia novels he reads, for the visitor to fly (flight/Flight);
+ *   2  Games: one leaf across the page. At rest it holds a folding screen of his games, a panel each, cut from the
+ *      publisher's own art and washed in ink; beside it the games he plays with others, each a way to Contact (the one
+ *      place a page's body leads to another page, his word, 2026-12-01), then the console games he has played lately.
+ *      A game pointed at opens its whole picture over the screen.
+ * Now (what he builds for himself, then what he is building and exploring, each on a leaf that opens on a corner of
+ * his mountain) is off for now, his word; it comes back when `now.lines` has lines again.
+ * Everything else has its own page: the work is Work, the dates are the Résumé.
+ * Every word: content/pages/home.ts.
+ */
+export function HomePage() {
+  const { first, now, about, games } = home;
+  const pictured = [...games.together, ...games.console].filter((g) => ART[g.slug]);
+  const leaves = now.lines;
   return (
     <PageMain page="home" ld={[websiteLd(), profilePageLd()]}>
-      <Strip variant="home" labelledBy="name" still="home" veil={0.9}>
-        <h1 className="name" id="name">
-          {site.name}
-        </h1>
-        <p className="first__verb">
-          <Inline text={first.verb} />
-        </p>
-        <p className="first__title">{first.title}</p>
-        <div className="first__proof">
-          <p className="first__figure">
-            <span className="first__fig">
-              {fig.lead ? <span className="first__lead">{fig.lead}</span> : null}
-              <b className="fig">{fig.value}</b>
-            </span>
-            <span className="first__measure">
-              <Inline text={first.proof.measure} />
-            </span>
-          </p>
-          <p className="first__source mono">
-            <InlineLink href={proofCase.href}>
-              <span>{span(proofCase.years, first.to)}</span>
-              <span aria-hidden="true"> · </span>
-              <span className="first__link">{first.proof.more} →</span>
-            </InlineLink>
-          </p>
-        </div>
-        <div className="first__now">
-          <p className="first__line">
-            <Inline text={hero.lead[1]!} />
-          </p>
-          <p className="first__source mono">
-            {span(nowCase.years, first.to)}, {first.now.inProgress} · {first.now.asOf}{' '}
-            <time dateTime={now.month}>{monthYear(now.month)}</time>
-          </p>
-        </div>
-        <p className="first__action">
-          <TextAction href={first.action.href} arrow>
-            {first.action.label}
-          </TextAction>
-        </p>
-      </Strip>
+      <Inscription place="home" />
 
-      {/* About me and Now: the long read at the left, where no painting stands yet; Now floats in its own cloud at the
-          right and drifts up across his mountain */}
-      <section className={`part spread ${styles.about}`} aria-labelledby="about-title">
-        <div className={styles.aboutMain} data-veil="0.88">
-          {/* a plain <img>: the portrait sits with About, after the first screen, never on it; its source comes as the
-              reader nears it (data-near: features/landscape/glimpse-stills), so it never joins the first load;
-              <noscript> without JS. The frame: the photo is multiplied into its own paper, inside one layer (blended
-              against the page itself, the whole page would be composited the slow way while the portrait is on
-              screen) */}
-          <div className={`hello__frame ${styles.photo}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              className="hello__photo"
-              data-src={about.photo.src}
-              data-near=""
-              width={about.photo.width}
-              height={about.photo.height}
-              alt={about.photo.alt}
-              loading="lazy"
-              decoding="async"
-            />
-            <noscript>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="hello__photo"
-                src={about.photo.src}
-                width={about.photo.width}
-                height={about.photo.height}
-                alt={about.photo.alt}
-                decoding="async"
-              />
-            </noscript>
-          </div>
-          <div className={styles.aboutText}>
-            <h2 className="h-ink" id="about-title">
-              {about.title}
-            </h2>
-            {about.paragraphs.map((p, i) => (
-              <p key={p} className={i === 0 ? 'say' : undefined}>
-                <Inline text={p} />
-              </p>
-            ))}
-          </div>
+      {/* 1: who he is */}
+      <section className={`row ${styles.who}`} aria-labelledby="name">
+        <div className={styles.words}>
+          <h1 className={`title title--name ${styles.name}`} id="name">
+            {site.name}
+            <Seal id="seal-carve-name" />
+          </h1>
+          <p className={`brush ${styles.verb}`}>
+            <Inline text={first.me} />
+          </p>
         </div>
-        {now.lines.length ? (
-          <aside className={styles.now} aria-labelledby="now-title" data-veil="">
-            <p className="tag">
-              <time dateTime={now.month}>{monthYear(now.month)}</time>
-            </p>
-            <h2 className="h-ink h-ink--s" id="now-title">
+        <Flight />
+      </section>
+
+      {/* Now: off for now (no lines) */}
+      {leaves.length ? (
+        <section className={`row sec ${styles.now}`} aria-labelledby="now-title">
+          <header className="sec-head">
+            <h2 className="sec-head__title" id="now-title">
               {now.title}
             </h2>
-            <ul className={styles.nowList} role="list">
-              {now.lines.map((line) => (
-                <li key={line.label}>
-                  <b>{line.label}:</b> <Inline text={line.text} />
-                </li>
-              ))}
-            </ul>
-          </aside>
-        ) : null}
-      </section>
-
-      <Glimpse still="home-0" />
-      {/* What I work on: three steps down the page, left to right; each step keeps its own cloud, so his mountain
-          shows between them as it crosses the screen */}
-      <section className="part" aria-labelledby="work-on-title">
-        <div data-veil="">
-          <h2 className="h-ink" id="work-on-title">
-            {workOn.title}
-          </h2>
-        </div>
-        <ol className={`spread ${styles.steps}`} role="list">
-          {workOn.rows.map((row) => {
-            // the step's figure is its case's own (the numeral is decorative: the line carries the figure in words).
-            // A projection is drawn as an outline under its own label ("Projected"), never as filled ink: it is not
-            // yet real
-            const c = byHref(row.href);
-            const f = c ? splitFigure(c.figure) : null;
-            const projected = c?.figure.basis === 'projected';
-            return (
-              <li className={`${styles.step} ink-row`} key={row.href} data-veil="">
-                {f ? (
-                  <p className={projected ? `num ${styles.projected}` : 'num'} aria-hidden="true">
-                    {f.lead ? <span className="num__lead">{f.lead}</span> : null}
-                    {f.value}
-                  </p>
-                ) : null}
-                <h3 className={styles.stepTitle}>
-                  <InlineLink href={row.href}>{row.title}</InlineLink>
-                </h3>
-                <p className={styles.stepLine}>
-                  <Inline text={row.line} />
-                </p>
-              </li>
-            );
-          })}
-        </ol>
-        <p className={styles.all} data-veil="">
-          <TextAction href={workOn.more.href} arrow>
-            {workOn.more.label.replace(/\s*→$/, '')}
-          </TextAction>
-        </p>
-      </section>
-
-      {/* the page's moment: a real model in the visitor's own browser, answering with a line of this site (its own
-          code comes only as the reader nears it: LazyIsland) */}
-      <LazyIsland island="ask">
-        <AskShell />
-      </LazyIsland>
-
-      <Glimpse phone still="home-1" />
-      <section className={`part spread ${styles.last}`}>
-        {notes.length ? (
-          <div className={styles.writing} data-veil="">
-            <h2 className="h-ink" id="writing-title">
-              {writing.title}
-            </h2>
-            <ul className={`ledger ${styles.notes}`} role="list" aria-labelledby="writing-title">
-              {notes.slice(0, 3).map((n) => (
-                <li className="ledger__row ink-row" key={n.slug}>
-                  <p className="mono">
-                    {n.kind} · <time dateTime={n.published}>{longDate(n.published)}</time>
-                    {n.modified && n.modifiedNote ? (
-                      <>
-                        {' · '}
-                        {n.modifiedNote} <time dateTime={n.modified}>{longDate(n.modified)}</time>
-                      </>
-                    ) : null}
-                  </p>
-                  <h3 className="ledger__title">
-                    <InlineLink href={n.href}>{n.title}</InlineLink>
-                  </h3>
-                  <p className="ledger__line">{n.description}</p>
-                </li>
-              ))}
-            </ul>
-            {notes.length > 3 ? (
-              <p className="more">
-                <InlineLink href={writing.more.href}>{writing.more.label}</InlineLink>
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        <div className={styles.hello} data-veil="">
-          <h2 className="h-ink" id="say-hello-title">
-            {hello.title}
-          </h2>
-          <p className={styles.helloLine}>
-            <Inline text={hello.line} />
+            <span className="sec-head__note">
+              <time dateTime={now.month}>{monthYear(now.month)}</time>
+            </span>
+          </header>
+          <p className={`say ${styles.nowLine}`}>
+            <Inline text={about.paragraphs[2]!} />
           </p>
+          <ul className={styles.leaves} role="list">
+            {leaves.map((line, i) => (
+              <li className="leaf reveal" key={line.label}>
+                <Cover scene="home" x={LOOK[i % LOOK.length]!} zoom={230} ratio="16 / 7" />
+                <div className="leaf__body">
+                  <h3 className="leaf__title">{line.label}</h3>
+                  <p className="soft">
+                    <Inline text={line.text} />
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* 2: the games he plays */}
+      <section className={`row sec ${styles.games}`} aria-labelledby="games-title">
+        <header className="sec-head">
+          <h2 className="sec-head__title" id="games-title">
+            {games.title}
+          </h2>
+          <span className="sec-head__note">
+            <time dateTime={games.month}>{monthYear(games.month)}</time>
+          </span>
+        </header>
+        <div className={`leaf reveal ${styles.card}`} data-games="">
+          <style>{`@media (hover:hover){${pickCss(pictured.map((g) => g.slug))}}`}</style>
+          <div className={styles.stage}>
+            <div className={styles.screen} aria-hidden="true">
+              {pictured.map((g) => (
+                // eslint-disable-next-line @next/next/no-img-element -- cut at its size by tools/build-games.ts
+                <img
+                  key={g.slug}
+                  className={styles.panel}
+                  src={ART[g.slug]!.s}
+                  width={136}
+                  height={765}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              ))}
+            </div>
+            {pictured.map((g) => {
+              const a = ART[g.slug]!;
+              return (
+                // eslint-disable-next-line @next/next/no-img-element -- cut at its sizes by tools/build-games.ts
+                <img
+                  key={g.slug}
+                  className={styles.art}
+                  data-art={g.slug}
+                  src={a.a}
+                  srcSet={`${a.a} 680w, ${a.a2} 1360w`}
+                  sizes="680px"
+                  width={680}
+                  height={383}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                  style={{ objectPosition: a.focus }}
+                />
+              );
+            })}
+          </div>
+          <div className="leaf__body">
+            <p className="soft">
+              <Inline text={games.line} />
+            </p>
+            <ul className={styles.together} role="list" aria-label={games.go}>
+              {games.together.map((g) => (
+                <li key={g.slug}>
+                  <Link className={styles.game} href={`/contact/?game=${g.slug}`} prefetch={false} data-pick={g.slug}>
+                    <Thumb src={ART[g.slug]?.t} className={styles.thumb} />
+                    <span className={styles.gameName}>{g.name}</span>
+                    <span className={styles.gameGo}>
+                      <span className={styles.gameGoWords}>{games.go}</span>
+                      <Arrow />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.lately}>
+              <h3 className="label" id="lately-title">
+                {games.lately}
+              </h3>
+              <ul className="chips" role="list" aria-labelledby="lately-title">
+                {games.console.map((g) => (
+                  <li className={`chip ${styles.chip}`} key={g.slug} data-pick={g.slug}>
+                    {ART[g.slug] ? <Thumb src={ART[g.slug]!.t} className={styles.chipThumb} /> : null}
+                    {g.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
       </section>
     </PageMain>
+  );
+}
+
+/** A game's thumbnail, at the head of its line on a touch screen (where nothing is pointed at). */
+function Thumb({ src, className }: { src: string | undefined; className: string }) {
+  return (
+    <span className={className} aria-hidden="true">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- cut at its size by tools/build-games.ts
+        <img src={src} width={128} height={72} alt="" loading="lazy" decoding="async" />
+      ) : null}
+    </span>
   );
 }

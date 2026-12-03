@@ -25,20 +25,13 @@ export function personLd() {
     description: site.seo.description,
     url: `${site.url}/`,
     email: `mailto:${site.email}`,
-    image: absolute(home.about.photo.src),
     jobTitle: site.jobTitle,
     worksFor: { '@type': 'Organization', ...site.seo.employer },
+    // (no address and no occupation location: his city is not on the site; his word, 2026-12-01)
     hasOccupation: {
       '@type': 'Occupation',
       name: site.jobTitle,
-      occupationLocation: { '@type': 'City', name: site.city },
       skills: site.seo.occupationSkills,
-    },
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: site.city,
-      addressRegion: site.region,
-      addressCountry: site.country,
     },
     ...(edu
       ? {

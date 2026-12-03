@@ -1,86 +1,76 @@
 import { contact } from '@content/pages/contact';
 import { resumePage } from '@content/pages/resume';
 import { site } from '@content/site';
+import { Inscription } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
-import { Strip } from '@/components/page/Strip';
+import { Arrow } from '@/components/ui/Arrow';
 import { Inline } from '@/lib/inline';
 import { CopyEmail } from './CopyEmail';
-import { LocalTime } from './LocalTime';
 import styles from './contact.module.css';
 
 /**
- * Contact (/contact/). The first screen: the crossing's strip with the title and its one sentence in the mist.
+ * The résumé's PDF, where the Résumé says it lives (`resumePage.pdfHref`: his own career-kit PDF, his call,
+ * 2026-12-02), else the site's own /resume.pdf. Read loosely, so this page follows whichever the Résumé holds.
+ */
+const pdfHref = (resumePage as Record<string, unknown>).pdfHref;
+const RESUME_PDF = typeof pdfHref === 'string' ? pdfHref : '/resume.pdf';
+
+/**
+ * Contact (/contact/): the ferry crossing, the end of the scroll.
  *
- * Below it: the address, the page's focal point, written large in the name face across the water, with
- * "Copy email" beside it: pressing it presses the seal ("Copied" said once, plainly); the response line; the other
- * ways across the frame, each a mono label over its link; the time zone with the hour where he is. A short page: it
- * ends on the crossing's closing scene and then on the tail (no ending line: Contact is the last place).
- * Words: content/pages/contact.ts.
+ * The title on the paper under the painting; under it one sheet, the whole page: at its left the invitation in the
+ * ink face, and at its foot the one line about answering; at its right every way to reach him, a ruled row each
+ * (its name, the address itself, and what a press does: copy, or leave for the profile, or open the PDF). The
+ * whole row is the link. The résumé's row opens the Résumé's own PDF, in the Résumé's own words. Nothing follows
+ * Contact: the tail comes next. No form, no city.
+ * Words: content/pages/contact.ts; the address and the profiles: content/site.ts.
  */
 export function ContactPage() {
-  const [user, domain] = site.email.split('@');
-  const [whereA, whereB] = contact.where
-    .replace('{city}', site.city)
-    .replace('{country}', site.countryName)
-    .replace('{timeZone}', site.timeZone)
-    .split('{time}');
+  const links = [
+    { label: contact.ways.linkedin, text: site.name, href: site.links.linkedin.url, out: true },
+    { label: contact.ways.github, text: site.links.github.handle, href: site.links.github.url, out: true },
+    { label: contact.ways.resume, text: resumePage.pdf, href: RESUME_PDF, out: /^https?:/.test(RESUME_PDF) },
+  ];
   return (
-    <PageMain page="contact" glimpseEnd>
-      <Strip variant="sub" labelledBy="contact-title" still="contact">
-        <h1 className="page-title" id="contact-title">
+    <PageMain page="contact">
+      <Inscription>
+        <h1 className="title" id="contact-title">
           {contact.title}
         </h1>
-        <p className="lead">
-          <Inline text={contact.intro} />
-        </p>
-      </Strip>
+      </Inscription>
 
-      <section className="part" aria-label={contact.emailLabel}>
-        <div data-veil="">
-          <p className="tag">{contact.emailLabel}</p>
-          <div className={styles.contact__mail}>
-            <p className={styles.contact__email}>
-              <a href={`mailto:${site.email}`}>
-                {user}@<wbr />
-                {domain}
-              </a>
+      <section className={`row ${styles.page}`} aria-labelledby="contact-title">
+        <div className={`leaf ${styles.sheet}`}>
+          <div className={styles.note}>
+            <p className={`brush ${styles.intro}`}>
+              <Inline text={contact.intro} />
             </p>
-            <CopyEmail email={site.email} label={contact.copy.label} done={contact.copy.done} />
+            <p className={`small soft ${styles.response}`}>{contact.response}</p>
           </div>
-          <p className={styles.contact__response}>{contact.response}</p>
+
+          <dl className={styles.ways}>
+            <div className={styles.way}>
+              <dt className="label">{contact.ways.email}</dt>
+              <dd>
+                <a href={`mailto:${site.email}`}>{site.email}</a>
+                <CopyEmail email={site.email} label={contact.copy.label} done={contact.copy.done} />
+              </dd>
+            </div>
+            {links.map((l) => (
+              <div className={styles.way} key={l.href}>
+                <dt className="label">{l.label}</dt>
+                <dd>
+                  <a href={l.href} type={l.out ? undefined : 'application/pdf'}>
+                    {l.text}
+                    <span className={styles.go}>
+                      <Arrow />
+                    </span>
+                  </a>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <dl className={styles.contact__list} data-veil="">
-          <div className={styles.contact__way}>
-            <dt className="mono">{contact.ways.github}</dt>
-            <dd>
-              <a className="brush-link" href={site.links.github.url}>
-                {site.links.github.handle}
-              </a>
-            </dd>
-          </div>
-          <div className={styles.contact__way}>
-            <dt className="mono">{contact.ways.linkedin}</dt>
-            <dd>
-              <a className="brush-link" href={site.links.linkedin.url}>
-                {site.name}
-              </a>
-            </dd>
-          </div>
-          <div className={styles.contact__way}>
-            <dt className="mono">{contact.ways.resume}</dt>
-            <dd>
-              <a className="brush-link" href="/resume.pdf" target="_blank" rel="noopener" type="application/pdf">
-                {resumePage.pdf}
-                <span className="visually-hidden">, opens in a new tab</span>
-              </a>
-            </dd>
-          </div>
-        </dl>
-        <p className={`small ${styles.contact__where}`} data-veil="">
-          {whereA}
-          <LocalTime zone={site.timeZoneId} text={contact.time} />
-          {whereB}
-        </p>
       </section>
     </PageMain>
   );

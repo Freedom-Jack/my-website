@@ -1,139 +1,229 @@
-/* Contact's layout: the address written large across the water, the seal pressed when it is copied, the other ways
-   across the frame, the time zone. Type and ink come from the design system; no form, no boxes. */
+/* Contact (/contact/): the ferry crossing, the end of the scroll. Under the title one sheet holds the whole page:
+   the invitation at its left in the ink face, the line about answering at its foot; at its right every way to
+   reach him, a ruled row each. Then the tail. */
 
-/* ---------- the address: the focal point, in the name face ---------- */
-.contact__mail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--space-m);
-  row-gap: 0.25rem;
-  margin-block-start: 0.25rem;
-}
-/* 40 @ 390 (one line at 320) → 124 @ 1440: the page's one large thing */
-.contact__email {
-  font-family: var(--font-name);
-  font-weight: 900;
-  font-size: clamp(2.5rem, 0.55rem + 8vw, 7.75rem);
-  line-height: 0.96;
-  letter-spacing: 0.006em;
-  font-variant-numeric: lining-nums;
-}
-.contact__email :global(a) {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  color: var(--ink-1);
-  white-space: nowrap; /* the address never breaks */
-  text-decoration: none;
-  /* an ink line under the address, drawn on hover and focus */
-  background: linear-gradient(currentColor, currentColor) left 100% / 0% 2px no-repeat;
-  padding-block-end: 0.06em;
-  transition: background-size 520ms var(--ease-wash);
-}
-.contact__email :global(a):is(:hover, :focus-visible) {
-  background-size: 100% 2px;
-}
-.contact__email :global(a):focus-visible {
-  outline-offset: 2px;
-}
-/* Under 240 CSS px (a 390 px phone at 200 % zoom) the address cannot hold one line: it breaks after the "@" (the
-   <wbr>), mid-word only as a last resort. */
-@media (max-width: 14.99rem) {
-  .contact__email :global(a) {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+.page {
+  padding-top: clamp(1.25rem, 2.6vw, 2.25rem);
+  padding-bottom: clamp(2rem, 4.4vw, 4rem);
 }
 
-/* "Copy email", the seal it presses, and its one word, beside the address (below it when the line is too short) */
-.contact__copy {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
-}
-:global(html:not(.js)) .contact__copy {
-  display: none;
-} /* copying needs JS; the address is a mailto link */
-.contact__seal {
-  display: inline-block;
-  inline-size: 2.5rem;
-}
-.contact__seal :global(.seal) {
-  inline-size: 100%;
-}
-.contact__done {
-  min-width: 4em;
-}
-.contact__done:empty {
-  display: none;
-}
-/* the response line: one quiet sentence under the address */
-.contact__response {
-  margin-block-start: var(--space-s);
-  font-size: var(--fs-lead);
-  color: var(--ink-2);
-}
-
-/* ---------- the other ways: a mono label over its link, three across from 640 ---------- */
-.contact__list {
+/* ---------- the sheet: a leaf on the page's own twelve columns ---------- */
+.sheet.sheet {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem var(--grid-gap);
-  margin-block-start: var(--space-l);
+  grid-template-columns: subgrid;
+  align-items: stretch;
+  padding: clamp(1.5rem, 3.4vw, 3.25rem);
 }
-.contact__way {
+
+/* the invitation, and under it, at the sheet's foot, the line about answering */
+.note {
+  grid-column: 1 / span 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+.intro {
+  font-size: clamp(1.375rem, 2vw, 1.875rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.response {
+  margin-top: auto;
+}
+
+/* ---------- every way to reach him: a ruled row each, the whole row the link ---------- */
+.ways {
+  grid-column: 7 / -1;
+  align-self: start;
+  border-top: 1px solid var(--line);
+}
+.way {
+  position: relative;
   display: grid;
-  row-gap: 0.125rem;
-  padding-block-start: 0.75rem;
-  border-top: 1px solid var(--rule);
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--s-4);
+  min-height: 4.25rem;
+  border-bottom: 1px solid var(--line);
+  transition: border-color var(--dur-hover) var(--ease-out);
 }
-.contact__way :global(dd) {
-  margin: 0;
+.way dd {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
   min-width: 0;
-  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem); /* 20 → 26 */
-  font-weight: var(--w-ui);
-  letter-spacing: -0.008em;
 }
-.contact__way :global(a) {
+/* the address itself, in the ink face; the row is its hit area (the label's side too) */
+.way a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-width: 0;
+  min-height: 2.75rem;
+  font: 500 clamp(1.1875rem, 1.6vw, 1.4375rem) / 1.2 var(--font-ink);
+  letter-spacing: -0.008em;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.way a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.way a:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.way:has(a:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.way:hover {
+  border-bottom-color: var(--line-2);
+}
+.way:hover a {
+  color: var(--indigo);
+}
+
+/* the mark at the row's end (prose.css .arrow): the row is a way on */
+.go {
+  display: inline-flex;
+  color: var(--ink-3);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.go :global(.arrow) {
+  font-size: 1.0625rem;
+}
+.way:hover .go {
+  color: currentColor;
+}
+
+/* ---------- the email's row: "Copy" at the row's end, where the arrows stand, and the seal it presses beside it,
+   over the row's link ---------- */
+.copy {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 2.75rem;
+}
+:global(html:not(.js)) .copy {
+  display: none; /* copying needs JavaScript; the address is a mailto link either way */
+}
+/* a real control that reads as underlined text; its two labels keep one width, so the seal never shifts */
+.copyButton {
   display: inline-flex;
   align-items: center;
-  min-block-size: 44px;
-  color: var(--ink-1);
+  justify-content: flex-end;
+  min-height: 2.75rem;
+  min-width: 3.9em;
+  font-size: var(--t-small);
+  font-weight: 500;
+  text-align: right;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.24em;
+  transition:
+    color var(--dur-hover) var(--ease-out),
+    text-decoration-color var(--dur-hover) var(--ease-out);
 }
-.contact__where {
-  margin-block-start: var(--space-m);
+.copyButton:hover {
+  color: var(--indigo);
+  text-decoration-color: currentColor;
 }
-@media (min-width: 40rem) {
-  .contact__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* the seal: pressed a little askew, as a hand presses it; lifted (faded) when its moment has passed */
+.copySeal {
+  flex: none;
+  width: 1.75rem;
+  opacity: 0;
+  transform: rotate(-4deg);
+}
+.copySeal :global(.seal) {
+  display: block;
+  width: 100%;
+}
+.copySeal[data-pressed] {
+  opacity: 1;
+}
+@keyframes press {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -0.4rem, 0) rotate(-10deg) scale(1.32);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(-4deg) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(-4deg) scale(1);
   }
 }
-@media (min-width: 75rem) {
-  .contact__list {
-    max-width: calc((100% - 11 * var(--grid-gap)) / 12 * 9 + 8 * var(--grid-gap)); /* nine of the twelve columns */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not(.is-still)) .copySeal {
+    transition: opacity 480ms var(--ease-out);
   }
-}
-@media (max-width: 14.99rem) {
-  .contact__way :global(a) {
-    overflow-wrap: anywhere;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .contact__email :global(a) {
+  :global(html:not(.is-still)) .copySeal[data-pressed] {
     transition: none;
+    animation: press 340ms var(--ease-ink) both;
+  }
+}
+/* ---------- tablets and phones: the invitation, then the ways, one under the other ---------- */
+@media (max-width: 61.99rem) {
+  .sheet.sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-6);
+    padding: clamp(1.25rem, 4.4vw, 2.25rem);
+  }
+  .note {
+    gap: var(--s-4);
+  }
+  .intro {
+    max-width: 30ch;
+  }
+  .ways {
+    align-self: stretch;
+  }
+  .response {
+    margin-top: 0;
+  }
+}
+/* phones: each row's name over its address */
+@media (max-width: 39.99rem) {
+  .way {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    min-height: 0;
+    padding-top: var(--s-3);
+  }
+  .way a {
+    font-size: 1.1875rem;
   }
 }
 
-/* ---------- forced colours ---------- */
 @media (forced-colors: active) {
-  .contact__way {
-    border-color: CanvasText;
+  .way a {
+    text-decoration: underline;
   }
 }
 @media print {
-  .contact__copy {
+  .copy,
+  .go {
     display: none;
   }
 }

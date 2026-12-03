@@ -40,3 +40,15 @@ export function longDate(iso: string): string {
   if (!d) throw new Error(`not an ISO date: ${iso}`);
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
+
+/** Two days as one span: "November 22 to 23, 2026", "October 30 to November 2, 2026", "December 30, 2026 to
+ *  January 2, 2027"; one day alone when they are the same. */
+export function dayRange(from: string, to: string): string {
+  const [a, b] = [from, to].sort() as [string, string];
+  if (a === b) return longDate(a);
+  const [y1, m1, d1] = parts(a);
+  const [y2, m2, d2] = parts(b);
+  if (y1 !== y2) return `${longDate(a)} to ${longDate(b)}`;
+  if (m1 !== m2) return `${MONTHS[m1 - 1]} ${d1} to ${MONTHS[m2 - 1]} ${d2}, ${y1}`;
+  return `${MONTHS[m1 - 1]} ${d1} to ${d2}, ${y1}`;
+}

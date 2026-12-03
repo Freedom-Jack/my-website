@@ -4,7 +4,6 @@ import { home } from '@content/pages/home';
 import { work } from '@content/pages/work';
 import { writing } from '@content/pages/writing';
 import { contact } from '@content/pages/contact';
-import { site } from '@content/site';
 import raw from '@content/resume.json';
 import { buildCraft, publicChunk } from '@/features/craft/build';
 import { decodeBytes } from '@/features/craft/bpe';
@@ -33,7 +32,7 @@ function strings(v: unknown, out: string[] = []): string[] {
 
 describe('the corpus (features/craft/corpus)', () => {
   const pool = [
-    ...strings([home, work, writing, contact, site.bio, raw]),
+    ...strings([home, work, writing, contact, raw]),
     ...raw.skills.map((s) => s.keywords.join(', ')),
     ...[...mdxFiles('content/work'), ...mdxFiles('content/writing')].flatMap((f) => strings(f.data)),
     ...[...mdxFiles('content/work'), ...mdxFiles('content/writing')].map((f) =>
@@ -50,10 +49,11 @@ describe('the corpus (features/craft/corpus)', () => {
     for (const c of craft.corpus.chunks) {
       expect(c.text).toBe(c.parts.join(' '));
       for (const part of c.parts) {
-        // a Now line is "Label: text"; a case's figure is "value note" (two fields): each piece is a content string
-        const pieces = [
-          /^[A-Za-z-]+: /.test(part) && c.section.includes('Now') ? part.replace(/^[A-Za-z-]+: /, '') : part,
-        ];
+        // a Now line is "Label: text", and Home's games "Label: a, b, c."; a case's figure is "value note" (two
+        // fields): each piece is a content string
+        const now = /Now|Games/.test(c.section) && /^[A-Za-z -]+: /.test(part);
+        const rest = now ? part.replace(/^[A-Za-z -]+: /, '') : part;
+        const pieces = now && !pool.some((s) => s.includes(rest)) ? rest.replace(/\.$/, '').split(', ') : [rest];
         for (const p of pieces) {
           const needle = c.section.includes('The figure') && p === part ? p.replace(/^.*?\d[^ ]* /, '') : p;
           expect(
@@ -79,7 +79,7 @@ describe('the corpus (features/craft/corpus)', () => {
     for (const c of craft.corpus.chunks) {
       expect(c.href.startsWith('/')).toBe(true);
       expect(c.stretch).toBeGreaterThanOrEqual(0);
-      expect(c.stretch).toBeLessThanOrEqual(4);
+      expect(c.stretch).toBeLessThanOrEqual(5);
       expect(c.place).not.toBe('');
       if (c.u !== null) expect(c.u).toBeGreaterThan(0);
       expect(c.hash).toMatch(/^[0-9a-f]{8}$/);
@@ -142,7 +142,9 @@ describe('the DRAFT eval set and the search', () => {
     const hits = closeHits(search(index, 'lineage tool', 6));
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0]!.matched).toContain('lineage');
-    expect(closeHits(search(index, 'the work', 6))).toEqual([]);
+    // (a query of only words the whole site uses finds no close match. It was "the work" until the Résumé took his
+    // career-kit wording, 2026-12-01: "work" is in fewer passages since, and the case passages about work now pass)
+    expect(closeHits(search(index, 'the data', 6))).toEqual([]);
     expect(closeHits(search(index, 'piano', 6))).toEqual([]);
   });
 });

@@ -88,7 +88,7 @@ interface MooredBoat { key: string; x: number; y: number; L: number; o: CraftOpt
 // robes before the heads) and laid down layer by layer, in the order they were made inside a layer. Each shape keeps
 // its own fill, so where strokes cross the ink darkens, as it does on paper. (Joining shapes into shared paths saves
 // nothing in Chrome's canvas, whose cost here is the points and the pixels, not the calls.)
-class Ink {
+export class Ink {
   declare ctx: Ctx2D;
   declare items: InkItem[];
   constructor(ctx: Ctx2D) { this.ctx = ctx; this.items = []; }
@@ -118,13 +118,13 @@ class Ink {
 
 // cheap 1D noise (a table, smoothly read): the brush's breathing, jitter and dry breaks, 1 lookup instead of 4 hashes
 let NT: Float32Array | null = null;
-function noiseTable() {
+export function noiseTable() {
   if (NT) return;
   const R = rng(4111);
   NT = new Float32Array(1024);
   for (let i = 0; i < 1024; i++) NT[i] = R();
 }
-function nz(x: number) {
+export function nz(x: number) {
   const j = Math.floor(x), t = x - j, a = NT![j & 1023], b = NT![(j + 1) & 1023];
   return a + (b - a) * t * t * (3 - 2 * t);
 }
@@ -134,7 +134,7 @@ function nz(x: number) {
  * most of it hidden by a broad, domed crown of horizontal dots over a faint wash, darkest on its shaded lower right, so
  * it reads as a tree at a few px. (x, y) the foot; s the scale (1 ~ 16 world px tall).
  */
-function villageTree(env: Env, x: number, y: number, s: number, R: Rng, pale = false) {
+export function villageTree(env: Env, x: number, y: number, s: number, R: Rng, pale = false) {
   const { ctx, ink } = env;
   const { C, rgba } = ink;
   // a short trunk under a domed crown that sits low on it (at a few px a long stem under a flat crown reads as a palm)
@@ -166,7 +166,7 @@ function villageTree(env: Env, x: number, y: number, s: number, R: Rng, pale = f
 }
 
 /** A soft patch of wash (an ellipse fading out from its middle): grass, a field, a bank of mist. */
-function softPatch(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, col: string) {
+export function softPatch(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, col: string) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(1, ry / rx);
@@ -179,7 +179,7 @@ function softPatch(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, c
 }
 
 /** A brush ribbon into the batch: loaded start, thinning tail, breathing width, never on a ruler, dry breaks. */
-function rib(B: Ink, col: string, pts: Pt[], o: StrokeOptions = {}, layer = 0) {
+export function rib(B: Ink, col: string, pts: Pt[], o: StrokeOptions = {}, layer = 0) {
   const w = o.w ?? 1, tin = Math.max(1e-3, o.tin ?? 0.12), tout = Math.max(1e-3, o.tout ?? 0.4), mn = o.min ?? 0.3;
   const wob = o.wob ?? 0.3, dry = o.dry ?? 0, sd = (Math.abs(o.seed ?? 1) * 13.7) % 900;
   // points every 1-3 world px (the shared stroke() takes 0.5-1.6): the noise runs on the arc length, so the brush
@@ -215,7 +215,7 @@ function oval(cx: number, cy: number, rx: number, ry: number, n = 8, rot = 0) {
   return pts;
 }
 /** Split a polyline into broken runs (minLen..maxLen) with gaps of about `gap`. */
-function brokenRuns(pts: Pt[], R: Rng, minLen: number, maxLen: number, gap: number) {
+export function brokenRuns(pts: Pt[], R: Rng, minLen: number, maxLen: number, gap: number) {
   const out: Pt[][] = [];
   let cur: Pt[] = [], len = 0, want = minLen + R() * (maxLen - minLen), skip = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -242,7 +242,7 @@ function pick(list: [RGB, number][], r: number) {
   for (const [v, p] of list) { a += p; if (r < a) return v; }
   return list[list.length - 1][0];
 }
-function folk(B: Ink, env: Env, x: number, y: number, s: number, R: Rng, o: FolkOptions = {}) {
+export function folk(B: Ink, env: Env, x: number, y: number, s: number, R: Rng, o: FolkOptions = {}) {
   const { C, rgba } = env.ink;
   const dir = o.flip ? -1 : 1;
   const pose = o.pose || 'stand';
@@ -298,7 +298,7 @@ function folk(B: Ink, env: Env, x: number, y: number, s: number, R: Rng, o: Folk
   if (o.rope) B.line(rgba(C.ink, 0.5), 0.26 * s, [[sx + dir * 2.5 * s, sy + 0.5 * s], o.rope], 5);
 }
 /** A laden donkey (the scroll's beasts of burden), facing dir; (x, y) its hind feet. */
-function donkey(B: Ink, env: Env, x: number, y: number, s: number, R: Rng, o: { flip?: boolean; load?: boolean } = {}) {
+export function donkey(B: Ink, env: Env, x: number, y: number, s: number, R: Rng, o: { flip?: boolean; load?: boolean } = {}) {
   const { C, rgba } = env.ink;
   const dir = o.flip ? -1 : 1;
   const coat = rgba(mix3(C.ink2, C.white, 0.42), 0.95);
@@ -344,7 +344,7 @@ function houseInk(env: Env, far: number, R: Rng, o: BuildingOptions, x = 0) {
  * usual), 'gable' (a plain overhanging gable, ridge the whole width), o.thatch; o.front: 'shop' | 'window' | 'door' |
  * 'blank'; o.storey (a balcony and a pent eave), o.awning. Returns { top } (the ridge's height, world px).
  */
-function hall(env: Env, x: number, y: number, w: number, h: number, R: Rng, o: HallOptions = {}) {
+export function hall(env: Env, x: number, y: number, w: number, h: number, R: Rng, o: HallOptions = {}) {
   const B = new Ink(env.ctx);
   const far = o.far ?? 0;
   const K = houseInk(env, far, R, o, x);
@@ -495,7 +495,7 @@ function gableEnd(env: Env, x: number, y: number, w: number, h: number, R: Rng, 
  * A courtyard wall: lime-washed, a thin tile coping, a gate (closed, blank) under its own little gabled roof, and the
  * courtyard's tree showing over it. (x, y) the front-left foot.
  */
-function wallGate(env: Env, x: number, y: number, w: number, h: number, R: Rng, o: BuildingOptions = {}) {
+export function wallGate(env: Env, x: number, y: number, w: number, h: number, R: Rng, o: BuildingOptions = {}) {
   const far = o.far ?? 0;
   if (far < 0.6) dotTreeT(env, x + w * (0.3 + R() * 0.4), y - 1 + D[1] * 8, 0.62 + R() * 0.2, R, { green: true, clusters: 4 });   // the courtyard's tree
   const B = new Ink(env.ctx);
@@ -589,7 +589,7 @@ function landmark(env: Env, x: number, y: number, w: number, _R: Rng) {
  * of strands from their outer halves. Toned toward ink (misted malachite with ink in it, never mint), few long
  * strands, the crown shaped per tree (o.form: 'tall' | 'wide' | 'lean'). Returns { box } (a willow anchor).
  */
-function willowT(env: Env, x: number, y: number, s: number, R: Rng, o: { form?: 'tall' | 'wide' | 'lean'; lean?: number; sway?: number } = {}) {
+export function willowT(env: Env, x: number, y: number, s: number, R: Rng, o: { form?: 'tall' | 'wide' | 'lean'; lean?: number; sway?: number } = {}) {
   const B = new Ink(env.ctx);
   const { C, rgba } = env.ink;
   const form = o.form || 'wide';
@@ -648,7 +648,7 @@ function willowT(env: Env, x: number, y: number, s: number, R: Rng, o: { form?: 
  * from which whip-like shoots rise, arch over and hang to the ground as long strands, so the crown is a fountain of
  * lines, never a dome. Leaves toned toward ink (misted malachite with ink in it). Returns { box } (a willow anchor).
  */
-function pollard(env: Env, x: number, y: number, s: number, R: Rng, o: { lean?: number; sway?: number } = {}) {
+export function pollard(env: Env, x: number, y: number, s: number, R: Rng, o: { lean?: number; sway?: number } = {}) {
   const B = new Ink(env.ctx);
   const { C, rgba } = env.ink;
   const lean = o.lean ?? (R() < 0.5 ? -1 : 1) * (0.15 + R() * 0.3);
@@ -697,7 +697,7 @@ function pollard(env: Env, x: number, y: number, s: number, R: Rng, o: { lean?: 
   return { box: bounds(lines, 1.5 * s) };
 }
 /** A tree in dots: a crooked trunk and clusters of short dabs (green-ink or ink). (x, y) the foot. */
-function dotTreeT(env: Env, x: number, y: number, s: number, R: Rng, o: { green?: boolean; clusters?: number } = {}) {
+export function dotTreeT(env: Env, x: number, y: number, s: number, R: Rng, o: { green?: boolean; clusters?: number } = {}) {
   const B = new Ink(env.ctx);
   const { C, rgba } = env.ink;
   const H = 20 * s;
@@ -755,7 +755,7 @@ function shade(B: Ink, env: Env, x: number, y: number, s: number, R: Rng) {
  * o.mast: 'up' (moored), 'aframe' (the scroll's two-legged mast, being let down toward the stern: the crew haul on
  * slack ropes from the bow), 'down' (laid along the cabin), 'none'. Returns { box } and the crew's places.
  */
-function craft(env: Env, x: number, y: number, L: number, R: Rng, o: CraftOptions = {}) {
+export function craft(env: Env, x: number, y: number, L: number, R: Rng, o: CraftOptions = {}) {
   const B = new Ink(env.ctx);
   const { C, rgba } = env.ink;
   const s = o.s ?? 1, dir = o.dir ?? 1;

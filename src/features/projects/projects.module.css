@@ -1,0 +1,538 @@
+/* Projects (/work/, the river town): the album of open projects, then the ruled list of the projects at scale.
+   The album (Album.tsx): every open project in a compact index, and one leaf open at a time. A wide window shows the
+   index on the left and the open leaf on the right, the rows sharing the leaf's height; a narrow one shows the index
+   alone and unfolds the open leaf under its row. A leaf is the project's own picture on a mounted sheet, what the
+   picture shows, then the project's words and facts.
+   Both lists are ledgers (styles/leaves.css .ledger): their rows lie on a sheet of the lighter paper, and the sheet,
+   the rules, the brush stroke and the wash of the row that is taken are the site's, not this page's. */
+
+.root {
+  --silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Crect width='14' height='14' fill='%23c9d3d6'/%3E%3Cpath d='M7 0L14 7L7 14L0 7Z' fill='none' stroke='%23bdc8cc' stroke-width='.8'/%3E%3Cpath d='M7 4.5L9.5 7L7 9.5L4.5 7Z' fill='%23d3dcde'/%3E%3C/svg%3E");
+}
+
+/* the page's first section stands close under its head */
+.first {
+  padding-top: clamp(2rem, 4.5vw, 4rem);
+}
+/* beside a section's name: when the list was read (the mark is what is live) */
+.read i {
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--jade);
+  vertical-align: 0.06em;
+}
+
+/* ============================== the album ============================== */
+.album {
+  --album-gap: clamp(1.75rem, 3.6vw, 3.75rem);
+  position: relative;
+  grid-column: 1 / -1;
+}
+/* the index's sheet (a .ledger): narrow, the whole album lies on it, the open leaf unfolded on it under its row;
+   wide, it lies under the index's column. It is the album's first child, and what lies on it is positioned as it
+   is, so the page's own order puts the sheet under the words (no negative z-index: the a11y check reads the stack
+   by that order too, and can then tell the words' contrast from the styles) */
+.back {
+  position: absolute;
+  inset: 0;
+}
+.head,
+.rowHead,
+.leaf {
+  position: relative;
+}
+.item {
+  display: block;
+}
+.head {
+  display: none;
+}
+.rowHead {
+  display: grid;
+  margin: 0;
+}
+
+/* a row of the index (a .ledger__row: the sheet's inset, the rule over it, the open row's stroke and wash) */
+.row {
+  display: grid;
+  grid-template-columns: 1.8125rem minmax(0, 1fr) auto;
+  column-gap: var(--s-3);
+  align-items: center;
+  width: 100%;
+  min-height: 4.5rem;
+  padding-block: 0.75rem;
+  text-align: left;
+}
+.head + .item .row {
+  --ledger-rule: 0px;
+}
+/* the index's last row, on its sheet: the way to the rest, his GitHub, for whoever wants the tour. Quieter than a
+   project's row (the words in the text face, small), the whole row its link, the mark (as tall as its words) where the dates stand */
+.foot {
+  display: grid;
+  grid-template-columns: 1.8125rem minmax(0, 1fr) auto;
+  column-gap: var(--s-3);
+  align-items: center;
+  min-height: 3.5rem;
+  margin: 0;
+  padding-block: 0.75rem;
+  font: 500 var(--t-small) / 1.3 var(--font-text);
+  color: var(--ink-2);
+  transition: color var(--dur-hover);
+}
+.foot:is(:hover, :has(:focus-visible)) {
+  color: var(--ink);
+}
+.footTo {
+  grid-column: 2;
+  color: inherit;
+}
+.footArrow {
+  grid-column: 3;
+}
+.n {
+  font: 500 0.8125rem/1 var(--font-text);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  transition: color var(--dur-hover);
+}
+.name {
+  display: block;
+  font: 500 clamp(1.25rem, 1.75vw, 1.5rem) / 1.2 var(--font-ink);
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+  transition: color var(--dur-hover);
+}
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  font-size: var(--t-note);
+  line-height: 1.2;
+  color: var(--ink-3);
+}
+.sub span + span::before {
+  content: '·';
+  margin-right: 0.5rem;
+  color: var(--ink-4);
+}
+.when {
+  font-size: var(--t-note);
+  color: var(--ink-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* the open leaf's row, and the one under the pointer: its name in full ink */
+.row[aria-expanded='true'] .name,
+.row[aria-expanded='true'] .n,
+.row:hover .name {
+  color: var(--ink);
+}
+.row:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: -0.25rem;
+  border-radius: calc(var(--r) - 0.25rem);
+  box-shadow: none;
+}
+/* where a project stands: open (not yet), jade (in use), grey (finished) */
+.mark {
+  flex: none;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-3);
+}
+.markLive {
+  border-color: var(--jade);
+  background: var(--jade);
+}
+.markDone {
+  border-color: var(--ink-4);
+  background: var(--ink-4);
+}
+
+/* a leaf */
+.leaf {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 0.25rem var(--ledger-pad) var(--s-6);
+}
+.leaf[hidden] {
+  display: none;
+}
+/* the plate: a sheet on its silk mount (Writing's plate), the project's own picture on it */
+.plate {
+  padding: 0.6875rem;
+  background: var(--silk);
+  border: 1px solid #a9b5ba;
+  box-shadow: 0 30px 44px -34px rgb(12 21 28 / 0.5);
+}
+.sheet {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+  background: #f4f2ec;
+  overflow: hidden;
+}
+/* the paper's tooth lies over the picture, so a film and a drawing sit on one sheet */
+.sheet::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: url('./grain.svg') 0 0 / 256px 256px;
+  pointer-events: none;
+}
+.sheetWords {
+  max-width: 24ch;
+  padding: 1.5rem;
+  font: 500 clamp(1.25rem, 2.2vw, 1.875rem) / 1.3 var(--font-ink);
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.picture {
+  position: absolute;
+  inset: 0;
+}
+/* a drawing is shown whole; a film (and its still) is cut to fill the sheet */
+.media {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.media[data-kind='film'] {
+  object-fit: cover;
+}
+.media[data-bare] {
+  opacity: 0;
+}
+video.media {
+  transition: opacity 0.45s ease;
+}
+video.media[data-dip] {
+  opacity: 0;
+}
+/* play it, pause it, draw it again: the one control on a sheet */
+.again {
+  position: absolute;
+  z-index: 2;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.again::before {
+  content: '';
+  position: absolute;
+  inset: 0.3125rem;
+  border-radius: 50%;
+  border: 1px solid rgb(12 21 28 / 0.2);
+  background: rgb(249 250 248 / 0.84);
+  transition: background-color var(--dur-hover);
+}
+.again:hover::before {
+  background: rgb(249 250 248);
+}
+.again svg {
+  position: relative;
+  display: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.again[data-shows='pause'] [data-i='pause'],
+.again[data-shows='play'] [data-i='play'],
+.again[data-shows='again'] [data-i='again'] {
+  display: block;
+}
+.again [data-i='play'] {
+  fill: currentColor;
+  stroke-width: 1;
+}
+.again:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 1px;
+}
+/* what the picture shows */
+.cap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  font-size: var(--t-note);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.cap::before {
+  content: '';
+  flex: none;
+  width: 1.25rem;
+  height: 1px;
+  background: var(--line-2);
+  translate: 0 -0.3em;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-3);
+  align-items: start;
+}
+/* (narrow: the row over the leaf already says the project's name) */
+.title {
+  display: none;
+  font: 500 var(--t-title) / 1.08 var(--font-ink);
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+.line {
+  max-width: 40ch;
+  font-size: var(--t-say);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.facts {
+  display: grid;
+  justify-items: start;
+  gap: 0.625rem;
+}
+.kick,
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.3rem;
+}
+.kick {
+  font: 600 var(--t-label) / 1 var(--font-text);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.kick .mark {
+  margin-right: 0.6rem;
+}
+.meta {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.kick > span,
+.meta > span {
+  white-space: nowrap;
+}
+/* (the dot rides at the end of a fact, so a line that wraps never begins with one) */
+.kick > span:not(:last-child)::after,
+.meta > span:not(:last-child)::after {
+  content: '·';
+  margin-inline: 0.75rem;
+  color: var(--ink-4);
+}
+.way {
+  margin-top: -0.25rem;
+}
+
+/* ============================== the projects at scale: one ruled list, on its sheet ============================== */
+.clientsIntro {
+  grid-column: 1 / -1;
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  color: var(--ink-2);
+}
+.cases {
+  grid-column: 1 / -1;
+}
+/* a row (a .ledger__row): its place in the list, its title (and what runs live on its page), what it is, and the way in */
+.case {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  column-gap: var(--s-3);
+  row-gap: 0.35rem;
+  align-items: baseline;
+  padding-block: 1.2rem;
+}
+.caseN {
+  font: 500 0.8125rem/1 var(--font-text);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.caseName {
+  grid-column: 2;
+  display: grid;
+  gap: 0.2rem;
+}
+.caseHead {
+  margin: 0;
+  font: inherit;
+}
+/* (the whole row takes the pointer: the title is the row's link, a .ledger__to) */
+.caseTitle {
+  font: 500 var(--t-h3) / 1.28 var(--font-ink);
+  letter-spacing: -0.008em;
+  color: var(--ink);
+}
+.case:hover .caseTitle {
+  color: var(--indigo);
+}
+.caseLine {
+  grid-column: 2;
+  max-width: 62ch;
+  font-size: var(--t-small);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+/* a case with something live on its page */
+.hood {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+  font: 400 var(--t-note) / 1.4 var(--font-record);
+  color: var(--ink-3);
+}
+.hood i {
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--jade);
+  translate: 0 -0.08em;
+}
+/* the way in, at the row's end */
+.caseGo {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  font-size: 1.0625rem;
+  color: var(--ink-3);
+  transition: color var(--dur-hover);
+}
+/* (in full ink while its row is taken, under the pointer or holding the focus, as the album's last row's is) */
+.case:is(:hover, :has(:focus-visible)) .caseGo {
+  color: var(--ink);
+}
+
+/* ============================== wider windows ============================== */
+@media (min-width: 40rem) {
+  .sheet {
+    aspect-ratio: 2 / 1;
+  }
+}
+@media (max-width: 39.99rem) {
+  /* a section's head with a note beside its name: the note goes under the name */
+  .headNote {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+  .headNote > :global(.sec-head__note) {
+    order: 4;
+    flex-basis: 100%;
+  }
+  .plate {
+    padding: 0.5rem;
+  }
+  .sheet {
+    aspect-ratio: 16 / 10;
+  }
+  .row,
+  .foot {
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  }
+}
+/* the index on the left, the open leaf on the right, the rows sharing the leaf's height */
+@media (min-width: 62rem) {
+  .album {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    grid-template-rows: auto repeat(var(--rows), minmax(4.5rem, 1fr)) auto;
+    column-gap: var(--album-gap);
+  }
+  /* (the sheet under the index's column: a third of the album, less the gap's share) */
+  .back {
+    inset: 0 auto 0 0;
+    width: calc((100% - var(--album-gap)) / 3);
+  }
+  .item {
+    display: contents;
+  }
+  .head {
+    grid-column: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .rowHead,
+  .foot {
+    grid-column: 1;
+  }
+  .leaf {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    padding: 0;
+  }
+  /* (the leaves lie on one another: the album is as tall as its tallest leaf, whichever is open, so nothing moves
+     under the pointer as the leaves change. `!important` answers base.css, which hides [hidden] the same way) */
+  .leaf[hidden] {
+    display: grid !important;
+    visibility: hidden;
+  }
+  .body {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--gap);
+    margin-top: var(--s-3);
+  }
+  .title {
+    display: block;
+  }
+  .line {
+    margin-top: var(--s-3);
+  }
+  .facts {
+    padding-top: 0.7rem;
+  }
+  /* the client list: the title on the left, what it is on the right */
+  .case {
+    grid-template-columns: 2.75rem minmax(0, 5fr) minmax(0, 6fr) auto;
+    column-gap: var(--gap);
+  }
+  .caseLine {
+    grid-column: 3;
+    font-size: var(--t-body, 1.0625rem);
+  }
+  .caseGo {
+    grid-column: 4;
+  }
+  .clientsIntro {
+    grid-column: 1 / span 7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  video.media {
+    transition: none;
+  }
+}

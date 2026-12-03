@@ -1,0 +1,742 @@
+{
+ "about": "The band's stills (the stage as the band shows it, one picture per page kind, in parts), made by tools/build-band.ts from the engine; regenerate after any engine, place or band change. Lengths are in window widths of the cut (1440 px).",
+ "stills": {
+  "home": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.5346,
+   "inside": 1,
+   "wide": {
+    "a": {
+     "files": [
+      "home-wide-a@1x.webp",
+      "home-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      41952,
+      75148
+     ]
+    },
+    "b": {
+     "files": [
+      "home-wide-b@1x.webp",
+      "home-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 1.1437,
+     "size": [
+      1647,
+      1018
+     ],
+     "bytes": [
+      31534,
+      54522
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "home-phone-a.webp"
+     ],
+     "x": 0.53,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      25036
+     ]
+    },
+    "b": {
+     "files": [
+      "home-phone-b.webp"
+     ],
+     "x": 1.0414,
+     "w": 0.9689,
+     "size": [
+      1474,
+      1075
+     ],
+     "bytes": [
+      28580
+     ]
+    }
+   },
+   "tabletX": 0.08
+  },
+  "work": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.741,
+   "inside": 1,
+   "wide": {
+    "a": {
+     "files": [
+      "work-wide-a@1x.webp",
+      "work-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      53418,
+      96070
+     ]
+    },
+    "b": {
+     "files": [
+      "work-wide-b@1x.webp",
+      "work-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 1.3502,
+     "size": [
+      1944,
+      1018
+     ],
+     "bytes": [
+      35484,
+      61470
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "work-phone-a.webp"
+     ],
+     "x": 0.459,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      35156
+     ]
+    },
+    "b": {
+     "files": [
+      "work-phone-b.webp"
+     ],
+     "x": 0.9704,
+     "w": 1.1753,
+     "size": [
+      1788,
+      1075
+     ],
+     "bytes": [
+      31972
+     ]
+    }
+   },
+   "tabletX": 0.1
+  },
+  "case": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.6828,
+   "inside": 1.15,
+   "wide": {
+    "a": {
+     "files": [
+      "case-wide-a@1x.webp",
+      "case-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      56124,
+      98892
+     ]
+    },
+    "b": {
+     "files": [
+      "case-wide-b@1x.webp",
+      "case-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 1.2922,
+     "size": [
+      1861,
+      1018
+     ],
+     "bytes": [
+      31286,
+      55922
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "case-phone-a.webp"
+     ],
+     "x": 0.5215,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      31694
+     ]
+    },
+    "b": {
+     "files": [
+      "case-phone-b.webp"
+     ],
+     "x": 1.033,
+     "w": 1.1171,
+     "size": [
+      1699,
+      1075
+     ],
+     "bytes": [
+      28382
+     ]
+    }
+   },
+   "tabletX": 0.1
+  },
+  "writing": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.51,
+   "inside": 1,
+   "wide": {
+    "a": {
+     "files": [
+      "writing-wide-a@1x.webp",
+      "writing-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      40866,
+      75254
+     ]
+    },
+    "b": {
+     "files": [
+      "writing-wide-b@1x.webp",
+      "writing-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 1.1193,
+     "size": [
+      1612,
+      1018
+     ],
+     "bytes": [
+      29996,
+      52502
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "writing-phone-a.webp"
+     ],
+     "x": 0.494,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      25092
+     ]
+    },
+    "b": {
+     "files": [
+      "writing-phone-b.webp"
+     ],
+     "x": 1.0054,
+     "w": 0.9443,
+     "size": [
+      1436,
+      1075
+     ],
+     "bytes": [
+      28000
+     ]
+    }
+   },
+   "tabletX": 0.1
+  },
+  "article": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.4965,
+   "inside": 1.15,
+   "wide": {
+    "a": {
+     "files": [
+      "article-wide-a@1x.webp",
+      "article-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      41204,
+      76000
+     ]
+    },
+    "b": {
+     "files": [
+      "article-wide-b@1x.webp",
+      "article-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 1.1051,
+     "size": [
+      1591,
+      1018
+     ],
+     "bytes": [
+      29308,
+      51762
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "article-phone-a.webp"
+     ],
+     "x": 0.51,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      24868
+     ]
+    },
+    "b": {
+     "files": [
+      "article-phone-b.webp"
+     ],
+     "x": 1.0215,
+     "w": 0.9308,
+     "size": [
+      1416,
+      1075
+     ],
+     "bytes": [
+      27314
+     ]
+    }
+   },
+   "tabletX": 0.1
+  },
+  "resume": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.618,
+   "inside": 1,
+   "wide": {
+    "a": {
+     "files": [
+      "resume-wide-a@1x.webp",
+      "resume-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      41224,
+      75126
+     ]
+    },
+    "b": {
+     "files": [
+      "resume-wide-b@1x.webp",
+      "resume-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 1.2271,
+     "size": [
+      1767,
+      1018
+     ],
+     "bytes": [
+      27754,
+      51792
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "resume-phone-a.webp"
+     ],
+     "x": 0.394,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      25332
+     ]
+    },
+    "b": {
+     "files": [
+      "resume-phone-b.webp"
+     ],
+     "x": 0.9054,
+     "w": 1.0523,
+     "size": [
+      1601,
+      1075
+     ],
+     "bytes": [
+      28628
+     ]
+    }
+   },
+   "tabletX": 0.1
+  },
+  "contact": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.35,
+   "inside": 1,
+   "wide": {
+    "a": {
+     "files": [
+      "contact-wide-a@1x.webp",
+      "contact-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      41270,
+      75752
+     ]
+    },
+    "b": {
+     "files": [
+      "contact-wide-b@1x.webp",
+      "contact-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 0.9586,
+     "size": [
+      1380,
+      1018
+     ],
+     "bytes": [
+      20196,
+      36878
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "contact-phone-a.webp"
+     ],
+     "x": 0.474,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      23108
+     ]
+    },
+    "b": {
+     "files": [
+      "contact-phone-b.webp"
+     ],
+     "x": 0.9854,
+     "w": 0.7843,
+     "size": [
+      1193,
+      1075
+     ],
+     "bytes": [
+      16724
+     ]
+    }
+   },
+   "tabletX": 0.1
+  },
+  "not-found": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.35,
+   "inside": 1,
+   "wide": {
+    "a": {
+     "files": [
+      "not-found-wide-a@1x.webp",
+      "not-found-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      35756,
+      68854
+     ]
+    },
+    "b": {
+     "files": [
+      "not-found-wide-b@1x.webp",
+      "not-found-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 0.8223,
+     "size": [
+      1184,
+      1018
+     ],
+     "bytes": [
+      15544,
+      31062
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "not-found-phone-a.webp"
+     ],
+     "x": 0.454,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      21174
+     ]
+    },
+    "b": {
+     "files": [
+      "not-found-phone-b.webp"
+     ],
+     "x": 0.9654,
+     "w": 0.7843,
+     "size": [
+      1193,
+      1075
+     ],
+     "bytes": [
+      16204
+     ]
+    }
+   },
+   "tabletX": 0.1
+  },
+  "about": {
+   "water": 0.44,
+   "h": 0.7069,
+   "travel": 0.588,
+   "inside": 1,
+   "wide": {
+    "a": {
+     "files": [
+      "about-wide-a@1x.webp",
+      "about-wide-a@2x.webp"
+     ],
+     "x": 0,
+     "w": 1,
+     "size": [
+      1440,
+      1018
+     ],
+     "bytes": [
+      44652,
+      81966
+     ]
+    },
+    "b": {
+     "files": [
+      "about-wide-b@1x.webp",
+      "about-wide-b@2x.webp"
+     ],
+     "x": 0.9986,
+     "w": 1.1966,
+     "size": [
+      1723,
+      1018
+     ],
+     "bytes": [
+      38696,
+      67336
+     ]
+    }
+   },
+   "phone": {
+    "a": {
+     "files": [
+      "about-phone-a.webp"
+     ],
+     "x": 0.429,
+     "w": 0.5128,
+     "size": [
+      780,
+      1075
+     ],
+     "bytes": [
+      26052
+     ]
+    },
+    "b": {
+     "files": [
+      "about-phone-b.webp"
+     ],
+     "x": 0.9404,
+     "w": 1.0223,
+     "size": [
+      1555,
+      1075
+     ],
+     "bytes": [
+      36752
+     ]
+    }
+   },
+   "tabletX": 0.1
+  }
+ },
+ "transit": {
+  "file": "transit.webp",
+  "size": [
+   4968,
+   509
+  ],
+  "bytes": 50590,
+  "from": 0,
+  "to": 6.9,
+  "water": 0.44,
+  "h": 0.7069444444444445,
+  "places": {
+   "home": 0.1145,
+   "about": 0.2319,
+   "work": 0.3717,
+   "writing": 0.5507,
+   "resume": 0.6739,
+   "contact": 0.8232
+  },
+  "pages": {
+   "home": {
+    "left": 0,
+    "inside": 1,
+    "travel": 0.5346
+   },
+   "about": {
+    "left": 0.891,
+    "inside": 1,
+    "travel": 0.588
+   },
+   "work": {
+    "left": 1.871,
+    "inside": 1,
+    "travel": 0.741
+   },
+   "case": {
+    "left": 2.1165,
+    "inside": 1.15,
+    "travel": 0.5937
+   },
+   "writing": {
+    "left": 3.106,
+    "inside": 1,
+    "travel": 0.51
+   },
+   "article": {
+    "left": 3.2365,
+    "inside": 1.15,
+    "travel": 0.4317
+   },
+   "resume": {
+    "left": 3.956,
+    "inside": 1,
+    "travel": 0.618
+   },
+   "contact": {
+    "left": 4.986,
+    "inside": 1,
+    "travel": 0.35
+   },
+   "not-found": {
+    "left": 6.106,
+    "inside": 1,
+    "travel": 0.35
+   }
+  }
+ },
+ "inputs": "f93977486f86c61a008d41a615a68f8cf516fddf1b47706bcf1457ba806a6764",
+ "inputList": {
+  "src/features/landscape/band-geometry.ts": "a144c54498cf46e9c7f1a02dbfe2d16f35928674b5ff9ee46521f22966d66059",
+  "src/features/landscape/band.ts": "8ceb91ca5e920d5643aa0a605d73597af4bb3a2120366b9bb17f6b25e4449c03",
+  "src/features/landscape/elements.ts": "9591504dd080a0d347c40b1c3b39401fb7962f6b2ec465a20d39d5fdc638f7f2",
+  "src/features/landscape/engine/canvas2d.ts": "c49e1f0782a6f330fa978be846ea4f9b26d04188202a08b43618f2b48f32a63d",
+  "src/features/landscape/engine/compose.ts": "ab2fcdc07e9add7bb5ff3035c709f13fbefa9dc2fe6e05411820e7f290914f17",
+  "src/features/landscape/engine/figure-meta.ts": "9269226eaa0d66892354f116d5ac04d56e1a4dfa2a47cdfc22b5fcd17a63d9bc",
+  "src/features/landscape/engine/figure-source.ts": "02e430977e3831bf96b37f835a7d26415257d0154ed1905e32207a02d6e0a487",
+  "src/features/landscape/engine/figures.ts": "4a9f0eb7427940ab1a50ab87af596577488ca32a81bc2790b70b92d6a7f857fd",
+  "src/features/landscape/engine/figures.worker.ts": "e78143c062279d6ef0875c7373e1671e2bfd765e942990b05dc02af28cdeaff5",
+  "src/features/landscape/engine/gl.ts": "5c9c0b61b28f5c5bb864fdc7f022b5248413175593895cccc60976fac1d99608",
+  "src/features/landscape/engine/index.ts": "a242310ef393134646adda668547a475ae9ebde662e85e53b445a8772ef1e39d",
+  "src/features/landscape/engine/lights.ts": "6e5871e1af8af5bec620b7b849aaab0ea29a3d96e60e37a07cadd74b31201a2a",
+  "src/features/landscape/engine/palette.ts": "7b70e78e31aaf27d6c6f494abc769330b6686f90badb01f1622a821a1a05d227",
+  "src/features/landscape/engine/renderer.ts": "743f9df82b3befaeac113a1bc2236913aa79e01be79f9c30f0e205dc052b92c8",
+  "src/features/landscape/engine/ridges.ts": "52dc0b5ed409b42674d1962e532dfbeb7d32313e321d60752ead60e0713ad171",
+  "src/features/landscape/engine/sets/ferry.ts": "8a287acfb0d10d2196fba54d04e82c53ba18ded64a491dc4978084bba8a1fa88",
+  "src/features/landscape/engine/sets/home.ts": "2de787bff45c66c15a06cf4a937afa7767b375593ace85aa5e4292d1b024760e",
+  "src/features/landscape/engine/sets/index.ts": "bb55740b448592a37bd4988f78e826323fb28861a568baefa706de9e72411691",
+  "src/features/landscape/engine/sets/market.ts": "551d045c258278fd56b0e6b010e8ff68e64b9d82cc8e177789f5da0b959e48b5",
+  "src/features/landscape/engine/sets/path.ts": "7117ad91d60f0e1cbcdd5ca80d936fb5fe6e8a9b0a531082dc8ff8447682d61f",
+  "src/features/landscape/engine/sets/pavilion.ts": "866c1005dd5664a083cd84f6d6f3ca99536c5c7d61703d46a6c5f854df201e93",
+  "src/features/landscape/engine/sets/reach.ts": "a3ca416c76cc0d370195aa3d72482a7834601aabe8cc2e7fe1980b4c342ad361",
+  "src/features/landscape/engine/sets/retreat.ts": "5b54ddfae066cbe1eb8a9fc329de1acd5e499f710ddf17338e6edb801cfdfef3",
+  "src/features/landscape/engine/sets/terraces.ts": "cc2226d1c2b11fcc5a51a681d4c61c6209ae969c564b1dd6b7f698e9d812ab2d",
+  "src/features/landscape/engine/sets/young.ts": "cf62ec57c9fee50b76f0e3e8613636bc5b602920227fa57a092d7083f9687058",
+  "src/features/landscape/engine/shaders.ts": "0a812581c68ed5402c029d5aa8b6bd4e40ec33c24f957884f355ab96fb1d1fd8",
+  "src/features/landscape/places.ts": "8acdd84c3ab8e8fe919d5d34bd434993eeb29c5340b9d8744195bd5fb8b7b396",
+  "tools/build-band.ts": "87071b5d259db84e75276cd99b6f72df92297fccd617e02c901854cdcbea44c0"
+ }
+}

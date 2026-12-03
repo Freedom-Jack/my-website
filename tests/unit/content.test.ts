@@ -11,6 +11,7 @@ import { publicResume } from '@/features/resume/resume';
 import { caseFrontmatter } from '@/features/work/cases';
 import { noteFrontmatter } from '@/features/writing/notes';
 import { findBreaches } from '@/lib/compliance';
+import { imageSize } from '@/lib/image-size';
 import { mdxFiles } from './frontmatter';
 
 /** Every file under a folder, recursively. */
@@ -30,10 +31,15 @@ describe('content/resume.json (the single source of the résumé, its PDF, resum
     withPhone.basics.phone = '555 0100';
     expect(resumeSchema.safeParse(withPhone).success).toBe(false);
   });
-  it('refuses a street address', () => {
-    const withAddress = structuredClone(raw) as { basics: { location: Record<string, unknown> } };
-    withAddress.basics.location.address = '1 Main Street';
-    expect(resumeSchema.safeParse(withAddress).success).toBe(false);
+  it('refuses any location: no street address, not even the city (his word, 2026-12-01)', () => {
+    for (const location of [{ address: '1 Main Street' }, { city: 'Toronto' }]) {
+      const withLocation = structuredClone(raw) as { basics: Record<string, unknown> };
+      withLocation.basics.location = location;
+      expect(resumeSchema.safeParse(withLocation).success).toBe(false);
+    }
+    const roleWithCity = structuredClone(raw) as { work: Record<string, unknown>[] };
+    roleWithCity.work[0]!.location = 'Toronto, ON';
+    expect(resumeSchema.safeParse(roleWithCity).success).toBe(false);
   });
   it('lists the roles newest first', () => {
     const starts = raw.work.map((w) => w.startDate);
@@ -52,13 +58,45 @@ describe('content/resume.json (the single source of the résumé, its PDF, resum
 
 describe('content/writing/*.mdx', () => {
   const notes = mdxFiles('content/writing');
-  it('has at least one piece', () => expect(notes.length).toBeGreaterThan(0));
+  it('has at least one piece the live site carries (not a draft)', () =>
+    expect(notes.filter((n) => (n.data as { draft?: boolean }).draft !== true).length).toBeGreaterThan(0));
   for (const n of notes) {
-    it(`${n.file}: front matter`, () => {
+    it(`${n.file}: front matter, and its figure there and large enough for its card`, () => {
       const r = noteFrontmatter.safeParse(n.data);
       expect(r.success, r.success ? '' : r.error.message).toBe(true);
+      if (r.success && r.data.figure) {
+        const file = path.join('public/writing', n.slug, r.data.figure.file);
+        const size = imageSize(readFileSync(file));
+        expect(size, `${file}: a PNG, JPEG or WebP`).not.toBeNull();
+        // the card sets it 860 px wide at most: a smaller file would be blurred there
+        expect(size!.width, `${file} is ${size!.width} px wide`).toBeGreaterThanOrEqual(860);
+      }
     });
   }
+  it('a note that places its tally has one, and its slides ask only for what it has', () => {
+    for (const n of notes) {
+      const r = noteFrontmatter.safeParse(n.data);
+      if (!r.success) continue;
+      if (/<Tally\s*\/>/.test(n.body)) expect(r.data.tally, `${n.file}: <Tally /> without a tally`).toBeDefined();
+      for (const s of r.data.slides ?? []) {
+        if (s.tally) expect(r.data.tally, `${n.file}: a slide asks for its tally`).toBeDefined();
+        if (s.figure) expect(r.data.figure, `${n.file}: a slide asks for its figure`).toBeDefined();
+      }
+      const total = r.data.tally?.marks.reduce((t, m) => t + m.n, 0) ?? 0;
+      if (r.data.tally) expect(total, `${n.file}: a tally with no marks`).toBeGreaterThan(0);
+    }
+  });
+  it('every figure in public/writing/ belongs to a note (none left behind)', () => {
+    const dir = path.join(process.cwd(), 'public/writing');
+    const slugs = new Set(notes.map((n) => n.slug));
+    let left: string[] = [];
+    try {
+      left = readdirSync(dir).filter((d) => !slugs.has(d));
+    } catch {
+      // no figures yet
+    }
+    expect(left).toEqual([]);
+  });
 });
 
 describe('content/work/*.mdx', () => {
@@ -102,29 +140,11 @@ describe('content/work/*.mdx', () => {
     ];
     const n = words[cases.length]!;
     expect(work.index.title.toLowerCase()).toContain(`${n} projects`);
-    expect(work.back.label.toLowerCase()).toContain(`${n} projects`);
-    expect(home.workOn.more.label.toLowerCase()).toContain(`${n} projects`);
     expect(work.meta.description.toLowerCase()).toContain(`${n} projects`);
-  });
-  it('Home links every "What I work on" row to a case that exists', () => {
-    const slugs = cases.map((c) => c.slug);
-    for (const row of home.workOn.rows) expect(slugs).toContain(row.href.replace(/^\/work\/|\/$/g, ''));
-  });
-  it('the first screen’s proof is the first "What I work on" row, split round the case’s own figure; its cases exist', () => {
-    const slugs = cases.map((c) => c.slug);
-    expect(slugs).toContain(home.first.proof.case);
-    expect(slugs).toContain(home.first.now.case);
-    const proof = cases.find((c) => c.slug === home.first.proof.case)!.data as { figure: { value: string } };
-    const words = proof.figure.value.trim().split(/\s+/);
-    const value = words.pop();
-    const lead = words.join(' ');
-    // "About **90%** of questions resolved…" = the lead, the figure in bold, the measure
-    expect(home.workOn.rows[0]!.line).toBe(`${lead ? `${lead} ` : ''}**${value}** ${home.first.proof.measure}`);
-    expect(home.workOn.rows[0]!.href).toBe(`/work/${home.first.proof.case}/`);
   });
 });
 
-describe('the hard rules, across every content file (CLAUDE.md)', () => {
+describe('the hard rules, across every content file (AGENTS.md)', () => {
   const files = walk(path.join(process.cwd(), 'content')).filter((f) => /\.(ts|json|mdx|svg)$/.test(f));
   for (const f of files) {
     it(`${path.relative(process.cwd(), f)}: no phone, street address, PMP, CJK or old PDF`, () => {
@@ -137,10 +157,14 @@ describe('the hard rules, across every content file (CLAUDE.md)', () => {
   });
   it('the public email is the one Jack chose', () => expect(site.email).toBe('qxjack@gmail.com'));
   it('the footer\'s "Updated" month (typed by hand) is no older than any content date', () => {
-    const notes = mdxFiles('content/writing').map((n) => n.data as { published: string; modified?: string });
+    // (a draft is not on the live site, so its date does not count)
+    const notes = mdxFiles('content/writing')
+      .map((n) => n.data as { published: string; modified?: string; draft?: boolean })
+      .filter((n) => n.draft !== true);
     const dates = [
       home.meta.modified,
       home.now.month,
+      home.games.month,
       raw.meta.lastModified,
       overrides.updated,
       ...notes.map((n) => n.modified ?? n.published),
@@ -164,14 +188,15 @@ describe('figures say where they come from, and Now stays dated', () => {
       }
     });
   }
-  it('Home’s "Now" is never more than 90 days old (its month is printed)', () => {
-    if (!home.now.lines.length) return;
-    const start = Date.parse(`${home.now.month}-01T00:00:00Z`);
-    expect(Number.isFinite(start)).toBe(true);
-    const days = (Date.now() - start) / 86_400_000;
-    expect(
-      days,
-      `content/pages/home.ts now.month ${home.now.month} is ${Math.round(days)} days old`,
-    ).toBeLessThanOrEqual(90);
+  it('Home’s "Now" and its games are never more than 90 days old (their months are printed)', () => {
+    const dated = [...(home.now.lines.length ? [['now', home.now.month]] : []), ['games', home.games.month]];
+    for (const [name, month] of dated) {
+      const start = Date.parse(`${month}-01T00:00:00Z`);
+      expect(Number.isFinite(start)).toBe(true);
+      const days = (Date.now() - start) / 86_400_000;
+      expect(days, `content/pages/home.ts ${name}.month ${month} is ${Math.round(days)} days old`).toBeLessThanOrEqual(
+        90,
+      );
+    }
   });
 });

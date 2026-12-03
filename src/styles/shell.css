@@ -1,0 +1,720 @@
+/* ==========================================================================
+   shell.css — what every page shares: the header's bar, the page's twelve columns, a page's head, and the tail: the
+   whole scroll in miniature, as a handscroll, and the colophon.
+   ========================================================================== */
+
+/* ---------- the header: one bar. On the sky at a page's top; on its own paper as the page is read ---------- */
+.site-header {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: var(--z-header);
+  height: var(--header-h);
+  padding-inline: var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+/* its paper: at a page's top it has none and stands on the painting's sky; it takes it as the page's first line
+   reaches it (below: the motion). Where nothing moves it is always there. */
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px)
+    var(--paper-tile-size, 256px);
+  box-shadow: 0 14px 26px -24px rgb(12 21 28 / 0.5);
+  pointer-events: none;
+}
+.site-header a,
+.site-header button {
+  text-decoration: none;
+  color: var(--ink);
+}
+/* (on the sky the bar's words keep a breath of the paper round them: a summit that rises behind the bar on a short
+   window never takes a word; on the bar's own paper it shows nothing) */
+.site-header a {
+  text-shadow:
+    0 0 0.2em var(--paper),
+    0 0 0.6em var(--paper);
+}
+/* the way home: the seal and his name, one button. Where the row is short of room his name gives way by itself,
+   whatever the places are called: the button narrows, his name falls to a second line, and that line lies under
+   the bar's row, out of sight (the seal's line is as tall as the row). The seal alone is then the way home; his
+   name is still the button's, for a reader who cannot see it. The places and the Ask never give way
+   (.site-header__side). */
+.site-header__home {
+  --seal: 1.625rem;
+  --home-end: 0.8rem;
+  flex: 0 1 auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 0 0.55rem;
+  height: 2.75rem;
+  min-width: calc(var(--seal) + 0.5rem + var(--home-end));
+  overflow: hidden;
+  margin-left: -0.5rem;
+  padding: 0 var(--home-end) 0 0.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+.site-header__home .seal {
+  width: var(--seal);
+  margin-block: calc((2.75rem - var(--seal)) / 2);
+  transition: transform 320ms var(--ease-ink);
+}
+.site-header__home:hover {
+  background: rgb(255 255 255 / 0.6);
+}
+.site-header__home:hover .seal {
+  transform: rotate(-6deg) scale(1.06);
+}
+.site-header__name {
+  position: relative;
+  padding-block: 0.15em;
+}
+.site-nav__list {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2.2vw, 2rem);
+}
+.site-nav__list a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink-2);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.site-nav__list a:hover {
+  color: var(--ink);
+}
+/* (a place's word keeps the room of its heavier, current self: taking the mark moves nothing beside it) */
+.site-nav__word {
+  display: inline-grid;
+}
+.site-nav__word::after {
+  content: attr(data-word);
+  grid-area: 1 / 1;
+  height: 0;
+  font-weight: 650;
+  visibility: hidden;
+}
+/* you are here (aria-current: this page, or the section it lies in): the word heavier and in full ink, and one
+   stroke of the brush under it: loaded where it lands, thinning as it leaves. The way home wears the same stroke
+   under his name on Home. Under the pointer any place takes a thinner one. */
+.site-nav__list a::after,
+.site-header__name::after {
+  content: '';
+  position: absolute;
+  left: -0.1em;
+  right: -0.1em;
+  bottom: 0.5rem;
+  height: 3px;
+  background: currentColor;
+  clip-path: polygon(
+    0 42%,
+    2.5% 6%,
+    9% 0,
+    46% 10%,
+    88% 30%,
+    100% 44%,
+    100% 58%,
+    86% 72%,
+    44% 94%,
+    8% 100%,
+    2% 90%,
+    0 60%
+  );
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.site-header__name::after {
+  bottom: -0.1rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.is-still) :is(.site-nav__list a, .site-header__name)::after {
+    transition: transform 320ms var(--ease-ink);
+  }
+}
+.site-nav__list a:hover::after,
+.site-header__home:hover .site-header__name::after {
+  transform: scale(1, 0.6);
+}
+.site-nav__list a[aria-current]::after,
+.site-header__home[aria-current] .site-header__name::after {
+  transform: scale(1);
+}
+.site-nav__list a[aria-current] {
+  color: var(--ink);
+  font-weight: 650;
+}
+.site-header__side {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: clamp(0.75rem, 2.2vw, 2rem);
+}
+@media (max-width: 39.99rem) {
+  .site-header {
+    font-size: 0.875rem;
+    gap: var(--s-2);
+  }
+  .site-header__home {
+    --home-end: 0.4rem;
+  }
+  .site-header__side,
+  .site-nav__list {
+    gap: 0.7rem;
+  }
+}
+/* A phone (under 30rem): the seal alone is the way home, and the row holds every place and the Ask. The places are
+   spread evenly between the seal and the Ask, whatever their words: the room between them is what the words leave,
+   so a place renamed with a longer word draws the row in and never stands on the seal. The bar's edge draws in
+   with the window (the page's gutter at 420 px, 6 px at 320), and the letters a little, in three steps. */
+@media (max-width: 29.99rem) {
+  .site-header__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .site-header {
+    gap: 0;
+    padding-inline: clamp(0.375rem, 14vw - 2.425rem, var(--edge));
+  }
+  .site-header__home {
+    --home-end: 0.25rem;
+    flex: none;
+  }
+  .site-header__side {
+    flex: 1 1 0;
+    gap: 0;
+  }
+  .site-nav {
+    flex: 1 1 0;
+  }
+  .site-nav__list {
+    justify-content: space-evenly;
+    gap: 0;
+  }
+}
+@media (max-width: 26.25rem) {
+  .site-header {
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 21.875rem) {
+  .site-header {
+    font-size: 0.78125rem;
+  }
+}
+@media (max-width: 20.5rem) {
+  .site-header {
+    font-size: 0.75rem;
+  }
+  .site-header__home {
+    --seal: 1.5rem;
+  }
+}
+
+/* ---------- the page: on the paper under the band, then over the painting once it has sunk into the paper ---------- */
+main {
+  position: relative;
+  z-index: 1; /* over the painting and its veil */
+  display: block;
+  padding-top: var(--band-flow); /* the room the band takes at the page's top */
+  min-height: 100svh;
+}
+/* the engine's anchor: the strip's box at the page's top, out of the flow (features/landscape/band.ts) */
+.band-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: var(--band-h);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* twelve columns between the gutters */
+.row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.sec {
+  padding-block: clamp(3rem, 6.4vw, 6rem);
+}
+/* (a page's first section, where it has no head: it starts in the mist at the band's foot) */
+.sec--first {
+  padding-top: var(--band-lead);
+}
+/* a section's name stands in the left rail; what it holds takes the other ten columns */
+.sec__rail {
+  grid-column: 1 / span 2;
+  padding-top: 0.5rem;
+}
+.sec__body {
+  grid-column: 3 / -1;
+}
+@media (max-width: 61.99rem) {
+  .sec__rail {
+    grid-column: 1 / -1;
+    padding-top: 0;
+    margin-bottom: var(--s-5);
+  }
+  .sec__body {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- a page's head (components/page/Inscription): its title and the line under it, the first thing on the
+   page, in the mist at the painting's foot (on a laptop lifted into it: tokens.css --band-flow, band.css
+   .band__mist::before) ---------- */
+.page-head {
+  row-gap: var(--s-4);
+  align-items: end;
+  padding-top: var(--band-lead);
+}
+/* (what follows it without a section's own room, Writing's featured note, keeps clear of the title) */
+.page-head + :not(.sec) {
+  margin-top: clamp(1.25rem, 2.6vw, 2.25rem);
+}
+.page-head > * {
+  grid-column: 1 / -1;
+}
+@media (min-width: 62rem) {
+  .page-head > .title {
+    grid-column: 1 / span 7;
+  }
+  .page-head > .title__under {
+    grid-column: 8 / -1;
+    padding-bottom: 0.6em;
+  }
+  .page-head > .title--long {
+    grid-column: 1 / span 9;
+  }
+  .page-head > .title--long + .title__under {
+    grid-column: 1 / span 9;
+    padding-bottom: 0;
+  }
+}
+
+/* ---------- the tail (components/layout/Tail): the whole scroll, and the colophon ----------
+   The page ends on clean paper (the painting behind the page thins out under its top edge). On it lies the whole
+   scroll in miniature, as a handscroll: the painting on its mount, its stave at the left end and, at the right, the
+   roll with what is still wound on it. Under it the colophon. */
+.tail {
+  position: relative;
+  z-index: 1; /* over the painting and its veil */
+  padding-top: clamp(1.5rem, 4vw, 3.5rem);
+  padding-bottom: max(clamp(1.25rem, 2.4vw, 2rem), env(safe-area-inset-bottom));
+  background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px)
+    var(--paper-tile-size, 256px);
+}
+.tail::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: clamp(4rem, 10vw, 8rem);
+  background: linear-gradient(to bottom, rgb(239 241 238 / 0), var(--paper));
+  pointer-events: none;
+}
+/* the colophon: its words run the row's width (one line on a wide window, two evenly broken below that), the build
+   stamp under them; what is pressed stands at the right, on the words' middle */
+.tail__base {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s-6);
+  row-gap: var(--s-3);
+  align-items: center;
+  margin-top: clamp(1rem, 2.2vw, 1.75rem);
+}
+.tail__words {
+  color: var(--ink-3);
+  font-size: var(--t-note);
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.tail__stamp {
+  margin-top: 0.125rem;
+}
+.tail__side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-3) var(--s-5);
+  font-size: var(--t-small);
+}
+.tail__side .seal {
+  width: 2.25rem;
+}
+/* (the email's hit area reaches 44 px without moving the row) */
+.tail__side a {
+  position: relative;
+}
+.tail__side a::after {
+  content: '';
+  position: absolute;
+  inset: -0.625rem 0;
+}
+.tail__still {
+  font-size: var(--t-note);
+  color: var(--ink-3);
+}
+@media (max-width: 61.99rem) {
+  .tail__base {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tail__side {
+    justify-content: flex-start;
+  }
+}
+/* (a phone: the stamp's parts stand one under another, so no line begins on the dot between two) */
+@media (max-width: 39.99rem) {
+  .tail__stamp > .nowrap {
+    display: block;
+  }
+  .tail__dot {
+    display: none;
+  }
+}
+
+/* ---------- the tail's handscroll (components/layout/ScrollMap): one scroll, open at this page's place ----------
+   The whole painting as one strip on its mount, wound at both ends on its own two rollers. The window between them
+   shows --show stretches of it (fewer on a narrow screen, so the painting keeps a height it can be read at); the
+   rest is wound, and the strip rolls sideways under the hand (.scrollmap__pan). The roll at each end is as thick as
+   what is wound on it: the two follow the pan's own scroll timeline (below: the motion). Each place's name stands
+   under it. */
+.scrollmap {
+  --show: 3.4; /* stretches of the scroll in the window */
+  --mount: clamp(0.375rem, 0.7vw, 0.625rem); /* the mount's border over and under the painting */
+  --names: 3rem; /* the row of names under the strip */
+  --roll: clamp(1.25rem, 2.3vw, 2.25rem); /* a roll at its thickest */
+  --knob: clamp(0.4375rem, 0.7vw, 0.625rem); /* how far a roller's ends stand out of it */
+  position: relative;
+  width: min(100% - 2 * (var(--gutter) + var(--roll)), var(--max) - 2 * (var(--gutter) + var(--roll)));
+  margin-inline: auto;
+  timeline-scope: --scrollmap-roll;
+}
+@media (max-width: 61.99rem) {
+  .scrollmap {
+    --show: 2.4;
+  }
+}
+@media (max-width: 39.99rem) {
+  .scrollmap {
+    --show: 1.6;
+  }
+}
+.scrollmap__pan {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-timeline: --scrollmap-roll inline;
+}
+.scrollmap__pan::-webkit-scrollbar {
+  display: none;
+}
+/* (the strip: its content box is the painting's window; its padding is the mount) */
+.scrollmap__strip {
+  position: relative;
+  box-sizing: content-box;
+  width: calc(var(--strip-shown) / var(--show) * 100%);
+  aspect-ratio: var(--strip-ratio);
+  padding-block: var(--mount);
+  margin-bottom: var(--names);
+  background: linear-gradient(rgb(12 21 28 / 0.07), rgb(12 21 28 / 0.07)), var(--paper);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 16px 22px -18px rgb(12 21 28 / 0.6);
+}
+.scrollmap__window {
+  position: absolute;
+  inset: var(--mount) 0;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.scrollmap__art {
+  position: absolute;
+  left: 0;
+  max-width: none;
+}
+/* the two rolls: the scroll's own ends. Each is the paper wound on its roller (pale, shaded round, two edges of the
+   winding where the sheet comes off it), the roller's dark ends standing out above and below, and its shadow on the
+   painting beside it. It grows outward from the window's edge: thin where little is wound, thick where much is. */
+.scrollmap::before,
+.scrollmap::after {
+  --wood: linear-gradient(to right, #0c151c 0%, #5d6f78 34%, #1b262d 68%, #0c151c 100%);
+  --cast: calc(var(--roll) * 0.7); /* its shadow's reach over the painting */
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--knob) * -1);
+  bottom: calc(var(--names) - var(--knob));
+  width: calc(var(--roll) + var(--cast));
+  background-repeat: no-repeat;
+  background-size:
+    calc(var(--roll) * 0.44) calc(var(--knob) + 2px),
+    calc(var(--roll) * 0.44) calc(var(--knob) + 2px),
+    1px calc(100% - 2 * var(--knob)),
+    1px calc(100% - 2 * var(--knob)),
+    var(--roll) calc(100% - 2 * var(--knob)),
+    var(--cast) calc(100% - 2 * var(--knob) - 2px);
+  transform: scaleX(0.6);
+  pointer-events: none;
+}
+.scrollmap::before {
+  left: calc(var(--roll) * -1);
+  transform-origin: var(--roll) 50%;
+  background-image:
+    var(--wood), var(--wood), linear-gradient(var(--line-2), var(--line-2)), linear-gradient(var(--line), var(--line)),
+    linear-gradient(to left, #a7b1b3 0%, #dfe4e2 16%, #f8f9f7 40%, #e2e6e4 68%, #a3adb0 100%),
+    linear-gradient(to right, rgb(12 21 28 / 0.3), rgb(12 21 28 / 0.08) 45%, rgb(12 21 28 / 0));
+  background-position:
+    left calc(var(--roll) * 0.28) top 0,
+    left calc(var(--roll) * 0.28) bottom 0,
+    left calc(var(--roll) * 0.88) top var(--knob),
+    left calc(var(--roll) * 0.76) top var(--knob),
+    left 0 top var(--knob),
+    right 0 top calc(var(--knob) + 1px);
+}
+.scrollmap::after {
+  right: calc(var(--roll) * -1);
+  transform-origin: var(--cast) 50%;
+  background-image:
+    var(--wood), var(--wood), linear-gradient(var(--line-2), var(--line-2)), linear-gradient(var(--line), var(--line)),
+    linear-gradient(to right, #a7b1b3 0%, #dfe4e2 16%, #f8f9f7 40%, #e2e6e4 68%, #a3adb0 100%),
+    linear-gradient(to left, rgb(12 21 28 / 0.3), rgb(12 21 28 / 0.08) 45%, rgb(12 21 28 / 0));
+  background-position:
+    right calc(var(--roll) * 0.28) top 0,
+    right calc(var(--roll) * 0.28) bottom 0,
+    right calc(var(--roll) * 0.88) top var(--knob),
+    right calc(var(--roll) * 0.76) top var(--knob),
+    right 0 top var(--knob),
+    left 0 top calc(var(--knob) + 1px);
+}
+.scrollmap ol {
+  position: absolute;
+  inset: 0 0 calc(var(--names) * -1) 0;
+}
+.scrollmap li {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.scrollmap li > a {
+  position: absolute;
+  inset: 0;
+  text-decoration: none;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+/* (a place's link is its whole reach of the strip, clipped by the pan: the focus ring stands round its name) */
+.scrollmap li > a:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.scrollmap li > a:focus-visible .scrollmap__name {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 5px var(--paper);
+}
+.scrollmap__name {
+  position: absolute;
+  bottom: 0.25rem;
+  left: calc(var(--at) * 100%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.25rem 0.4rem;
+  transition: color var(--dur-hover) var(--ease-out);
+}
+/* you are here: the mist parts. The whole scroll lies under a mist of the paper, one sheet of it over each place
+   (ScrollMap sets where each lies and how it thins toward its neighbours: together they are one even mist). Over
+   this page's place it is lifted, so the painting stands clear there, in its full ink and colour, and goes back into
+   the mist on both sides; under the pointer or the keyboard a place's mist thins, to show what a press would open.
+   A page change lifts the one and lays the other while the scroll rolls. One opacity a sheet, nothing else. */
+/* A sheet lies from the place before to the place after: whole over its own place and for 22 % of the way to each
+   neighbour, then thinning to nothing (a smooth rise in five steps), so two neighbours' sheets add up to one even
+   mist between them. A place's reach runs from halfway to the place before it to halfway to the next, and --at is
+   where the place stands in that reach (ScrollMap sets it, 0 to 1): so the place before stands --at of the reach to
+   the left of it and the place after 2 - --at to the right, the sheet is always two reaches long, and every stop
+   follows from that one number. The scroll's first place has none before it (its sheet is whole to the strip's
+   start), its last none after (whole to the strip's end, and cut there: a sheet past the strip's end would lengthen
+   the pan). */
+.scrollmap__mist {
+  --mist: rgb(239 241 238 / 0.6); /* the paper, at the mist's most */
+  --rise:
+    rgb(239 241 238 / 0) calc(var(--at) * 22%), rgb(239 241 238 / 0.062) calc(var(--at) * 33.2%),
+    rgb(239 241 238 / 0.211) calc(var(--at) * 44.4%), rgb(239 241 238 / 0.389) calc(var(--at) * 55.6%),
+    rgb(239 241 238 / 0.538) calc(var(--at) * 66.8%), var(--mist) calc(var(--at) * 78%);
+  --fall:
+    var(--mist) calc(22% + var(--at) * 78%), rgb(239 241 238 / 0.538) calc(33.2% + var(--at) * 66.8%),
+    rgb(239 241 238 / 0.389) calc(44.4% + var(--at) * 55.6%), rgb(239 241 238 / 0.211) calc(55.6% + var(--at) * 44.4%),
+    rgb(239 241 238 / 0.062) calc(66.8% + var(--at) * 33.2%), rgb(239 241 238 / 0) calc(78% + var(--at) * 22%);
+  position: absolute;
+  top: var(--mount);
+  bottom: calc(var(--names) + var(--mount));
+  left: calc(var(--at) * -100%);
+  width: 200%;
+  background: linear-gradient(to right, var(--rise), var(--fall)) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.scrollmap li:first-child .scrollmap__mist {
+  background-image: linear-gradient(to right, var(--mist) 0, var(--fall));
+}
+.scrollmap li:last-child .scrollmap__mist {
+  width: calc((1 + var(--at)) * 100%);
+  background-image: linear-gradient(to right, var(--rise), var(--mist) 100%);
+  background-size: calc(200% / (1 + var(--at))) 100%;
+}
+.scrollmap li:only-child .scrollmap__mist {
+  background-image: linear-gradient(var(--mist), var(--mist));
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.is-still) .scrollmap__mist {
+    transition: opacity 720ms var(--ease-out);
+  }
+}
+.scrollmap li > a:hover .scrollmap__mist,
+.scrollmap li > a:focus-visible .scrollmap__mist {
+  opacity: 0.45;
+}
+/* (as specific as the pointer's rule and after it: the place just pressed stands clear under the pointer too) */
+.scrollmap li > a[aria-current] .scrollmap__mist {
+  opacity: 0;
+}
+.scrollmap li > a:hover,
+.scrollmap li > [aria-current] {
+  color: var(--ink);
+}
+/* ...and its name in full ink, heavier, the header's stroke of the brush under it */
+.scrollmap li > [aria-current] .scrollmap__name {
+  font-weight: 650;
+}
+.scrollmap__name::after {
+  content: '';
+  position: absolute;
+  left: 0.3rem;
+  right: 0.3rem;
+  bottom: -1px;
+  height: 3px;
+  background: currentColor;
+  clip-path: polygon(
+    0 42%,
+    2.5% 6%,
+    9% 0,
+    46% 10%,
+    88% 30%,
+    100% 44%,
+    100% 58%,
+    86% 72%,
+    44% 94%,
+    8% 100%,
+    2% 90%,
+    0 60%
+  );
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 320ms var(--ease-ink);
+}
+.scrollmap li > a:hover .scrollmap__name::after {
+  transform: scale(1, 0.6);
+}
+.scrollmap li > [aria-current] .scrollmap__name::after {
+  transform: scale(1);
+}
+
+/* ---------- the motion: the header's paper and the tail's two rolls, on the compositor ---------- */
+@keyframes scrollmap-roll-w {
+  from {
+    transform: scaleX(0.3);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes scrollmap-roll-e {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.3);
+  }
+}
+@keyframes header-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@supports (animation-timeline: scroll()) and (animation-range: 0px 1px) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* the header takes its paper as the page's first line reaches it */
+    html:not(.is-still) .site-header::before {
+      animation: header-in linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--band-run) - 3rem) var(--band-run);
+    }
+    /* (a page change eases it away itself: features/navigation/band.ts) */
+    html.is-lifting:not(.is-still) .site-header::before {
+      animation: none;
+    }
+    /* the two rolls follow the scroll as it is rolled: the west one thickens as the strip goes west under the
+       window, the east one thins (the pan's own scroll timeline; where a browser has none, both stand half wound) */
+    html:not(.is-still) .scrollmap::before {
+      animation: scrollmap-roll-w linear both;
+      animation-timeline: --scrollmap-roll;
+    }
+    html:not(.is-still) .scrollmap::after {
+      animation: scrollmap-roll-e linear both;
+      animation-timeline: --scrollmap-roll;
+    }
+  }
+}
+
+/* "Still the landscape" (components/layout/StillToggle): shown only where it can do something */
+.still-toggle {
+  display: none;
+  min-height: 2.75rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.24em;
+}
+html.js .still-toggle {
+  display: inline-flex;
+  align-items: center;
+}
+.still-toggle:hover,
+.still-toggle[aria-pressed='true'] {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}

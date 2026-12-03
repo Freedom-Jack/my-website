@@ -1,139 +1,157 @@
-import { Fragment } from 'react';
+import { hood } from '@content/craft/hood';
 import { work } from '@content/pages/work';
+import { workCraft } from '@content/pages/work-craft';
+import { Inscription } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
-import { Glimpse } from '@/components/page/Glimpse';
-import { Strip } from '@/components/page/Strip';
-import { Diagram } from '@/components/ui/Diagram';
-import { InTheOpen } from '@/features/github/InTheOpen';
-import { splitFigure } from '@/lib/figure';
+import { Arrow } from '@/components/ui/Arrow';
+import { Album, type Leaf } from '@/features/projects/Album';
+import styles from '@/features/projects/projects.module.css';
+import { openProjects, type Project } from '@/features/projects/source';
 import { Inline, InlineLink } from '@/lib/inline';
-import { buildCraft } from '@/features/craft/build';
-import { Hood } from '@/features/craft/Hood';
-import { collectionLd } from './jsonld';
+import type { CaseMeta } from './cases';
 import { allCases } from './cases';
-import { OldAnchors } from './OldAnchors';
-import styles from './work.module.css';
+import { collectionLd } from './jsonld';
 
 /**
- * Work (/work/): a concise index. The first screen: the market-town strip with the title and intro in its mist.
+ * Projects (/work/): the river town. What he has built. This page shows the things: what was built, how it works,
+ * what it looks like. The Résumé keeps the record (when, where, how much: dates, titles, employers, figures), so none
+ * of that stands here, and neither page links to the other.
  *
- * Below it the page follows the river town as it crosses the screen:
- *   "Six projects, newest first" at the left while the town still stands at the right: six rows the width of nine
- *   columns, each with its figure as an ink numeral (a projection as an outline, never filled ink), the project
- *   (leading to its own case page), its outcome and public evidence, its years and his role at the row's end;
- *   How I build across the whole frame: the statement set large, its line, and the brush diagram beside them;
- *   Under the hood, the page's moment (features/craft/Hood): four real things running in the visitor's browser,
- *   laid open: a grammar holding a model's output token by token, the search's own test, the search, the lineage;
- *   In the open at the right, once the town has gone west (Jack's public repositories, read on the server at build
- *   time and daily);
- *   and the ending: Writing, inked into the open water downstream.
- * Words: content/pages/work.ts and content/work/*.mdx.
+ * On the paper:
+ *   the page's head: the title, and what the page is beside it;
+ *   01, In the open: his open projects as an album (features/projects/Album): the repositories pinned on his
+ *       GitHub profile, in his order, and no others (his choice of what to show is made there, not here). Each
+ *       project tells itself: its words and its picture are its own repository's `.showcase/` folder
+ *       (docs/SHOWCASE.md), read on the server (features/projects/source), so a newly pinned project appears without
+ *       a change here. The index's last row is the way to the rest: his GitHub, for whoever wants the tour;
+ *   02, At scale (`index.section`): the six professional projects as one ruled list on its sheet (a ledger:
+ *       styles/leaves.css), newest first, each row its case's link (and its old anchor, /work/#rag-assistant): its
+ *       place in the list, its title, what runs live on its page, and what it is (the case's summary). Each case's
+ *       own page keeps everything: its figure, years, role, story and evidence;
+ * Words: content/pages/work.ts, content/work/*.mdx, and each open project's own showcase.
  */
+
+const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "2026-12-01" → "Dec 1, 2026", or "Dec 1" */
+function day(iso: string, year = true): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${SHORT[(m ?? 1) - 1]} ${d}${year ? `, ${y}` : ''}`;
+}
+const present = (v: string | null): v is string => v !== null && v !== '';
+
+/** What a case has running live on its own page ("Under the hood"), by the case's slug. */
+const LIVE = new Map<string, string>(
+  (Object.keys(hood) as Array<keyof typeof hood>).map((kind) => [hood[kind].case, workCraft.hood[kind].title]),
+);
+
 export async function WorkIndex() {
-  const cases = await allCases();
-  const { index, build, open } = work;
-  // the craft's sizes, said before a piece is reached (computed from content/ at build; features/craft/build.ts)
-  const craft = buildCraft();
+  const [cases, open] = await Promise.all([allCases(), openProjects()]);
+  const { index } = work;
+  const words = work.open;
+
+  const leaf = (p: Project): Leaf => ({
+    repo: p.repo,
+    title: p.title,
+    line: p.line,
+    state: p.state,
+    stateLabel: p.state ? words.states[p.state] : null,
+    language: p.language,
+    when: day(p.pushed, p.pushed.slice(0, 4) !== open.read.slice(0, 4)),
+    kick: [p.state ? words.states[p.state] : null, p.tag, words.since.replace('{year}', String(p.since))].filter(
+      present,
+    ),
+    facts: [p.language, p.licence, words.touched.replace('{date}', day(p.pushed))].filter(present),
+    url: p.url,
+    links: p.links,
+    figure: p.figure,
+  });
+
   return (
-    <PageMain page="work" className={styles.page} ld={[collectionLd(cases)]}>
-      <Strip variant="sub" labelledBy="page-title" still="work">
-        <h1 className="page-title" id="page-title">
+    <PageMain page="work" className={styles.root} ld={[collectionLd(cases)]}>
+      <Inscription>
+        <h1 className="title" id="work-title">
           {work.title}
         </h1>
-        <p className="lead">
+        <p className="title__under">
           <Inline text={work.intro} />
         </p>
-      </Strip>
+      </Inscription>
 
-      <section className={`part ${styles.six}`} aria-labelledby="glance-title">
-        <div data-veil="0.9">
-          <h2 className="h-ink" id="glance-title">
-            {index.title}
+      {/* 01: in the open, each project told by its own repository */}
+      <section className={`row sec ${styles.first}`} id="open" aria-labelledby="open-title">
+        <header className={`sec-head ${styles.headNote}`}>
+          <span className="sec-head__n">01</span>
+          <h2 className="sec-head__title" id="open-title">
+            {words.title}
           </h2>
-        </div>
-        <ol className={styles.projects} role="list" data-veil="0.9">
-          {cases.map((c) => {
-            // the figure as an ink numeral (decorative: the outcome carries it in words); a projection is an outline
-            // under its own label, never filled ink
-            const f = splitFigure(c.figure);
-            const projected = c.figure.basis === 'projected';
-            return (
-              // the row keeps the case's anchor (/work/#rag-assistant), so an old link lands on it without JS
-              <li className={`${styles.project} ink-row`} key={c.slug} id={c.slug}>
-                <p
-                  className={projected ? `num ${styles.numeral} ${styles.outline}` : `num ${styles.numeral}`}
-                  aria-hidden="true"
-                >
-                  {f.lead ? <span className="num__lead">{f.lead}</span> : null}
-                  {f.value}
-                </p>
-                <div>
-                  <h3 className={styles.title}>
-                    <InlineLink href={c.href}>
-                      <Inline text={c.title} />
-                    </InlineLink>
-                  </h3>
-                  <p className={styles.outcome}>
-                    <Inline text={c.outcome} />
-                    {c.evidence.length ? (
-                      <span className={styles.evidence}>
-                        {c.evidence.map((e, i) => (
-                          <Fragment key={e.url}>
-                            {i > 0 ? ' · ' : null}
-                            <InlineLink href={e.url}>{e.label}</InlineLink>
-                          </Fragment>
-                        ))}
-                      </span>
-                    ) : (
-                      <span className="visually-hidden"> · {index.noEvidence}</span>
-                    )}
-                  </p>
-                </div>
-                <p className={`mono ${styles.when}`}>
-                  <span>{c.years}</span> <span>{c.role}</span>
-                </p>
-              </li>
-            );
-          })}
+          <span className={`sec-head__note ${styles.read}`}>
+            <i aria-hidden="true" />
+            {words.read.replace('{date}', day(open.read))}
+          </span>
+        </header>
+        {open.projects.length ? (
+          <Album
+            leaves={open.projects.map(leaf)}
+            words={{
+              heads: words.heads,
+              repo: words.repo,
+              try: words.try,
+              about: words.about,
+              control: words.control,
+            }}
+            foot={words.all}
+          />
+        ) : null}
+      </section>
+
+      {/* 02: at scale, the professional projects. (Each row keeps its case's anchor: /work/#rag-assistant.) */}
+      <section className="row sec" aria-labelledby="six-title">
+        <header className={`sec-head ${styles.headNote}`}>
+          <span className="sec-head__n">02</span>
+          <h2 className="sec-head__title" id="six-title">
+            {index.section}
+          </h2>
+          <span className="sec-head__note">{index.title}</span>
+        </header>
+        <p className={`say ${styles.clientsIntro}`}>
+          <Inline text={index.intro} />
+        </p>
+        <ol className={`ledger ${styles.cases}`} role="list">
+          {cases.map((c, i) => (
+            <Row c={c} n={i + 1} key={c.slug} />
+          ))}
         </ol>
       </section>
-
-      <Glimpse still="work-0" />
-      <section className={`part spread ${styles.build}`} aria-labelledby="build-title">
-        <div className={styles.buildText} data-veil="">
-          <h2 className="h-ink" id="build-title">
-            {build.title}
-          </h2>
-          <p className={styles.statement}>
-            <Inline text={build.statement} />
-          </p>
-          <p>
-            <Inline text={build.line} />
-          </p>
-        </div>
-        <div className={styles.buildArt} data-veil="">
-          <Diagram name={build.diagram.name} caption={build.diagram.caption} steps={build.diagram.steps} />
-        </div>
-      </section>
-
-      <Hood craft={craft} />
-
-      <Glimpse still="work-1" />
-      <section className={`part spread ${styles.open}`} id="open" aria-labelledby="open-title">
-        <div className={styles.openBody} data-veil="0.9">
-          <h2 className="h-ink" id="open-title">
-            {open.title}
-          </h2>
-          <p>
-            <Inline text={open.intro} />
-          </p>
-          <InTheOpen />
-          <p className="more">
-            <InlineLink href={open.all.href}>{open.all.label}</InlineLink>
-          </p>
-        </div>
-      </section>
-      <OldAnchors slugs={cases.map((c) => c.slug)} />
     </PageMain>
+  );
+}
+
+/** One client project: a ruled row, the whole of it its case's link: its place in the list, its title and what
+ *  runs live on its page, and what it is (the case's summary). */
+function Row({ c, n }: { c: CaseMeta; n: number }) {
+  const live = LIVE.get(c.slug);
+  return (
+    <li className={`ledger__row ${styles.case}`} id={c.slug}>
+      <span className={styles.caseN} aria-hidden="true">
+        {String(n).padStart(2, '0')}
+      </span>
+      <div className={styles.caseName}>
+        <h3 className={styles.caseHead}>
+          <InlineLink href={c.href} className={`ledger__to ${styles.caseTitle}`}>
+            <Inline text={c.title} />
+          </InlineLink>
+        </h3>
+        {live ? (
+          <p className={styles.hood}>
+            <i aria-hidden="true" />
+            {workCraft.hood.title}: {live}
+          </p>
+        ) : null}
+      </div>
+      <p className={styles.caseLine}>
+        <Inline text={c.summary} />
+      </p>
+      <Arrow className={`arrow ${styles.caseGo}`} />
+    </li>
   );
 }

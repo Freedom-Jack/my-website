@@ -5,9 +5,9 @@
  *   npm run build && npm start -- -p 3100  (any server that serves the built site; default http://127.0.0.1:3100)
  *   npm run build:pdf                     print, gate, and write public/resume.pdf
  *   npm run build:pdf -- --check          print and gate only; fail if public/resume.pdf's words differ (CI)
- *   npm run build:pdf -- --url http://127.0.0.1:3000/resume/
+ *   npm run build:pdf -- --base http://127.0.0.1:3110     another server (or --url <the résumé page's own address>)
  *
- * The privacy gate (CLAUDE.md, hard rules: no phone number anywhere; it fails loudly and nothing is written):
+ * The privacy gate (AGENTS.md, hard rules: no phone number anywhere; it fails loudly and nothing is written):
  *   1. the page's HTML must hold no phone-number pattern and no tel: link;
  *   2. the PDF's own text (extracted with pdf.js) must hold none either;
  *   3. the extraction must demonstrably work (the name, the city and the public email are found), so an empty or
@@ -22,9 +22,9 @@ import { extractText, getDocumentProxy } from 'unpdf';
 import { PHONE } from '../src/lib/compliance.ts';
 import { flag, opt } from './lib.ts';
 
-const URL_ = opt('--url', 'http://127.0.0.1:3100/resume/');
+const URL_ = opt('--url', `${opt('--base', 'http://127.0.0.1:3100').replace(/\/$/, '')}/resume/`);
 const OUT = path.join(process.cwd(), 'public', 'resume.pdf');
-const MUST_FIND = ['Qijin', 'Toronto', 'qxjack@gmail.com'];
+const MUST_FIND = ['Qijin', 'Lead AI/ML Architect', 'qxjack@gmail.com'];
 const MAX_PAGES = 2;
 
 async function pdfText(bytes: Uint8Array) {

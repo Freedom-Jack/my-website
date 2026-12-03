@@ -1,26 +1,23 @@
 import type { PageWords } from './types';
 
 /**
- * Contact (/contact/): who should write, and about what. Aimed at collaboration and speaking: no
- * "hiring" language (his employer can read the site). No form. The address, profiles and city come from
- * content/resume.json (through content/site.ts).
+ * Contact (/contact/): a plain invitation, about anything, not only work or AI (his word, 2026-12-02: "Dont make it
+ * read only about AI man, just a netural message"), and every way to reach him. No "hiring" language (his employer
+ * can read the site). No form: he keeps the email (2026-12-01). No city, no time zone: where he lives is not on the
+ * site (his word, 2026-12-01). The address and the profiles come from content/resume.json (through content/site.ts).
  */
 export const contact = {
   meta: {
     title: 'Qijin (Jack) Xu · Contact',
     description:
-      'Write to Qijin (Jack) Xu, Lead AI/ML Architect at CGI in Toronto, about collaborations on production AI or invitations to speak: qxjack@gmail.com.',
+      'Write to Qijin (Jack) Xu about work, an idea, a question, or just to say hello: qxjack@gmail.com, LinkedIn, GitHub and his résumé.',
   },
   title: 'Contact',
-  intro:
-    'I’m always glad to hear about collaborations on production AI, and invitations to speak or write about agents, retrieval, and AI architecture.',
-  emailLabel: 'Email',
-  /** DRAFT (for Jack): the one response line under the address. */
+  /** NEW WORDS (for Jack, 2026-12-02): a neutral invitation, at his word. */
+  intro: 'Work, an idea, a question, or just to say hello: I’m always glad to hear from you.',
+  /** DRAFT (for Jack): the one response line, under the invitation. */
   response: 'I read everything and answer within a week.',
-  copy: { label: 'Copy email', done: 'Copied' },
-  ways: { github: 'GitHub', linkedin: 'LinkedIn', resume: 'Résumé' },
-  /** "Based in Toronto, Canada (Eastern Time, 9:41 there).": {time} is the local time, filled in the browser. */
-  where: 'Based in {city}, {country} ({timeZone}{time}).',
-  /** ", 9:41 there" */
-  time: ', {time} there',
+  copy: { label: 'Copy', done: 'Copied' },
+  /** Every way to reach him, one ruled row each, in this order: its label (the row's value is the address itself). */
+  ways: { email: 'Email', linkedin: 'LinkedIn', github: 'GitHub', resume: 'Résumé' },
 } satisfies PageWords & Record<string, unknown>;

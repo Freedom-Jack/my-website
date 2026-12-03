@@ -1,50 +1,45 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useRef } from 'react';
 import { site } from '@content/site';
+import { Seal } from '@/components/ui/Seal';
+import { AskDoor } from '@/features/ask/AskDoor';
 import { useCurrent } from '@/features/chrome/current';
-import { useReturningHeader } from '@/features/chrome/returning-header';
-import { RiverLine } from './RiverLine';
 
 /**
- * The header: the name as text, a link home (its accessible name "Qijin Xu, home"; the seal signs at the tail),
- * then Work · Writing · Résumé · Contact (content/site.ts, the painting's order), and under the row the river line
- * (RiverLine: a hairline with a tick per stop and the mark that stands under the current page and travels as the
- * page scrolls). In normal flow, on paper, above the strip; once the strip has scrolled away it returns, solid, on
- * scroll-up (features/chrome/returning-header), its river line staying on the screen's edge meanwhile. Never a
- * menu button: one row at 360 px, the nav on a row of its own below 357.
+ * The header: one bar on every page. His seal and name (the way home: a button, its accessible name "Qijin Xu,
+ * home"), the places along the scroll in the painting's order (content/site.ts), and the Ask's field. At a page's
+ * top it stands on the painting's sky; as the page is read it takes its paper (styles/shell.css).
  */
 export function SiteHeader() {
-  const ref = useRef<HTMLElement>(null);
   const current = useCurrent();
-  const pathname = usePathname();
-  useReturningHeader(ref, pathname);
   return (
-    <header className="site-header" ref={ref}>
-      <div className="site-header__inner frame">
-        <Link
-          className="home-link"
-          href="/"
-          aria-current={current('/') === 'page' ? 'page' : undefined}
-          prefetch={false}
-        >
-          <span>{site.name}</span>
-          <span className="visually-hidden">, home</span>
-        </Link>
+    <header className="site-header">
+      <Link
+        className="site-header__home"
+        href="/"
+        aria-current={current('/') === 'page' ? 'page' : undefined}
+        prefetch={false}
+      >
+        <Seal id="seal-carve-home" />
+        <span className="site-header__name">{site.name}</span>
+        <span className="visually-hidden">, home</span>
+      </Link>
+      <div className="site-header__side">
         <nav className="site-nav" aria-label="Main">
           <ul className="site-nav__list" role="list">
             {site.nav.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} aria-current={current(item.href)} prefetch={false}>
-                  {item.label}
+                  <span className="site-nav__word" data-word={item.label}>
+                    {item.label}
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
-        <RiverLine />
+        <AskDoor />
       </div>
     </header>
   );

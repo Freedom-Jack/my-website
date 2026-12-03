@@ -37,9 +37,9 @@ export const caseFrontmatter = z
     summary: z.string().min(1),
     /** the search snippet, naming him and the result; the summary stands in without one */
     metaDescription: z.string().min(1).max(160).optional(),
-    /** the outcome on the case's row in Work's index */
+    /** the outcome in one line (llms.txt, the live pieces' data; the Projects list shows the summary instead) */
     outcome: z.string().min(1),
-    /** the evidence links on the case's row in Work's index; none: "Client work, no public page" */
+    /** the evidence links (the case's structured data, llms.txt); none: the NDA line on its page */
     evidence: z.array(link).default([]),
     diagram: z
       .object({ name: z.string().min(1), caption: z.string().min(1), steps: z.array(z.string().min(1)).min(1) })
