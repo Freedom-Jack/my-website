@@ -107,7 +107,7 @@ describe('compliance patterns (lib/compliance)', () => {
     expect(findBreaches('/documents/QijinXu_Resume.pdf').map((f) => f.rule)).toContain('old-pdf');
     // (his career-kit PDF, at its one address, is the résumé's PDF on his word; that name anywhere else is not)
     expect(findBreaches(`<a href="${CAREER_KIT_PDF}">`)).toEqual([]);
-    expect(findBreaches(CAREER_KIT_PDF.replace('/main/', '/old/')).map((f) => f.rule)).toContain('old-pdf');
+    expect(findBreaches(CAREER_KIT_PDF.replace('/blob/', '/blob/old-')).map((f) => f.rule)).toContain('old-pdf');
     expect(resumePage.pdfHref).toBe(CAREER_KIT_PDF);
   });
   it('finds his city and its time zone (no location on the site: his word, 2026-12-01)', () => {

@@ -48,7 +48,7 @@ export const OLD_PDF = /QijinXu_Resume\.pdf/i;
  * will update the career kit resume, right now just link it"; AGENTS.md, hard rules). Only this exact address; any
  * other "QijinXu_Resume.pdf" is still the old file.
  */
-export const CAREER_KIT_PDF = 'https://github.com/Freedom-Jack/career-kit/blob/main/QijinXu_Resume.pdf';
+export const CAREER_KIT_PDF = 'https://github.com/Freedom-Jack/career-kit/blob/resume-pdf/QijinXu_Resume.pdf';
 
 /** A street address: a house number followed by a street word. */
 export const STREET =
