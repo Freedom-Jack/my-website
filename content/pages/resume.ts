@@ -21,7 +21,7 @@ export const resumePage = {
    * forwards to it (src/lib/redirects.ts). His call, 2026-12-02: "right now just link it", knowing that repository's
    * public history holds the old résumé's phone number and that the PDF's header names his city; he is updating it.
    */
-  pdfHref: 'https://github.com/Freedom-Jack/career-kit/blob/main/QijinXu_Resume.pdf',
+  pdfHref: 'https://github.com/Freedom-Jack/career-kit/blob/resume-pdf/QijinXu_Resume.pdf',
   json: 'JSON Resume',
   /** his résumé's own section names, in its order */
   sections: {
