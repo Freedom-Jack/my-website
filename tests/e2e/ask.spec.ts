@@ -78,8 +78,16 @@ test('the closer reading: the model is fetched from this site only when it is as
   await line.press('Enter');
   await expect(sheet(page).locator('ol[class*="places"] > li').first()).toBeVisible();
   expect(urls.filter((u) => MODEL.test(u))).toEqual([]);
-  await sheet(page).getByRole('button', { name: ask.result.closer }).click();
-  await expect(sheet(page).locator('blockquote, ol[class*="places"]').first()).toBeVisible({ timeout: 150_000 });
-  expect(urls.some((u) => MODEL.test(u))).toBe(true);
+  // The word matches stay visible while the worker downloads. Wait for the model's own result.
+  const closer = sheet(page).getByRole('button', { name: ask.result.closer });
+  await closer.click();
+  await expect(closer).toBeHidden({ timeout: 150_000 });
+  await expect(sheet(page).getByText(ask.result.error, { exact: true })).toHaveCount(0);
+  await expect(
+    sheet(page)
+      .locator('blockquote')
+      .or(sheet(page).getByText(ask.result.nearest, { exact: true })),
+  ).toBeVisible();
+  expect(urls.some((u) => MODEL.test(u) && u.endsWith('.onnx'))).toBe(true);
   expect(elsewhere(page, urls)).toEqual([]);
 });

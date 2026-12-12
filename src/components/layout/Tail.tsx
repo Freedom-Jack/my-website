@@ -65,7 +65,7 @@ export function Tail() {
         </div>
         <div className="tail__side">
           <p className="tail__still">
-            <StillToggle />
+            <StillToggle hint={site.stillHint} />
           </p>
           <a href={`mailto:${site.email}`}>{site.email}</a>
           <Seal id="seal-carve-tail" />

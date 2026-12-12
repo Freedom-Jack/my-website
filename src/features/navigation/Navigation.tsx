@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { normPath, type Place, placeForPath } from '@/features/landscape/places';
-import { landscape } from '@/features/landscape/store';
+import { canPan, landscape } from '@/features/landscape/store';
 import { currentMain, placeOf, targetsOf } from '@/features/landscape/targets';
 import { afterFirstScreen } from '@/features/chrome/first-screen';
 import { quiet } from '@/features/chrome/still';
@@ -54,6 +54,8 @@ interface Pending {
   dest: Place;
   watchdog: number;
   pushed: boolean;
+  /** The engine was ready to pan at the press. Otherwise the strip flies, even if WebGL comes up mid-flight. */
+  livePan: boolean;
   ctrl: AbortController;
   /** the band, off the scroll's clock for the change (band.ts liftBand) */
   band: { release(): void; cancel(): void };
@@ -146,7 +148,8 @@ export function Navigation() {
       pending.current = null;
       restore(currentMain());
       const main = currentMain();
-      if (main) travel(landscape.get(), placeOf(main), { back: true });
+      const land = landscape.get();
+      if (main && canPan(land)) travel(land, placeOf(main), { back: true });
     };
 
     const navigate = (url: URL, fromTail = false) => {
@@ -158,6 +161,7 @@ export function Navigation() {
       }
       const main = currentMain();
       const dest = placeForPath(url.pathname);
+      const land = landscape.get();
       const ctrl = new AbortController();
       const href = url.pathname + url.search + url.hash;
       // (the band leaves the scroll's clock for the change: it eases to full size, where the new page's top has it.
@@ -169,6 +173,7 @@ export function Navigation() {
         dest,
         watchdog: 0,
         pushed: false,
+        livePan: !quiet() && canPan(land),
         ctrl,
         band: tail === undefined ? liftBand() : { release() {}, cancel() {} },
         tail,
@@ -178,8 +183,7 @@ export function Navigation() {
       router.prefetch(url.pathname + url.search);
       prepare(dest);
       if (!quiet()) {
-        const land = landscape.get();
-        if (land) travel(land, dest);
+        if (p.livePan) travel(land, dest);
         else {
           // (no engine here: the whole scroll flies past as one strip, from where this page's band has travelled to)
           const max = document.documentElement.scrollHeight - innerHeight;
@@ -227,7 +231,7 @@ export function Navigation() {
       if (!url || samePage(url)) return;
       router.prefetch(url.pathname + url.search);
       prepare(placeForPath(url.pathname));
-      if (!landscape.get()) warmFlight();
+      if (!quiet() && !canPan(landscape.get())) warmFlight();
     };
 
     // Back/Forward: popstate fires before the page swaps, so the page being left is still the shown one
@@ -243,9 +247,24 @@ export function Navigation() {
     let idle = 0;
     const warm = () => {
       idle = 0;
-      const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+        .connection;
+      if (connection?.saveData) return;
       const still = !matchMedia('(min-width: 1200px)').matches || document.documentElement.dataset.live === 'still';
-      if (still && !landscape.get() && !quiet() && !saving) warmFlight();
+      if (still && !landscape.get() && !quiet()) warmFlight();
+
+      // Touch has no hover lead time. Warm just the two indexes from Home, after load and the idle beat.
+      // The case pages, posts, pictures and films still wait for the reader.
+      if (
+        location.pathname === '/' &&
+        !pending.current &&
+        document.visibilityState === 'visible' &&
+        matchMedia('(hover: none)').matches &&
+        !connection?.effectiveType?.includes('2g')
+      ) {
+        router.prefetch('/work/');
+        router.prefetch('/writing/');
+      }
     };
     const whenIdle = () => {
       idle =
@@ -271,12 +290,13 @@ export function Navigation() {
     };
   }, [router]);
 
-  // ------------------------------------------------------------------ arriving from the tail: before the first paint
-  // (a change made on the tail's scroll: the new page is another height, so its tail is put back where the old one
-  // stood before anything is painted, and the tail never jumps under the reader's eye)
+  // Start the fade before the browser can show a frame of the new words at full opacity. A press on the tail's
+  // scroll also needs to restore its height before that first frame, so it never jumps under the reader's eye.
   useLayoutEffect(() => {
     const p = pending.current;
-    if (p?.tail !== undefined && normPath(p.url.pathname) === normPath(pathname)) holdTail(p.tail);
+    if (!p || normPath(p.url.pathname) !== normPath(pathname)) return;
+    if (p.tail !== undefined) holdTail(p.tail);
+    void enter(currentMain());
   }, [pathname]);
 
   // ------------------------------------------------------------------ arriving: the new <main> is in
@@ -313,11 +333,11 @@ export function Navigation() {
     // the painting: the page's own place (the places table may have guessed wrong, e.g. a 404 under /work/)
     const land = landscape.get();
     const place = placeOf(main);
+    const livePan = kind === 'pop' ? canPan(land) : p?.livePan;
     if (land) {
-      if (kind === 'pop') {
-        if (quiet()) cut(land, place);
-        else travel(land, place, { back: true });
-      } else if (quiet()) cut(land, place);
+      // Keep a still-compiling engine at the destination. Its first frame must match the strip that flew there.
+      if (quiet() || !livePan) cut(land, place);
+      else if (kind === 'pop') travel(land, place, { back: true });
       else if (
         p &&
         (place.stretch !== p.dest.stretch || place.distance !== p.dest.distance || place.presence !== p.dest.presence)
@@ -337,7 +357,7 @@ export function Navigation() {
     }
 
     // (no engine here: Back and Forward fly the whole scroll past too, behind the page that is already in)
-    if (!land && kind === 'pop' && !quiet() && before)
+    if (!livePan && kind === 'pop' && !quiet() && before)
       fly(placeForPath(before).page, (main.dataset.page as Place['page']) ?? 'home', {
         progress: leftAt.current,
         duration: 400,
@@ -348,7 +368,6 @@ export function Navigation() {
     // (nor after a change made on the tail's scroll: the reader's place is the scroll, and the focus stays on the
     // place just pressed; Next's route announcer still says the new page's title)
     if ((kind !== 'pop' && p?.tail === undefined) || target) focusTitle(main, target);
-    if (kind === 'push') void enter(main);
   }, [pathname]);
 
   return null;

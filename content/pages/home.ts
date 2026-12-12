@@ -1,11 +1,9 @@
 import type { PageWords } from './types';
 
 /**
- * Home (/) and About (/about/): who he is. Home is his personal page (his word, 2026-11-26: "about me from a personal
- * website perspective ... non-work related"): his name and `first.me`, the sword flight over his mountains
- * (`flight`), and the games he plays (`games`); Now (`about.paragraphs[2]`, then `now.lines`) is off for now. About shows `first.title` and `about` (his own
- * paragraphs, approved). Where a cut is new it is marked DRAFT or NEW WORDS (for Jack). The lines Home no longer shows (the counted proof, "What I work on", "Say hello") are
- * kept in NEW-WORDS.md, section 10.
+ * Home (/) shows his name, `first.me` and the games he plays (`games`). The Now section stays hidden
+ * while `now.lines` is empty. About (/about/) shows `first.title` and `about`.
+ * Earlier copy is kept in NEW-WORDS.md, section 10.
  * Inline markup in these strings: CONTENT.md ("**bold**", "[link](/path/)", "{kept together}", "{{years}}").
  * No photograph of him anywhere on the site (his word, 2026-11-19).
  */
@@ -100,26 +98,5 @@ export const home = {
       { name: 'Brotato', slug: 'brotato' },
       { name: 'Monster Hunter: World', slug: 'monster-hunter-world' },
     ],
-  },
-
-  /**
-   * The sword flight (src/features/home/flight/): Home's own painting, its peaks in a sea of cloud, and on it a small
-   * cultivator on a flying sword, steered by the visitor; gathering the motes of light takes the cultivator up the
-   * realms of the xianxia novels he reads, then through a heavenly tribulation to ascension. Every word here is NEW
-   * WORDS (for Jack); the realms are the genre's own names for them, in English.
-   */
-  flight: {
-    caption:
-      'In the xianxia novels I read, cultivators fly on their swords between peaks like these. Take one up: gather the light to break through.',
-    hint: 'Move over the painting to fly.',
-    hintTouch: 'Tap Fly, then steer with a finger.',
-    start: 'Fly',
-    land: 'Land',
-    again: 'Fly again',
-    realms: ['Qi Refining', 'Foundation Establishment', 'Golden Core', 'Nascent Soul'],
-    trial: 'Heavenly Tribulation',
-    ascended: 'Ascended.',
-    label:
-      'Home’s painting, its peaks in a sea of cloud, and a small cultivator on a flying sword who follows the pointer',
   },
 } satisfies PageWords & Record<string, unknown>;

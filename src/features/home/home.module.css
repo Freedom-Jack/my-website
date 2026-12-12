@@ -1,7 +1,6 @@
-/* Home (/): his mountain. Two things on the paper: who he is, with the sword flight; and the games he plays. (Now is
-   off for now; its styles stay for when it comes back.) */
+/* Home (/) shows his introduction and the games he plays. Now stays hidden while it has no lines. */
 
-/* ---------- 1: who he is, and the sword flight under it ----------
+/* ---------- 1: who he is ----------
    (his name stands where every page's title does: styles/shell.css .page-head) */
 .who {
   align-items: center;
@@ -29,146 +28,6 @@
   line-height: 1.3;
   letter-spacing: -0.01em;
   text-wrap: pretty;
-}
-
-/* The sword flight (flight/Flight): his own mountain, and a cultivator on a flying sword to fly over it. As served
-   it is the painting itself, the band's first picture (already fetched), cut where the flight begins; the flight
-   fades in over it when it comes (`on`), and where it cannot run the painting stays (`off`, or no script). With a
-   mouse the cultivator follows the pointer; on a touch screen "Fly" gives the picture to the finger (`data-flying`,
-   until "Land"), so a page is never caught by it. */
-.flight {
-  grid-column: 1 / -1;
-  display: grid;
-  row-gap: 0.875rem;
-  margin: 0;
-}
-.flightStage {
-  position: relative;
-  aspect-ratio: 16 / 7;
-  overflow: hidden;
-  border-radius: var(--r);
-  box-shadow: var(--shadow-leaf);
-  background-color: #e2ebf0;
-  background-image: image-set(var(--f-1x) 1x, var(--f-2x) 2x);
-  background-repeat: no-repeat;
-  /* (the flight shows the picture from 5 % to 70 % of its height: fly.ts) */
-  background-size: auto 153.85%;
-  background-position: 0 14.29%;
-  isolation: isolate;
-}
-.flightCanvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  opacity: 0;
-  cursor: crosshair;
-  touch-action: pan-y;
-  -webkit-user-select: none;
-  user-select: none;
-  transition: opacity 500ms var(--ease-out);
-}
-.flight[data-flight='on'] .flightCanvas {
-  opacity: 1;
-}
-.flight[data-flying][data-touch] .flightCanvas {
-  touch-action: none;
-}
-.flightHud {
-  position: absolute;
-  top: 0.875rem;
-  left: 1rem;
-  display: grid;
-  row-gap: 0.4rem;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 500ms var(--ease-out);
-}
-.flight[data-flight='on'] .flightHud {
-  opacity: 1;
-}
-.flightHud :global(.label) {
-  transition: color 400ms var(--ease-out);
-}
-.flight[data-dark] .flightHud :global(.label) {
-  color: rgb(255 255 255 / 0.92);
-}
-.flight[data-dark] .flightMeter i {
-  background: rgb(255 255 255 / 0.85);
-}
-.flightMeter {
-  display: block;
-  width: 6.5rem;
-  height: 2px;
-  overflow: hidden;
-  border-radius: 1px;
-  background: rgb(12 21 28 / 0.16);
-}
-.flightMeter i {
-  display: block;
-  height: 100%;
-  background: var(--ink-2);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 420ms var(--ease-out);
-}
-.flightBurst {
-  position: absolute;
-  top: 40%;
-  left: 50%;
-  margin: 0;
-  font-family: var(--font-ink);
-  font-size: clamp(1.25rem, 2vw, 1.625rem);
-  white-space: nowrap;
-  color: var(--ink);
-  text-shadow:
-    0 0 4px rgb(255 255 255 / 0.95),
-    0 0 18px rgb(255 255 255 / 0.9);
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, -50%);
-}
-.flightStart,
-.flightLand,
-.flightAgain {
-  position: absolute;
-  display: none;
-}
-.flightStart {
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.flightLand {
-  top: 0.625rem;
-  right: 0.75rem;
-  background: rgb(255 255 255 / 0.72);
-}
-.flightAgain {
-  top: 60%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-.flight[data-flight='on'][data-touch]:not([data-flying]):not([data-ascended]) .flightStart,
-.flight[data-flight='on'][data-touch][data-flying]:not([data-ascended]) .flightLand,
-.flight[data-flight='on'][data-ascended] .flightAgain {
-  display: inline-flex;
-}
-.flightCaption {
-  max-width: 46rem;
-  font-size: var(--t-small);
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-.flightHint {
-  color: var(--ink);
-}
-@media print {
-  .flightHud,
-  .flightCaption .flightHint {
-    display: none;
-  }
 }
 
 /* ---------- Now (off for now: no lines) ---------- */
@@ -211,6 +70,13 @@
   position: relative;
   min-width: 0;
   min-height: 17rem;
+}
+/* The stage and each thumbnail keep their size while the pictures wait. Keyboard focus releases both. */
+@media screen {
+  :global(html.games-wait) .card:not(:focus-within) .screen,
+  :global(html.thumbs-wait) .card:not(:focus-within) :is(.thumb img, .chipThumb img) {
+    display: none;
+  }
 }
 .screen {
   position: absolute;
@@ -352,9 +218,6 @@
   .words {
     grid-column: 1 / -1;
   }
-  .flightStage {
-    aspect-ratio: 3 / 2;
-  }
   .leaves {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -388,16 +251,5 @@
   /* (the words gone, the arrow alone is the way: a little larger) */
   .gameGo {
     font-size: 1.0625rem;
-  }
-  /* (on a phone the picture comes first, its words under it, where "Fly" is explained) */
-  .flightCaption {
-    order: 1;
-  }
-  .flightStage {
-    aspect-ratio: 4 / 5;
-    background-image: var(--f-phone);
-    /* (a phone's flight shows its picture from 10 % to 72 % of its height) */
-    background-size: auto 161.3%;
-    background-position: 0 26.32%;
   }
 }

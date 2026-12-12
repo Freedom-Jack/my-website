@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { site } from '@content/site';
+import type { site } from '@content/site';
 import { Seal } from '@/components/ui/Seal';
 import { AskDoor } from '@/features/ask/AskDoor';
 import { useCurrent } from '@/features/chrome/current';
@@ -11,7 +11,7 @@ import { useCurrent } from '@/features/chrome/current';
  * home"), the places along the scroll in the painting's order (content/site.ts), and the Ask's field. At a page's
  * top it stands on the painting's sky; as the page is read it takes its paper (styles/shell.css).
  */
-export function SiteHeader() {
+export function SiteHeader({ name, nav }: Pick<typeof site, 'name' | 'nav'>) {
   const current = useCurrent();
   return (
     <header className="site-header">
@@ -22,13 +22,13 @@ export function SiteHeader() {
         prefetch={false}
       >
         <Seal id="seal-carve-home" />
-        <span className="site-header__name">{site.name}</span>
+        <span className="site-header__name">{name}</span>
         <span className="visually-hidden">, home</span>
       </Link>
       <div className="site-header__side">
         <nav className="site-nav" aria-label="Main">
           <ul className="site-nav__list" role="list">
-            {site.nav.map((item) => (
+            {nav.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} aria-current={current(item.href)} prefetch={false}>
                   <span className="site-nav__word" data-word={item.label}>

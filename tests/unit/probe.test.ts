@@ -30,7 +30,7 @@ describe('the rollback watch (probe.ts limitFor and watchFrames)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  /** Run the watch over frames `deltas` ms apart with `limitFor` answering for every frame; the onSlow calls. */
+  /** Run the watch over frames `deltas` ms apart and return the onSlow calls. */
   async function run(deltas: number[], limitFor: () => number) {
     const { watchFrames } = await import('@/features/landscape/probe');
     queue = []; // (a stopped watch's last frame request is not this watch's)
@@ -55,6 +55,11 @@ describe('the rollback watch (probe.ts limitFor and watchFrames)', () => {
     expect(limitFor({ pending: true })).toBe(0);
     expect(limitFor({})).toBe(20);
     expect(limitFor(null)).toBe(20);
+  });
+  it('only reads the engine state for frames that could be slow', async () => {
+    const limit = vi.fn(() => 20);
+    expect(await run([8, 16, 20, 21, 16, 21], limit)).toEqual([false]);
+    expect(limit).toHaveBeenCalledTimes(2);
   });
   it('two 34 ms frames during a pan return the still, and onSlow says they were motion', async () => {
     expect(await run([34, 34], () => 33)).toEqual([true]);

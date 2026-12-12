@@ -240,10 +240,6 @@ the repo (it needs the brush face's outlines); a changed line means drawing its 
 - `src/features/projects/`: the open projects on Projects. Each project shows itself through a `.showcase/` folder
   in its own repository, in one format ([docs/SHOWCASE.md](docs/SHOWCASE.md)): `showcase.ts` is the format's rules,
   `content/projects/snapshot.json` and `public/showcase/` the site's committed copy. Nothing in `src/` names a project.
-- Home's game lives in its own public repo, `ink-arcade` (github.com/Freedom-Jack/ink-arcade), pinned in
-  `package.json` to a release tag. Change the game there and release it; the site keeps the markup, the pictures and
-  the words (`src/features/home/flight/Flight.tsx`, `content/pages/home.ts`) and takes a release as a one-line bump
-  (`renovate.json` opens that pull request once the Renovate app is installed).
 - Home's game pictures (`src/features/home/game-art.json`, `public/games/`) are cut by `tools/build-games.ts` from
   each publisher's own art (a store's picture, the game's own site or its own channel), whose originals stay outside the repo: the
   original art, not a later update's, with the game's name on it, Chinese for the Chinese games and English for the

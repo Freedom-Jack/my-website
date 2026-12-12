@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PLACES } from '../../src/features/landscape/places';
 import {
   ENGINE_MARK,
   fontsReady,
@@ -531,6 +532,8 @@ test.describe('no engine where it is not wanted', () => {
 
 test('a laptop with a GPU: the engine comes, paints the band live, and travels to the next place', async ({ page }) => {
   test.skip(await isSoftware(page), 'the live painting is judged on a hardware GPU');
+  // Cold ANGLE links can take over a minute on Windows. Only the initial compile gets that allowance.
+  if (process.platform === 'win32') test.setTimeout(240_000);
   // (about the live engine: the probe's cadence check is skipped, so a busy test machine cannot refuse it)
   await page.addInitScript(() => {
     (window as unknown as { __inkLive: boolean }).__inkLive = true;
@@ -549,14 +552,15 @@ test('a laptop with a GPU: the engine comes, paints the band live, and travels t
   // (this is how the other tests know the engine's script: the one that holds its shaders)
   expect((await watch.engine()).length, `a script holding "${ENGINE_MARK}"`).toBeGreaterThan(0);
   expect(watch.workers.length, 'the figure worker').toBeGreaterThan(0);
-  await settle(page);
+  await settle(page, process.platform === 'win32' ? 190_000 : 30_000);
   expect((await ink())!.stretch).toBe(0);
   // the plates (the live stage's layers) take over from the canvas once the first scene has landed
   await expect(page.locator('html')).toHaveAttribute('data-plates', 'on', { timeout: 20_000 });
   // a page change is the painting's own travel: it arrives at Work's place
   await page.locator('.site-nav a[href="/work/"]').click();
   await expect(page.locator('main')).toHaveAttribute('data-page', 'work');
-  await expect.poll(async () => (await ink())?.stretch, { timeout: 10_000 }).toBe(1);
+  await settle(page);
+  expect((await ink())!.stretch).toBe(PLACES.work.stretch);
   await expect(page.locator('html')).toHaveAttribute('data-live', 'on');
 });
 
