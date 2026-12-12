@@ -54,9 +54,14 @@ const config: NextConfig = {
         headers: [{ key: 'Content-Disposition', value: 'inline; filename="Qijin-Xu-Resume.pdf"' }],
       },
       {
-        // the stills, the inscriptions, the link-preview cards and Home's game pictures: a day in the browser, refreshed behind the scenes
-        source: '/:dir(scenes|images|og|inscriptions|games)/:path*',
+        // The stills, the inscriptions and the link-preview cards: a day in the browser, refreshed behind the scenes.
+        source: '/:dir(scenes|images|og|inscriptions)/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+      {
+        // build-games hashes all four cuts into each filename. New art always has a new URL.
+        source: '/games/:file([a-z0-9-]+-[a-f0-9]{8}-[ast]2?).webp',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
       {
         source: '/:path*',

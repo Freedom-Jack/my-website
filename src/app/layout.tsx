@@ -56,7 +56,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <Band />
         <InkDefs />
-        <SiteHeader />
+        <SiteHeader name={site.name} nav={site.nav} />
         {children}
         <Tail />
         <AskHost />

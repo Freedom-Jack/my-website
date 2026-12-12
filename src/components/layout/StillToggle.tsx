@@ -1,7 +1,6 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { site } from '@content/site';
 import { isStill, setStill } from '@/features/chrome/still';
 
 const subscribe = (fn: () => void) => {
@@ -13,7 +12,7 @@ const subscribe = (fn: () => void) => {
  * The tail's "Still the landscape": a toggle (aria-pressed) whose label never changes. Hidden without JS (it does
  * nothing without it).
  */
-export function StillToggle() {
+export function StillToggle({ hint }: { hint: string }) {
   const on = useSyncExternalStore(subscribe, isStill, () => false);
   return (
     <>
@@ -22,13 +21,13 @@ export function StillToggle() {
         type="button"
         aria-pressed={on}
         aria-describedby="still-hint"
-        title={site.stillHint}
+        title={hint}
         onClick={() => setStill(!on)}
       >
         Still the landscape
       </button>
       <span className="visually-hidden" id="still-hint">
-        {site.stillHint}
+        {hint}
       </span>
     </>
   );

@@ -80,6 +80,9 @@ const FORMS = opt('--forms', 'mobile,desktop')
 const IDLE_AFTER = Number(opt('--idle-after', '70')) * 1000;
 const IDLE_WINDOW = 10_000;
 const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// On Windows the headless shell uses a software rasteriser even when the full Chromium build has a GPU.
+// Measure the same browser as Lighthouse, leaving the site's own capability checks in charge.
+const PROFILE_CHANNEL = existsSync(MAC_CHROME) ? 'chrome' : process.platform === 'win32' ? 'chromium' : undefined;
 const GPU_ARGS = process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [];
 const OUTLIER_TBT = 1000;
 const KB = 1024;
@@ -549,7 +552,7 @@ async function travel(page: Page, profile: Profile, to: string): Promise<Travel>
 async function profileAll(profile: Profile): Promise<ProfileRow[]> {
   const P = PROFILE[profile];
   const browser = await chromium.launch({
-    ...(existsSync(MAC_CHROME) ? { channel: 'chrome' } : {}),
+    channel: PROFILE_CHANNEL,
     args: [...GPU_ARGS, '--hide-scrollbars', '--enable-precise-memory-info'],
   });
   const rows: ProfileRow[] = [];
@@ -761,7 +764,7 @@ interface IdleRow {
 async function idleAll(profile: Profile): Promise<IdleRow[]> {
   const P = PROFILE[profile];
   const browser = await chromium.launch({
-    ...(existsSync(MAC_CHROME) ? { channel: 'chrome' } : {}),
+    channel: PROFILE_CHANNEL,
     args: [...GPU_ARGS, '--hide-scrollbars'],
   });
   const rows: IdleRow[] = [];

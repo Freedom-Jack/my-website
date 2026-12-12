@@ -10,6 +10,7 @@ import { Inline } from '@/lib/inline';
 import { monthYear } from '@/lib/dates';
 import { profilePageLd, websiteLd } from '@/lib/jsonld';
 import { Flight } from './flight/Flight';
+import { GamesCard } from './GamesCard';
 import art from './game-art.json';
 import styles from './home.module.css';
 
@@ -112,7 +113,7 @@ export function HomePage() {
             <time dateTime={games.month}>{monthYear(games.month)}</time>
           </span>
         </header>
-        <div className={`leaf reveal ${styles.card}`} data-games="">
+        <GamesCard className={`leaf reveal ${styles.card}`}>
           <style>{`@media (hover:hover){${pickCss(pictured.map((g) => g.slug))}}`}</style>
           <div className={styles.stage}>
             <div className={styles.screen} aria-hidden="true">
@@ -184,7 +185,7 @@ export function HomePage() {
               </ul>
             </div>
           </div>
-        </div>
+        </GamesCard>
       </section>
     </PageMain>
   );

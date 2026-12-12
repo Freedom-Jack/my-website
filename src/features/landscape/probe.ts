@@ -130,8 +130,7 @@ export async function cadence(): Promise<boolean> {
  * The frame limit for the engine's current state: 0 while the engine is pending for a reason other than its own
  * motion (a scene or a layer on its way: there are no engine frames then, so none are counted); 33 ms during the
  * painting's own motion (a pan, an arrival, a sweep: a phone that janks only during pans is handed back to its still
- * too); 20 ms once settled (a slow place to read). The engine's stats() is read each frame (Landscape.tsx); without
- * stats, 20.
+ * too); 20 ms once settled (a slow place to read). Only frames over 20 ms need the engine's stats().
  */
 export function limitFor(
   s: { panning?: boolean; arriving?: boolean; sweeping?: boolean; pending?: boolean } | null | undefined,
@@ -167,7 +166,8 @@ export function watchFrames(
     }
     if (last) {
       const d = t - last;
-      const lim = limitFor ? limitFor() : LIMIT;
+      // The shortest active limit is 20 ms. Avoid building the engine's full stats snapshot on a normal frame.
+      const lim = d > LIMIT && limitFor ? limitFor() : LIMIT;
       if (lim > 0 && d > lim) {
         slow.push({ t, motion: lim !== LIMIT });
         while (slow.length && t - slow[0]!.t > SPAN) slow.shift();

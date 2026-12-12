@@ -212,6 +212,12 @@
   min-width: 0;
   min-height: 17rem;
 }
+/* Keep the lazy images out of the browser's look-ahead range until the reader heads for Games. */
+@media screen {
+  :global(html.games-wait) .card[data-wait]:not(:focus-within) :is(.screen, .thumb img, .chipThumb img) {
+    display: none;
+  }
+}
 .screen {
   position: absolute;
   inset: var(--screen-inset) 0 var(--screen-inset) var(--screen-inset);

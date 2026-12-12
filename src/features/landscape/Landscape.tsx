@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from 'react';
 import { isStill } from '@/features/chrome/still';
+import { warmFlight } from '@/features/navigation/flight';
 import { warmFigureSource } from './engine/figure-source';
 import type { PlateStage } from './plates/sink';
 import { cadence, gpuOK, limitFor as limitForState, quietNow, saveData, setLive, watchFrames } from './probe';
-import { landscape } from './store';
+import { canPan, landscape } from './store';
 import { currentMain, placeOf, targetsOf } from './targets';
 import type { EngineModule, LandscapeHandle } from './types';
 
@@ -144,6 +145,21 @@ export function Landscape() {
           return;
         }
         setLive('on');
+        // A cold driver can link long after the engine's first ten seconds of polling. Keep the usual strip
+        // ready for navigation, and wake the non-blocking poll at intervals while the first frame is missing.
+        // Narrowing, hiding or unmounting the page puts this to rest. The engine also wakes on input and return.
+        if (handle.mode === 'webgl' && !canPan(handle)) {
+          const h = handle;
+          await wait(1500);
+          if (dead) return;
+          if (!canPan(h) && document.visibilityState === 'visible' && !quietNow() && !saveData()) warmFlight();
+          for (let retry = 0; retry < 12 && !canPan(h); retry++) {
+            await wait(15_000);
+            if (dead) return;
+            if (canPan(h) || h.mode !== 'webgl') break;
+            if (wide.matches && document.visibilityState === 'visible') h.refresh();
+          }
+        }
         // live: two slow frames inside a rolling second hand the page back to its still (the engine rests). The watch
         // starts once the first frame has landed and settled; none while the plates show (the reading state draws
         // nothing per frame, so a slow frame there is not the painting's).

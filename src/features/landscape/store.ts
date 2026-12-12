@@ -9,6 +9,11 @@ import type { LandscapeHandle } from './types';
  */
 let handle: LandscapeHandle | null = null;
 
+/** Only the first present adds ink-live. A pan queued while the driver links would play on a later page. */
+export function canPan(h: LandscapeHandle | null) {
+  return !!h && document.documentElement.classList.contains('ink-live');
+}
+
 export const landscape = {
   get(): LandscapeHandle | null {
     return handle;
