@@ -1,10 +1,9 @@
-# Design direction: what Jack has decided
+# Earlier design decisions
 
-Taste and decisions so far, so a new session (any tool) does not ask again or repeat a rejected idea. Hard rules and
-performance live in [AGENTS.md](../AGENTS.md). Only the painting and the hard rules are fixed; this file records what
-he has said so far and is open to change when he says otherwise. Update it when he decides something new.
+For new proposals, start with [the current design brief](DESIGN.md). This record preserves the reasoning and feedback
+behind earlier versions. The [hard rules and performance requirements](../AGENTS.md) still apply.
 
-## Fixed
+## What was fixed in the previous design
 
 - One giant Chinese ink handscroll is the theme of the whole site; moving between pages travels along it.
 - It is real ink painting: never recoloured or themed.

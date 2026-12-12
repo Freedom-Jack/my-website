@@ -7,7 +7,7 @@ one source: `CLAUDE.md` only imports it. Edit rules here, nowhere else. Read thi
 
 | If you are…                          | Read                                                                                          |
 | ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Changing anything                    | this file, then [docs/DIRECTION.md](docs/DIRECTION.md) (taste, decisions)                     |
+| Changing anything                    | this file, then [docs/DESIGN.md](docs/DESIGN.md) (design brief)                               |
 | Changing words on a page             | [CONTENT.md](CONTENT.md); new words in his voice go to [NEW-WORDS.md](NEW-WORDS.md)           |
 | Touching the painting, band, a place | [ENGINE.md](src/features/landscape/ENGINE.md)                                                 |
 | Running, building, deploying         | [README.md](README.md)                                                                        |
@@ -20,14 +20,18 @@ one source: `CLAUDE.md` only imports it. Edit rules here, nowhere else. Read thi
 Qijin Xu's personal site: Lead AI/ML Architect, CGI AI Center of Excellence. Next.js 16, React 19, strict
 TypeScript, a hand-written WebGL2 painting, deployed on Vercel.
 
-**The one fixed idea:** the whole site lives in one giant Chinese ink handscroll painting. Each page is a place along
-the scroll, and moving between pages scrolls along the painting to that place (`src/features/landscape/places.ts`).
-Keep that. Everything else is open to redesign from scratch: layout, type, colour, header, footer, components, motion,
-page structure. Earlier rounds' choices are not rules.
+For design decisions, follow [the current brief](docs/DESIGN.md). Keep the ink landscape in the header. Navigation,
+typography, page structure, components and motion are open to review. When judging a proposal, try the page with and
+without it on a laptop and phone, including with motion off. Check that Projects and Résumé are easy to find and that
+the welcome still works after months without updates.
 
-Fixed means the painting and the travel along it: each page's `stretch` and the pan between places. Adding or
-removing a page means adding or removing a place on the scroll (`places.ts`, a figure set in `engine/sets/`, its
-stills). Comments in the code describe today's build, not rules.
+## Current implementation and earlier feedback
+
+The rest of this section describes the existing site. Use it to understand past choices. The design brief takes
+precedence over earlier visual and interaction decisions, including the pan between pages.
+
+Today each page has a place on one handscroll. The pan uses each page's `stretch` in
+`src/features/landscape/places.ts`. A place has a figure set in `engine/sets/` and its own stills.
 
 Between the places the scroll is never empty (`engine/sets/reach.ts`): a rest pavilion and walkers on the way down
 from his mountain, boats going down the river to the town, a hamlet, fishermen and a far sail where the river opens
@@ -73,8 +77,7 @@ and `tools/build-band.ts`. This is current layout and open; changing it means ch
 alone needs no new cut).
 
 The body's shared language (leaves, ledgers, scene covers, figures, buttons) is `src/styles/leaves.css`; the arrow
-and a way on are in `src/styles/prose.css`. Two of its pieces are Jack's asks (2026-12-02), and a new page uses them
-as they are:
+and a way on are in `src/styles/prose.css`. Two shared pieces came from Jack's requests on 2026-12-02.
 
 - A list a page keeps is a ledger (`.ledger`, `.ledger__head`, `.ledger__row`, `.ledger__to`): its rows lie on one
   sheet of the lighter paper, so the painting behind the page never runs under a row's words (rows straight on the
@@ -93,8 +96,7 @@ as they are:
   as a character, no second drawing of one, no hover rule of a page's own for it: a page sizes the mark by giving it a
   font-size, nothing else. Two arrows with shafts came before it and he rejected both, and of three directions shown as
   pictures (an arrow in a ring, a plain compact arrow, links with no arrow) he said "it is a bit better but still
-  weird"; the chevron is built and awaits his verdict ([docs/DIRECTION.md](docs/DIRECTION.md)). What stays whatever he
-  says: one component, drawn once.
+  weird"; the chevron is built and awaits his verdict ([docs/DIRECTION.md](docs/DIRECTION.md)). The current site uses one shared drawing.
 
 A page stands alone: no page links on to another in its body, and nothing in the painting is a link. The header is
 the way to every page, and says which page this is: the current place's word is heavier, in full ink, with one stroke
