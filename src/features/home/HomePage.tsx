@@ -109,9 +109,10 @@ export function HomePage() {
             <time dateTime={games.month}>{monthYear(games.month)}</time>
           </span>
         </header>
-        <div className={`leaf reveal ${styles.card}`} data-games="">
+        <div className={`leaf ${styles.card}`} data-games="">
           <style>{`@media (hover:hover){${pickCss(pictured.map((g) => g.slug))}}`}</style>
-          <div className={styles.stage}>
+          {/* The screen can enter halfway on first paint. Keep the words at full contrast throughout. */}
+          <div className={`reveal ${styles.stage}`}>
             <div className={styles.screen} aria-hidden="true">
               {pictured.map((g) => (
                 // eslint-disable-next-line @next/next/no-img-element -- cut at its size by tools/build-games.ts
