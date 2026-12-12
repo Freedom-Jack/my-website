@@ -32,9 +32,7 @@ under them.
 
 - **Home** (`content/pages/home.ts`): his personal page, not his work's. In the painting's sky: the inscription,
   its line in English beside it (`content/inscriptions.ts`). At the painting's foot: his name with the seal and
-  `first.me`; under them the sword flight
-  (`flight`: its `caption`, `hint` and `hintTouch`, the buttons `start`, `land`, `again`, the `realms`, `trial`,
-  `ascended`, the screen reader's `label`); then `games`: its `title` and `month`, then one leaf across the page with its
+  `first.me`. The `games` section shows its `title` and `month`, then one leaf across the page with its
   `line`, the games played with others, each a way to Contact, and the console games played `lately`. Each game's
   `slug` names its picture, cut by `node tools/build-games.ts --from <folder>` from the publisher's own art. "Now"
   (About's own `about.paragraphs[2]`, then `now.lines`, each on a leaf, under `now.month`) is off while `now.lines`

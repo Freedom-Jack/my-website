@@ -9,7 +9,6 @@ import { Seal } from '@/components/ui/Seal';
 import { Inline } from '@/lib/inline';
 import { monthYear } from '@/lib/dates';
 import { profilePageLd, websiteLd } from '@/lib/jsonld';
-import { Flight } from './flight/Flight';
 import art from './game-art.json';
 import styles from './home.module.css';
 
@@ -39,8 +38,7 @@ const pickCss = (slugs: string[]) =>
  *
  * The first screen is the painting, its inscription in the sky. On the paper:
  *   1  who he is: his name, signed with the seal, and his own few words about his life (what he does for a living,
- *      what he does with the rest of his time); under them the sword flight: his own mountain, and on it a small
- *      cultivator on a flying sword, out of the xianxia novels he reads, for the visitor to fly (flight/Flight);
+ *      what he does with the rest of his time).
  *   2  Games: one leaf across the page. At rest it holds a folding screen of his games, a panel each, cut from the
  *      publisher's own art and washed in ink; beside it the games he plays with others, each a way to Contact (the one
  *      place a page's body leads to another page, his word, 2026-12-01), then the console games he has played lately.
@@ -69,7 +67,6 @@ export function HomePage() {
             <Inline text={first.me} />
           </p>
         </div>
-        <Flight />
       </section>
 
       {/* Now: off for now (no lines) */}

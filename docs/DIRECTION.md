@@ -61,16 +61,16 @@ behind earlier versions. The [hard rules and performance requirements](../AGENTS
   neither for wuwa? Give me a better one". Now: the picture of its launch film (Waking of a World, May 2024) from
   Kuro's own Chinese channel on YouTube, the heroine beside the title (in the traditional characters that channel
   uses; Kuro's sites are filtered, Bilibili refuses). Steam's recent games could
-  later be read automatically (his Steam is global Steam; it needs his Web API key in Vercel). He also wants the game in its own
-  repo, the site picking up its updates: done 2026-12-01, `ink-arcade` (his ask: a generic, professional name), a
-  public repo, pinned in package.json to a release tag; a release reaches the site as a one-line pull request.
+  later be read automatically with his Steam Web API key in Vercel.
+  On 2026-12-12 Jack deleted the game's repository and approved removing the game from Home and Projects.
+  The list of games he plays stays.
 - **Home's showpiece must mean something, be fancy, and belong to the painting** (2026-11-25, 2026-11-26). Asked
   what could make Home "cool, fun and advanced", he offered a globe of where he has been, held back only by privacy.
   Rejected since: a sheet of paper to paint on and his hobbies as carved seals ("meaningless components, anything
   that is fancy?"); the globe and every idea of that round (Toronto's weather on the mountain, a painting that paints
   itself, hidden figures, his GitHub year as a ridge: "all horrible"); a Song timber bracket set drawn in ink that
   built itself and named his three tiers of work ("not fit with my chinese painting theme at all", and about work).
-  Now: the sword flight (`src/features/home/flight/`): Home's own painting (the band's own
+  The former sword flight used Home's own painting (the band's own
   pictures), and on it a small cultivator on a flying sword, out of the xianxia novels he reads, for a visitor to
   fly; motes of light take it up the realms, then a heavenly tribulation and ascension. Lessons: an object in
   another idiom set beside the painting fails, however well drawn; draw in the painting, with the painting's own
@@ -78,7 +78,7 @@ behind earlier versions. The [hard rules and performance requirements](../AGENTS
   His verdict (2026-12-01): "I like the xiuxian theme", but "the game itself is not that fun"; ideas first, before
   building. Why: nothing to lose and nothing to get right (chase dots, watch the storm). Proposed: the tribulation
   as the game (dodge telegraphed lightning), leaping the peaks (hold and release), riding the whole scroll
-  (one-button flyer), breathing through the meridians (timing). Waiting on his pick.
+  (one-button flyer), breathing through the meridians (timing).
 - **The painting: two rules** (2026-11-22, his words: "the full big painting scroll it needs to be coherent and
   each section needs to be representative of that page. So you need to design the entire painting scroll based on
   that two rules"). And the places go in the nav's order, left to right: "from my home to about to works is from
