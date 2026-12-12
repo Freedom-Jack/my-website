@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 @AGENTS.md
-@docs/DIRECTION.md
+@docs/DESIGN.md
 
 The rules live in `AGENTS.md` (shared with Codex and other tools); do not copy them here. Add only what is specific to
 Claude Code below.

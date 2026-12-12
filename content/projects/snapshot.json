@@ -4,32 +4,6 @@
   "projects": [
     {
       "facts": {
-        "repo": "ink-arcade",
-        "url": "https://github.com/Freedom-Jack/ink-arcade",
-        "created": "2026-12-01",
-        "pushed": "2026-12-01",
-        "language": "TypeScript",
-        "licence": null,
-        "tag": "v0.1.0"
-      },
-      "showcase": {
-        "showcase": 1,
-        "title": "ink-arcade",
-        "line": "Small games played inside a Chinese ink handscroll painting. Canvas 2D, no dependencies, nothing runs when nothing moves.",
-        "state": "in-use",
-        "figure": {
-          "file": "still.jpg",
-          "film": ["loop.webm", "loop.mp4"],
-          "alt": "A small cultivator on a flying sword crosses an ink mountain landscape, gathering motes of light.",
-          "caption": "The sword flight, filmed from the game itself."
-        }
-      },
-      "plain": null,
-      "at": "f99a810f11e3",
-      "picture": { "width": 1296, "height": 567 }
-    },
-    {
-      "facts": {
         "repo": "briefbench",
         "url": "https://github.com/Freedom-Jack/briefbench",
         "created": "2026-10-28",

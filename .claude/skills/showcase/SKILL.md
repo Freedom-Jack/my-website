@@ -52,9 +52,8 @@ One of three.
   a full, open, half or faint mark, a small leaf of paper, a soft wash). Its numbers stand at the top of the function
   with where they come from. No words in it. It draws itself in once and rests.
   `node tools/showcase/figures.mjs --out <dir> <repo>`
-- **A film** (`loop.webm`, `loop.mp4`, `still.jpg`), for a project with a face. `tools/showcase/film.mjs` films
-  ink-arcade and is the pattern: open the thing in Chrome, record what moves for about 8 seconds, save the first frame
-  as the still. Keep what matters in the middle 70% of the width. Never a GIF.
+- **A film** (`loop.webm`, `loop.mp4`, `still.jpg`), for a project with a face. Record about eight seconds in
+  Chrome and save the first frame as the still. Keep what matters in the middle 70% of the width. Never a GIF.
 - **None.** The project is a row in the list.
 
 Look at the picture before showing it: small, pale, fine, a lot of paper left empty, and like the others. If it does

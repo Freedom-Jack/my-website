@@ -17,9 +17,7 @@ async function expectRestingArt(page: Page, touch: boolean) {
 test.describe('Home on touch', () => {
   test.use(PHONE);
 
-  test('the first screen leaves the games alone and warms only the two indexes, without their media', async ({
-    page,
-  }) => {
+  test('the first screen shows the panels and warms only the two indexes, without their media', async ({ page }) => {
     const urls = requests(page);
     await page.goto('/');
     await settle(page);
@@ -33,7 +31,12 @@ test.describe('Home on touch', () => {
         ),
       ].sort();
     await expect.poll(routes, { timeout: 10_000 }).toEqual(['/work/', '/writing/']);
-    expect(urls.filter((u) => /\/(games|showcase|models)\//.test(u))).toEqual([]);
+    const count = await page.locator('[data-games] [data-art]').count();
+    await expect(page.locator('[data-games]')).toBeInViewport();
+    await expect(page.locator('[data-games] [data-pick]').first()).not.toBeInViewport();
+    await expect(resting(page)).toHaveCount(count);
+    expect(urls.filter((u) => u.includes('/games/') && u.endsWith('-s.webp'))).toHaveLength(count);
+    expect(urls.filter((u) => /\/(showcase|models)\//.test(u) || /\/games\/.*-(t|a2?)\.webp/.test(u))).toEqual([]);
 
     const before = await page.locator('[data-games]').boundingBox();
     await scrollTo(page, 50);
@@ -42,10 +45,14 @@ test.describe('Home on touch', () => {
     expect(urls.filter((u) => /-a2?\.webp/.test(u) && u.includes('/games/'))).toEqual([]);
   });
 
-  test('scroll can release the pictures even when the application scripts never arrive', async ({ page }) => {
+  test('a short viewport waits for scroll even when the application scripts never arrive', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 480 });
+    const urls = requests(page);
     await page.route('**/_next/**/*.js*', (route) => route.abort());
     await page.goto('/');
     await expect(page.locator('html')).not.toHaveAttribute('data-live', /.+/);
+    await expect(page.locator('[data-games]')).not.toBeInViewport();
+    expect(urls.filter((u) => u.includes('/games/'))).toEqual([]);
     await scrollTo(page, 50);
     await expectRestingArt(page, true);
   });

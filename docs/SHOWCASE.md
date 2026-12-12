@@ -113,11 +113,10 @@ Pictures from several repositories have to read as one hand, or the page is a wa
   how it works. Never a made-up chart.
 
 The hand is code: `tools/showcase/hand.mjs` draws the marks, and `tools/showcase/figures.mjs` draws each project's
-picture from its numbers (they stand at the top of its function, with where they come from). The first five:
+picture from its numbers (they stand at the top of its function, with where they come from).
 
 | Project       | Picture                                                                                              |
 | ------------- | ---------------------------------------------------------------------------------------------------- |
-| ink-arcade    | A film of the sword flight, from the game itself (`tools/showcase/film.mjs`)                         |
 | briefbench    | A counting board: one mark for each of its 59 posted tips, by its result                             |
 | Northstar     | The Northern Dipper and the North Star as an ink star chart: eight stars, eight build steps, 3 inked |
 | Stock Insight | A watch line with its five-minute and hourly ticks; where it shakes, a case opens with its sources   |
@@ -191,9 +190,8 @@ A README cannot play a film stored in the repository, so a project with a film s
 ## Not done yet, and not decided
 
 - **His pins are not these projects yet.** On 2026-12-02 his GitHub profile pins this site and four course projects
-  of 2019 and 2020; none of the five current projects is pinned. The committed copy shows the five as if pinned,
-  because that is the page he is judging. Pinning is his to do on GitHub (at most six).
-- **The folders are not in their repositories.** The five showcases exist only as the site's copy. Putting each
+  of 2019 and 2020. The committed copy shows the four projects above. Pinning is his to do on GitHub (at most six).
+- **The folders are not in their repositories.** The four showcases exist only as the site's copy. Putting each
   folder in its repository publishes it; that waits for his word. Then `showcaseLive` goes to true, and the live
   reading (written and unit-tested; its request runs against GitHub and reads today's pins) is tried for real.
 - **A token for the live page.** A read-only token for public repositories, as `GITHUB_TOKEN` where the site is
