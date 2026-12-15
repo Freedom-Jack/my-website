@@ -1,3 +1,5 @@
+import { byMonth, entries, feedEntries } from '@/features/writing/journal';
+import { journal, type JournalEntry } from '@content/journal';
 import { describe, expect, it } from 'vitest';
 import { hashCut } from '@/features/writing/seal-cut';
 import { dayRange } from '@/lib/dates';
@@ -85,40 +87,84 @@ describe("a note's outline (features/writing/notes)", () => {
   });
 });
 
-describe("the Journal's list, as data (features/writing/list)", () => {
-  const e = (slug: string, o: Partial<import('@/features/writing/list').Entry>) => ({
-    slug,
-    title: slug,
-    date: '2026-01-01',
-    minutes: 1,
-    order: 1,
-    ...o,
+describe('a continuous Journal', () => {
+  const post = (id: string, date: string, draft = false): JournalEntry => ({
+    id,
+    date,
+    draft,
+    paragraphs: [`First line of ${id}.`, 'Another paragraph.'],
   });
-  const posts = [
-    e('a', { date: '2025-04-20', order: 1, minutes: 2 }),
-    e('b', { order: 2 }),
-    e('c', { order: 3 }),
-    e('d', { order: 4 }),
+  const sample = [
+    post('older', '2025-01-01'),
+    post('a', '2026-04-08'),
+    post('b', '2026-04-08'),
+    post('c', '2026-12-12', true),
   ];
 
-  it('orders newest first by default, the later of one day first', async () => {
-    const { ORDER } = await import('@/features/writing/list');
-    expect([...posts].sort(ORDER.newest).map((n) => n.slug)).toEqual(['d', 'c', 'b', 'a']);
-    expect([...posts].sort(ORDER.oldest).map((n) => n.slug)).toEqual(['a', 'b', 'c', 'd']);
-    expect([...posts].sort(ORDER.longest)[0]!.slug).toBe('a');
-    expect([...posts].sort(ORDER.shortest).at(-1)!.slug).toBe('a');
+  it('validates the complete preview but excludes every unapproved entry from the public stream', () => {
+    expect(entries(journal, true)).toHaveLength(journal.length);
+    expect(entries(journal)).toHaveLength(journal.filter((p) => !p.draft).length);
+    expect(entries(sample).map((p) => p.id)).toEqual(['a', 'b', 'older']);
+    expect(entries(sample, true).map((p) => p.id)).toEqual(['c', 'a', 'b', 'older']);
+    expect(sample[0]!.id).toBe('older');
+    expect(byMonth(entries([]))).toEqual([]);
+  });
+  it('skips empty months and groups same-day entries in authored order', () => {
+    const months = byMonth(entries(sample));
+    expect(months.map(([month, posts]) => [month, posts.length])).toEqual([
+      ['2026-04', 2],
+      ['2025-01', 1],
+    ]);
+    expect(months[0]![1].map((p) => p.id)).toEqual(['a', 'b']);
+  });
+  it('gives each public item a unique permanent RSS URL and keeps complete paragraphs', () => {
+    const feed = feedEntries(sample);
+    expect(feed.map((n) => n.href)).toEqual(['/writing/#entry-a', '/writing/#entry-b', '/writing/#entry-older']);
+    expect(feed[0]!.description).toBe('First line of a.\n\nAnother paragraph.');
+    expect(feedEntries([sample[3]!])).toEqual([]);
+  });
+  it('permits only a captioned local image and validates it even on an unpublished entry', () => {
+    const picture = {
+      src: '/images/journal/sunday.webp',
+      alt: 'A still lake',
+      width: 800,
+      height: 500,
+      caption: 'Sunday morning',
+    };
+    const withImage = { ...sample[3]!, picture };
+    expect(entries([withImage], true)[0]?.picture).toEqual(picture);
+    const drawing = { ...picture, src: '/images/desk/half-second.svg' };
+    expect(entries([{ ...withImage, picture: drawing }], true)[0]?.picture).toEqual(drawing);
+    for (const mistake of [
+      { src: 'https://images.example/media.png' },
+      { src: '//images.example/media.jpg' },
+      { src: '/images/../media.png' },
+      { src: '/images/%2e%2e/note.png' },
+      { src: '/games/script.svg' },
+      { src: '/images/desk/other.svg' },
+      { src: '/images/desk/half-second.svg?test' },
+      { src: '/images/journal/cloud.png?tag=other' },
+      { width: 0 },
+      { height: 5.5 },
+      { alt: '  ' },
+      { caption: '' },
+    ]) {
+      expect(() => entries([{ ...withImage, picture: { ...picture, ...mistake } }])).toThrow();
+    }
   });
 
-  it('keeps the order in the address and reads it back, newest first by default', async () => {
-    const { sortOf, withSort, asksOf } = await import('@/features/writing/list');
-    expect(withSort('?utm=x', 'oldest')).toBe('?utm=x&sort=oldest');
-    expect(withSort('?sort=oldest', 'newest')).toBe('');
-    expect([sortOf('?sort=oldest'), sortOf('?sort=sideways'), sortOf('')]).toEqual(['oldest', 'newest', 'newest']);
-    expect([asksOf('?sort=oldest'), asksOf('?a=1&sort=longest'), asksOf('?sort=newest'), asksOf('?utm=x')]).toEqual([
-      true,
-      true,
-      false,
-      false,
-    ]);
+  it('keeps feed titles short and the entire entry available for reading', () => {
+    const longLine = 'one two three four '.repeat(14).trim();
+    const [post] = feedEntries([{ ...sample[0]!, paragraphs: [longLine, 'Again.'] }]);
+    expect(post!.title.length).toBeLessThanOrEqual(90);
+    expect(post!.title).toMatch(/…$/);
+    expect(post!.description).toBe(longLine + '\n\nAgain.');
+  });
+
+  it('rejects duplicate fragments, invalid calendar days and empty entries, including drafts', () => {
+    expect(() => entries([...sample, sample[1]!])).toThrow(/Duplicate/);
+    expect(() => entries([post('bad-id', '2026-02-30')])).toThrow();
+    expect(() => entries([post('../escape', '2026-12-12')])).toThrow();
+    expect(() => entries([{ ...sample[3]!, paragraphs: ['  '] }])).toThrow();
   });
 });

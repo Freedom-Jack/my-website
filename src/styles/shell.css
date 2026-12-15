@@ -1,234 +1,233 @@
-/* ==========================================================================
-   shell.css — what every page shares: the header's bar, the page's twelve columns, a page's head, and the tail: the
-   whole scroll in miniature, as a handscroll, and the colophon.
-   ========================================================================== */
-
-/* ---------- the header: one bar. On the sky at a page's top; on its own paper as the page is read ---------- */
+/* One row, in the order of the places along the river. The seal is Home. */
 .site-header {
   position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
+  inset: 0 0 auto;
   z-index: var(--z-header);
   height: var(--header-h);
-  padding-inline: var(--edge);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  letter-spacing: 0.005em;
 }
-/* its paper: at a page's top it has none and stands on the painting's sky; it takes it as the page's first line
-   reaches it (below: the motion). Where nothing moves it is always there. */
 .site-header::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-bottom: 1px solid var(--line);
-  background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px)
-    var(--paper-tile-size, 256px);
-  box-shadow: 0 14px 26px -24px rgb(12 21 28 / 0.5);
+  background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px);
+  border-bottom: 1px solid rgb(38 72 86 / 0.075);
   pointer-events: none;
 }
-.site-header a,
-.site-header button {
-  text-decoration: none;
-  color: var(--ink);
+.site-nav,
+.folio {
+  width: var(--folio);
+  margin-inline: auto;
 }
-/* (on the sky the bar's words keep a breath of the paper round them: a summit that rises behind the bar on a short
-   window never takes a word; on the bar's own paper it shows nothing) */
-.site-header a {
-  text-shadow:
-    0 0 0.2em var(--paper),
-    0 0 0.6em var(--paper);
-}
-/* the way home: the seal and his name, one button. Where the row is short of room his name gives way by itself,
-   whatever the places are called: the button narrows, his name falls to a second line, and that line lies under
-   the bar's row, out of sight (the seal's line is as tall as the row). The seal alone is then the way home; his
-   name is still the button's, for a reader who cannot see it. The places and the Ask never give way
-   (.site-header__side). */
-.site-header__home {
-  --seal: 1.625rem;
-  --home-end: 0.8rem;
-  flex: 0 1 auto;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: flex-start;
-  gap: 0 0.55rem;
-  height: 2.75rem;
-  min-width: calc(var(--seal) + 0.5rem + var(--home-end));
-  overflow: hidden;
-  margin-left: -0.5rem;
-  padding: 0 var(--home-end) 0 0.5rem;
-  border-radius: 999px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  transition: background-color var(--dur-hover) var(--ease-out);
-}
-.site-header__home .seal {
-  width: var(--seal);
-  margin-block: calc((2.75rem - var(--seal)) / 2);
-  transition: transform 320ms var(--ease-ink);
-}
-.site-header__home:hover {
-  background: rgb(255 255 255 / 0.6);
-}
-.site-header__home:hover .seal {
-  transform: rotate(-6deg) scale(1.06);
-}
-.site-header__name {
-  position: relative;
-  padding-block: 0.15em;
+.site-nav,
+.site-nav__list {
+  height: 100%;
 }
 .site-nav__list {
   display: flex;
   align-items: center;
-  gap: clamp(0.75rem, 2.2vw, 2rem);
+  gap: clamp(1.25rem, 2.2vw, 2rem);
 }
-.site-nav__list a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--ink-2);
-  transition: color var(--dur-hover) var(--ease-out);
-}
-.site-nav__list a:hover {
-  color: var(--ink);
-}
-/* (a place's word keeps the room of its heavier, current self: taking the mark moves nothing beside it) */
-.site-nav__word {
-  display: inline-grid;
-}
-.site-nav__word::after {
-  content: attr(data-word);
-  grid-area: 1 / 1;
-  height: 0;
-  font-weight: 650;
-  visibility: hidden;
-}
-/* you are here (aria-current: this page, or the section it lies in): the word heavier and in full ink, and one
-   stroke of the brush under it: loaded where it lands, thinning as it leaves. The way home wears the same stroke
-   under his name on Home. Under the pointer any place takes a thinner one. */
-.site-nav__list a::after,
-.site-header__name::after {
-  content: '';
-  position: absolute;
-  left: -0.1em;
-  right: -0.1em;
-  bottom: 0.5rem;
-  height: 3px;
-  background: currentColor;
-  clip-path: polygon(
-    0 42%,
-    2.5% 6%,
-    9% 0,
-    46% 10%,
-    88% 30%,
-    100% 44%,
-    100% 58%,
-    86% 72%,
-    44% 94%,
-    8% 100%,
-    2% 90%,
-    0 60%
-  );
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-}
-.site-header__name::after {
-  bottom: -0.1rem;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.is-still) :is(.site-nav__list a, .site-header__name)::after {
-    transition: transform 320ms var(--ease-ink);
+/* The seal starts the row. The other places end it, leaving the sky open over the ridge. */
+@media (min-width: 40.01rem) {
+  .site-nav__list li:first-child {
+    margin-inline-end: auto;
   }
 }
-.site-nav__list a:hover::after,
-.site-header__home:hover .site-header__name::after {
-  transform: scale(1, 0.6);
+.site-nav__list a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 0.625rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.005em;
+  text-decoration: none;
+  text-shadow:
+    0 0 0.2em var(--paper),
+    0 0 0.6em var(--paper);
+  color: var(--ink-2);
 }
-.site-nav__list a[aria-current]::after,
-.site-header__home[aria-current] .site-header__name::after {
-  transform: scale(1);
+.site-header__home .seal {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--cinnabar);
+}
+.site-nav__word {
+  position: relative;
+  text-align: center;
+}
+/* Reserve bold's advance so the other destinations never shift. */
+.site-nav__word::before {
+  content: attr(data-word);
+  display: block;
+  height: 0;
+  visibility: hidden;
+  font-weight: 650;
 }
 .site-nav__list a[aria-current] {
   color: var(--ink);
   font-weight: 650;
 }
-.site-header__side {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: clamp(0.75rem, 2.2vw, 2rem);
+.site-nav__list a[aria-current] .site-nav__word::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  inset-inline: 0;
+  height: 2px;
+  background: var(--cinnabar);
+  transform: rotate(-1deg);
+  clip-path: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
 }
-@media (max-width: 39.99rem) {
-  .site-header {
-    font-size: 0.875rem;
-    gap: var(--s-2);
+/* On a slower connection only the destination takes ink. The stroke still marks
+   the page that can be read, right up to the swap. */
+.site-nav__list a:active {
+  color: var(--cinnabar);
+  transition: none;
+}
+.site-nav__list a[aria-busy] {
+  color: var(--cinnabar);
+  cursor: progress;
+}
+.site-nav__list a[aria-busy]::before {
+  content: '';
+  position: absolute;
+  bottom: 0.25rem;
+  width: 0.275rem;
+  height: 0.275rem;
+  background: var(--cinnabar);
+  border-radius: 70% 40% 64% 55%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.is-still) .site-nav__list a[aria-current] .site-nav__word::after {
+    transform-origin: left center;
+    animation: current-mark 240ms var(--ease-out);
   }
-  .site-header__home {
-    --home-end: 0.4rem;
+  html:not(.is-still) .site-nav__list a[aria-busy]::before {
+    animation: wait-mark 0.2s 0.14s both;
   }
-  .site-header__side,
+}
+@keyframes current-mark {
+  from {
+    transform: rotate(-1deg) scaleX(0.16);
+  }
+  to {
+    transform: rotate(-1deg) scaleX(1);
+  }
+}
+@keyframes wait-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .site-nav__list a:not([aria-current]):hover {
+    color: var(--cinnabar);
+  }
+}
+@media (max-width: 52rem) {
   .site-nav__list {
-    gap: 0.7rem;
+    gap: 1.125rem;
   }
 }
-/* A phone (under 30rem): the seal alone is the way home, and the row holds every place and the Ask. The places are
-   spread evenly between the seal and the Ask, whatever their words: the room between them is what the words leave,
-   so a place renamed with a longer word draws the row in and never stands on the seal. The bar's edge draws in
-   with the window (the page's gutter at 420 px, 6 px at 320), and the letters a little, in three steps. */
-@media (max-width: 29.99rem) {
-  .site-header__name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .site-header {
-    gap: 0;
-    padding-inline: clamp(0.375rem, 14vw - 2.425rem, var(--edge));
-  }
-  .site-header__home {
-    --home-end: 0.25rem;
-    flex: none;
-  }
-  .site-header__side {
-    flex: 1 1 0;
-    gap: 0;
-  }
+@media (max-width: 40rem) {
   .site-nav {
-    flex: 1 1 0;
+    width: min(100%, calc(100% - 2 * max(0.6rem, env(safe-area-inset-left), env(safe-area-inset-right))));
   }
   .site-nav__list {
-    justify-content: space-evenly;
-    gap: 0;
+    justify-content: space-between;
+    gap: clamp(0.25rem, 10vw - 1.875rem, 0.875rem);
+  }
+  .site-nav__list a {
+    padding-inline: 0.25rem;
+    font-size: clamp(0.8125rem, 3.48vw, 1rem);
+  }
+  .site-header__home .seal {
+    width: 1.5625rem;
+    height: 1.5625rem;
+  }
+  .site-header__home .site-nav__word {
+    display: none;
+  }
+  .site-header__home[aria-current]::after {
+    content: '';
+    position: absolute;
+    width: 1.1875rem;
+    height: 2px;
+    top: calc(50% + 1rem);
+    border-radius: 70% 10% 40% 5%;
+    background: var(--cinnabar);
   }
 }
-@media (max-width: 26.25rem) {
-  .site-header {
-    font-size: 0.8125rem;
+/* With room for all six names the seal and Home share one tap target. */
+@media (min-width: 22rem) and (max-width: 40rem) {
+  .site-header__home .site-nav__word {
+    display: block;
+  }
+  .site-header__home[aria-current]::after {
+    display: none;
+  }
+  .site-header__home .seal {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .site-nav__list .site-header__home {
+    gap: 0.3125rem;
+  }
+  .site-nav__list a {
+    padding-inline: 0.125rem;
+    letter-spacing: -0.018em;
   }
 }
-@media (max-width: 21.875rem) {
-  .site-header {
+@media (max-width: 22.5rem) {
+  .site-nav {
+    width: calc(100% - 0.875rem);
+  }
+  .site-nav__list a {
     font-size: 0.78125rem;
+    padding-inline: 0.125rem;
   }
 }
-@media (max-width: 20.5rem) {
-  .site-header {
-    font-size: 0.75rem;
+@media (forced-colors: active) {
+  .site-nav__list a[aria-current] {
+    outline: 2px solid Highlight;
   }
-  .site-header__home {
-    --seal: 1.5rem;
+}
+/* Leave the links on the sky until the opening line approaches. Fade the
+   paper in just before the words would otherwise pass behind the links. */
+@keyframes header-in {
+  0%,
+  78% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (animation-timeline: scroll()) and (animation-range: 0px 1px) {
+    html:not(.is-still) .site-header::before {
+      opacity: 0;
+      animation: header-in ease-in-out both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px min(100%, var(--header-run));
+    }
+  }
+  html.manual-band:not(.is-still) .site-header::before {
+    animation: header-in 1s ease-in-out var(--read-time, 0s) both paused;
+  }
+  html.is-lifting:not(.is-still) .site-header::before {
+    animation: none;
+    opacity: 0;
   }
 }
 
@@ -249,6 +248,13 @@ main {
   height: var(--band-h);
   visibility: hidden;
   pointer-events: none;
+}
+/* The live camera reads this box, including where a shallow window shrinks the still or a wide one caps it.
+   The stage itself stays full width. */
+@media (min-width: 1200px) {
+  html:not(.ink-window) .band-anchor {
+    width: var(--band-scale);
+  }
 }
 
 /* twelve columns between the gutters */
@@ -319,402 +325,133 @@ main {
   }
 }
 
-/* ---------- the tail (components/layout/Tail): the whole scroll, and the colophon ----------
-   The page ends on clean paper (the painting behind the page thins out under its top edge). On it lies the whole
-   scroll in miniature, as a handscroll: the painting on its mount, its stave at the left end and, at the right, the
-   roll with what is still wound on it. Under it the colophon. */
-.tail {
-  position: relative;
-  z-index: 1; /* over the painting and its veil */
-  padding-top: clamp(1.5rem, 4vw, 3.5rem);
-  padding-bottom: max(clamp(1.25rem, 2.4vw, 2rem), env(safe-area-inset-bottom));
-  background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px)
-    var(--paper-tile-size, 256px);
-}
-.tail::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: clamp(4rem, 10vw, 8rem);
-  background: linear-gradient(to bottom, rgb(239 241 238 / 0), var(--paper));
-  pointer-events: none;
-}
-/* the colophon: its words run the row's width (one line on a wide window, two evenly broken below that), the build
-   stamp under them; what is pressed stands at the right, on the words' middle */
-.tail__base {
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--s-6);
-  row-gap: var(--s-3);
+/* The shared typesetting for the six openings and the smaller headings on paper. */
+.opening {
+  display: grid;
+  grid-template-columns: 52% 1fr;
   align-items: center;
-  margin-top: clamp(1rem, 2.2vw, 1.75rem);
+  gap: 6%;
+  margin-bottom: var(--space);
 }
-.tail__words {
-  color: var(--ink-3);
-  font-size: var(--t-note);
-  line-height: 1.6;
+.opening h1,
+.display-title,
+.section-name {
+  font: 500 var(--display-size)/1.16 var(--font-ink);
+  letter-spacing: -0.036em;
+  margin-left: -0.035em;
+}
+.opening > p {
+  font: 500 clamp(1.375rem, 2.16vw, 2.25rem)/1.42 var(--font-ink);
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
-.tail__stamp {
-  margin-top: 0.125rem;
+[data-page='not-found'] .opening > p {
+  font-size: clamp(1.125rem, 1.38vw, 1.375rem);
+  line-height: 1.55;
 }
-.tail__side {
+.section-name {
+  font-size: clamp(1.7rem, 2.36vw, 2.5rem);
+  line-height: 1.17;
+}
+.folio-label {
+  font: 550 clamp(0.8125rem, 1vw, 1rem)/1.35 var(--font-text);
+  color: var(--ink-3);
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+}
+.section-rule {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 1.85vw, 2rem);
+  margin-block-end: clamp(1.875rem, 3.2vw, 3.5rem);
+  color: var(--ink-3);
+  font-size: var(--caption);
+}
+.section-rule::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.section-rule .section-name {
+  color: var(--ink);
+}
+.section-rule > :not(.section-name) {
+  order: 1;
+}
+@media (max-width: 40rem) {
+  .opening {
+    grid-template-columns: 100%;
+    gap: 1.25rem;
+  }
+  .opening > p {
+    font-size: clamp(1.1875rem, 5.2vw, 1.5rem);
+  }
+}
+.tail {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--s-3) var(--s-5);
-  font-size: var(--t-small);
-}
-.tail__side .seal {
-  width: 2.25rem;
-}
-/* (the email's hit area reaches 44 px without moving the row) */
-.tail__side a {
-  position: relative;
-}
-.tail__side a::after {
-  content: '';
-  position: absolute;
-  inset: -0.625rem 0;
-}
-.tail__still {
-  font-size: var(--t-note);
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid var(--line);
   color: var(--ink-3);
+  margin-top: var(--tail-space);
+  padding-block: 1.5rem max(2rem, env(safe-area-inset-bottom));
+  font-size: var(--caption);
 }
-@media (max-width: 61.99rem) {
-  .tail__base {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tail__side {
-    justify-content: flex-start;
-  }
+.tail__signature {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
 }
-/* (a phone: the stamp's parts stand one under another, so no line begins on the dot between two) */
-@media (max-width: 39.99rem) {
-  .tail__stamp > .nowrap {
-    display: block;
-  }
-  .tail__dot {
+.tail .seal {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.still-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+.still-toggle::before {
+  content: '';
+  width: 0.5625rem;
+  height: 0.8125rem;
+  border-inline: 2px solid;
+}
+.still-toggle[data-paused]::before {
+  width: 0.5625rem;
+  height: 0;
+  border: solid transparent;
+  border-width: 0.40625rem 0 0.40625rem 0.5625rem;
+  border-left-color: currentColor;
+}
+.still-toggle:hover,
+.still-toggle[data-paused] {
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .still-toggle {
     display: none;
   }
 }
-
-/* ---------- the tail's handscroll (components/layout/ScrollMap): one scroll, open at this page's place ----------
-   The whole painting as one strip on its mount, wound at both ends on its own two rollers. The window between them
-   shows --show stretches of it (fewer on a narrow screen, so the painting keeps a height it can be read at); the
-   rest is wound, and the strip rolls sideways under the hand (.scrollmap__pan). The roll at each end is as thick as
-   what is wound on it: the two follow the pan's own scroll timeline (below: the motion). Each place's name stands
-   under it. */
-.scrollmap {
-  --show: 3.4; /* stretches of the scroll in the window */
-  --mount: clamp(0.375rem, 0.7vw, 0.625rem); /* the mount's border over and under the painting */
-  --names: 3rem; /* the row of names under the strip */
-  --roll: clamp(1.25rem, 2.3vw, 2.25rem); /* a roll at its thickest */
-  --knob: clamp(0.4375rem, 0.7vw, 0.625rem); /* how far a roller's ends stand out of it */
-  position: relative;
-  width: min(100% - 2 * (var(--gutter) + var(--roll)), var(--max) - 2 * (var(--gutter) + var(--roll)));
-  margin-inline: auto;
-  timeline-scope: --scrollmap-roll;
-}
-@media (max-width: 61.99rem) {
-  .scrollmap {
-    --show: 2.4;
+@media print {
+  .folio {
+    width: 100%;
   }
-}
-@media (max-width: 39.99rem) {
-  .scrollmap {
-    --show: 1.6;
+  .opening,
+  .section-rule {
+    margin-block-end: 12pt;
   }
-}
-.scrollmap__pan {
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  scroll-timeline: --scrollmap-roll inline;
-}
-.scrollmap__pan::-webkit-scrollbar {
-  display: none;
-}
-/* (the strip: its content box is the painting's window; its padding is the mount) */
-.scrollmap__strip {
-  position: relative;
-  box-sizing: content-box;
-  width: calc(var(--strip-shown) / var(--show) * 100%);
-  aspect-ratio: var(--strip-ratio);
-  padding-block: var(--mount);
-  margin-bottom: var(--names);
-  background: linear-gradient(rgb(12 21 28 / 0.07), rgb(12 21 28 / 0.07)), var(--paper);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 16px 22px -18px rgb(12 21 28 / 0.6);
-}
-.scrollmap__window {
-  position: absolute;
-  inset: var(--mount) 0;
-  overflow: hidden;
-  background: var(--paper);
-  box-shadow: 0 0 0 1px var(--line-2);
-}
-.scrollmap__art {
-  position: absolute;
-  left: 0;
-  max-width: none;
-}
-/* the two rolls: the scroll's own ends. Each is the paper wound on its roller (pale, shaded round, two edges of the
-   winding where the sheet comes off it), the roller's dark ends standing out above and below, and its shadow on the
-   painting beside it. It grows outward from the window's edge: thin where little is wound, thick where much is. */
-.scrollmap::before,
-.scrollmap::after {
-  --wood: linear-gradient(to right, #0c151c 0%, #5d6f78 34%, #1b262d 68%, #0c151c 100%);
-  --cast: calc(var(--roll) * 0.7); /* its shadow's reach over the painting */
-  content: '';
-  position: absolute;
-  z-index: 2;
-  top: calc(var(--knob) * -1);
-  bottom: calc(var(--names) - var(--knob));
-  width: calc(var(--roll) + var(--cast));
-  background-repeat: no-repeat;
-  background-size:
-    calc(var(--roll) * 0.44) calc(var(--knob) + 2px),
-    calc(var(--roll) * 0.44) calc(var(--knob) + 2px),
-    1px calc(100% - 2 * var(--knob)),
-    1px calc(100% - 2 * var(--knob)),
-    var(--roll) calc(100% - 2 * var(--knob)),
-    var(--cast) calc(100% - 2 * var(--knob) - 2px);
-  transform: scaleX(0.6);
-  pointer-events: none;
-}
-.scrollmap::before {
-  left: calc(var(--roll) * -1);
-  transform-origin: var(--roll) 50%;
-  background-image:
-    var(--wood), var(--wood), linear-gradient(var(--line-2), var(--line-2)), linear-gradient(var(--line), var(--line)),
-    linear-gradient(to left, #a7b1b3 0%, #dfe4e2 16%, #f8f9f7 40%, #e2e6e4 68%, #a3adb0 100%),
-    linear-gradient(to right, rgb(12 21 28 / 0.3), rgb(12 21 28 / 0.08) 45%, rgb(12 21 28 / 0));
-  background-position:
-    left calc(var(--roll) * 0.28) top 0,
-    left calc(var(--roll) * 0.28) bottom 0,
-    left calc(var(--roll) * 0.88) top var(--knob),
-    left calc(var(--roll) * 0.76) top var(--knob),
-    left 0 top var(--knob),
-    right 0 top calc(var(--knob) + 1px);
-}
-.scrollmap::after {
-  right: calc(var(--roll) * -1);
-  transform-origin: var(--cast) 50%;
-  background-image:
-    var(--wood), var(--wood), linear-gradient(var(--line-2), var(--line-2)), linear-gradient(var(--line), var(--line)),
-    linear-gradient(to right, #a7b1b3 0%, #dfe4e2 16%, #f8f9f7 40%, #e2e6e4 68%, #a3adb0 100%),
-    linear-gradient(to left, rgb(12 21 28 / 0.3), rgb(12 21 28 / 0.08) 45%, rgb(12 21 28 / 0));
-  background-position:
-    right calc(var(--roll) * 0.28) top 0,
-    right calc(var(--roll) * 0.28) bottom 0,
-    right calc(var(--roll) * 0.88) top var(--knob),
-    right calc(var(--roll) * 0.76) top var(--knob),
-    right 0 top var(--knob),
-    left 0 top calc(var(--knob) + 1px);
-}
-.scrollmap ol {
-  position: absolute;
-  inset: 0 0 calc(var(--names) * -1) 0;
-}
-.scrollmap li {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-}
-.scrollmap li > a {
-  position: absolute;
-  inset: 0;
-  text-decoration: none;
-  color: var(--ink-3);
-  font-size: var(--t-small);
-  font-weight: 500;
-}
-/* (a place's link is its whole reach of the strip, clipped by the pan: the focus ring stands round its name) */
-.scrollmap li > a:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-.scrollmap li > a:focus-visible .scrollmap__name {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
-  border-radius: 2px;
-  box-shadow: 0 0 0 5px var(--paper);
-}
-.scrollmap__name {
-  position: absolute;
-  bottom: 0.25rem;
-  left: calc(var(--at) * 100%);
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 0.25rem 0.4rem;
-  transition: color var(--dur-hover) var(--ease-out);
-}
-/* you are here: the mist parts. The whole scroll lies under a mist of the paper, one sheet of it over each place
-   (ScrollMap sets where each lies and how it thins toward its neighbours: together they are one even mist). Over
-   this page's place it is lifted, so the painting stands clear there, in its full ink and colour, and goes back into
-   the mist on both sides; under the pointer or the keyboard a place's mist thins, to show what a press would open.
-   A page change lifts the one and lays the other while the scroll rolls. One opacity a sheet, nothing else. */
-/* A sheet lies from the place before to the place after: whole over its own place and for 22 % of the way to each
-   neighbour, then thinning to nothing (a smooth rise in five steps), so two neighbours' sheets add up to one even
-   mist between them. A place's reach runs from halfway to the place before it to halfway to the next, and --at is
-   where the place stands in that reach (ScrollMap sets it, 0 to 1): so the place before stands --at of the reach to
-   the left of it and the place after 2 - --at to the right, the sheet is always two reaches long, and every stop
-   follows from that one number. The scroll's first place has none before it (its sheet is whole to the strip's
-   start), its last none after (whole to the strip's end, and cut there: a sheet past the strip's end would lengthen
-   the pan). */
-.scrollmap__mist {
-  --mist: rgb(239 241 238 / 0.6); /* the paper, at the mist's most */
-  --rise:
-    rgb(239 241 238 / 0) calc(var(--at) * 22%), rgb(239 241 238 / 0.062) calc(var(--at) * 33.2%),
-    rgb(239 241 238 / 0.211) calc(var(--at) * 44.4%), rgb(239 241 238 / 0.389) calc(var(--at) * 55.6%),
-    rgb(239 241 238 / 0.538) calc(var(--at) * 66.8%), var(--mist) calc(var(--at) * 78%);
-  --fall:
-    var(--mist) calc(22% + var(--at) * 78%), rgb(239 241 238 / 0.538) calc(33.2% + var(--at) * 66.8%),
-    rgb(239 241 238 / 0.389) calc(44.4% + var(--at) * 55.6%), rgb(239 241 238 / 0.211) calc(55.6% + var(--at) * 44.4%),
-    rgb(239 241 238 / 0.062) calc(66.8% + var(--at) * 33.2%), rgb(239 241 238 / 0) calc(78% + var(--at) * 22%);
-  position: absolute;
-  top: var(--mount);
-  bottom: calc(var(--names) + var(--mount));
-  left: calc(var(--at) * -100%);
-  width: 200%;
-  background: linear-gradient(to right, var(--rise), var(--fall)) 0 0 / 100% 100% no-repeat;
-  pointer-events: none;
-}
-.scrollmap li:first-child .scrollmap__mist {
-  background-image: linear-gradient(to right, var(--mist) 0, var(--fall));
-}
-.scrollmap li:last-child .scrollmap__mist {
-  width: calc((1 + var(--at)) * 100%);
-  background-image: linear-gradient(to right, var(--rise), var(--mist) 100%);
-  background-size: calc(200% / (1 + var(--at))) 100%;
-}
-.scrollmap li:only-child .scrollmap__mist {
-  background-image: linear-gradient(var(--mist), var(--mist));
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.is-still) .scrollmap__mist {
-    transition: opacity 720ms var(--ease-out);
+  .opening h1,
+  .display-title {
+    font-size: 30pt;
   }
-}
-.scrollmap li > a:hover .scrollmap__mist,
-.scrollmap li > a:focus-visible .scrollmap__mist {
-  opacity: 0.45;
-}
-/* (as specific as the pointer's rule and after it: the place just pressed stands clear under the pointer too) */
-.scrollmap li > a[aria-current] .scrollmap__mist {
-  opacity: 0;
-}
-.scrollmap li > a:hover,
-.scrollmap li > [aria-current] {
-  color: var(--ink);
-}
-/* ...and its name in full ink, heavier, the header's stroke of the brush under it */
-.scrollmap li > [aria-current] .scrollmap__name {
-  font-weight: 650;
-}
-.scrollmap__name::after {
-  content: '';
-  position: absolute;
-  left: 0.3rem;
-  right: 0.3rem;
-  bottom: -1px;
-  height: 3px;
-  background: currentColor;
-  clip-path: polygon(
-    0 42%,
-    2.5% 6%,
-    9% 0,
-    46% 10%,
-    88% 30%,
-    100% 44%,
-    100% 58%,
-    86% 72%,
-    44% 94%,
-    8% 100%,
-    2% 90%,
-    0 60%
-  );
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 320ms var(--ease-ink);
-}
-.scrollmap li > a:hover .scrollmap__name::after {
-  transform: scale(1, 0.6);
-}
-.scrollmap li > [aria-current] .scrollmap__name::after {
-  transform: scale(1);
-}
-
-/* ---------- the motion: the header's paper and the tail's two rolls, on the compositor ---------- */
-@keyframes scrollmap-roll-w {
-  from {
-    transform: scaleX(0.3);
+  .section-name {
+    font-size: 18pt;
   }
-  to {
-    transform: scaleX(1);
-  }
-}
-@keyframes scrollmap-roll-e {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0.3);
-  }
-}
-@keyframes header-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@supports (animation-timeline: scroll()) and (animation-range: 0px 1px) {
-  @media (prefers-reduced-motion: no-preference) {
-    /* the header takes its paper as the page's first line reaches it */
-    html:not(.is-still) .site-header::before {
-      animation: header-in linear both;
-      animation-timeline: scroll(root block);
-      animation-range: calc(var(--band-run) - 3rem) var(--band-run);
-    }
-    /* (a page change eases it away itself: features/navigation/band.ts) */
-    html.is-lifting:not(.is-still) .site-header::before {
-      animation: none;
-    }
-    /* the two rolls follow the scroll as it is rolled: the west one thickens as the strip goes west under the
-       window, the east one thins (the pan's own scroll timeline; where a browser has none, both stand half wound) */
-    html:not(.is-still) .scrollmap::before {
-      animation: scrollmap-roll-w linear both;
-      animation-timeline: --scrollmap-roll;
-    }
-    html:not(.is-still) .scrollmap::after {
-      animation: scrollmap-roll-e linear both;
-      animation-timeline: --scrollmap-roll;
-    }
-  }
-}
-
-/* "Still the landscape" (components/layout/StillToggle): shown only where it can do something */
-.still-toggle {
-  display: none;
-  min-height: 2.75rem;
-  color: var(--ink-3);
-  text-decoration: underline;
-  text-decoration-color: var(--line-2);
-  text-underline-offset: 0.24em;
-}
-html.js .still-toggle {
-  display: inline-flex;
-  align-items: center;
-}
-.still-toggle:hover,
-.still-toggle[aria-pressed='true'] {
-  color: var(--ink);
-  text-decoration-color: currentColor;
 }

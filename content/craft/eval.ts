@@ -62,7 +62,7 @@ export const evalSet: ReadonlyArray<{ q: string; gold: string | readonly string[
     q: 'How were hockey players tracked in real time?',
     gold: 'real-time player tracking with a Kalman filter and OpenPose',
   },
-  { q: 'Which awards has he won?', gold: 'the work earned two CGI Impact Awards' },
+  { q: 'Which awards has he won?', gold: 'Two-time CGI Impact Award winner' },
   {
     q: 'What did the 2026 CGI Impact Award recognise?',
     gold: '89% autonomous handling across 2,000+ emails per month',
@@ -73,7 +73,7 @@ export const evalSet: ReadonlyArray<{ q: string; gold: string | readonly string[
   },
   { q: 'Which cloud certifications does he hold?', gold: 'Microsoft Certified: Azure Solutions Architect Expert' },
   {
-    q: 'What does he do away from the keyboard?',
-    gold: 'I play basketball, play games, and read wuxia and xianxia novels',
+    q: 'How many prompting tips were still unmeasured?',
+    gold: 'The other 47 were unmeasured.',
   },
 ];

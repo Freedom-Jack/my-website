@@ -4,10 +4,8 @@ import type { PageWords } from './types';
 export const notFoundPage = {
   meta: {
     title: 'Qijin (Jack) Xu · Page not found',
-    description: 'This page doesn’t exist. Head back to the home page of Qijin (Jack) Xu.',
+    description: 'This page doesn’t exist on Qijin Xu’s site.',
   },
   title: 'Page not found',
-  line: 'This path fades into the mist.',
-  primary: { label: 'Back to home', href: '/' },
-  secondary: { label: 'See the work', href: '/work/' },
+  line: 'This path ends here. Use the navigation above to choose another page.',
 } satisfies PageWords & Record<string, unknown>;

@@ -1,150 +1,107 @@
 ---
 name: post
-description: Write one post for Jack's site's Journal (an article, a thought, a story or a short post, from his recent commits or from his own words), and ready the same post for LinkedIn (its words and its slides, a document post). Use when Jack asks to post, write a note or a post, turn today's work into a post, publish a draft post, or sync a post to LinkedIn.
+description: Draft or revise a short personal Journal entry or a technical essay on Work. Prepare a local LinkedIn export of an essay only when Jack requests it.
 ---
 
-# /post: one post, to the site's Journal and LinkedIn
+# /post
 
-The Journal (`/writing/`) holds anything he writes: an article, a thought, a story, a short post as he would put on
-LinkedIn, from his work or not (his word, 2026-12-02). A post from the work starts from his commits (sections 1 and 2
-below); any other starts from his own words: he says what it is about, you draft it in his voice (section 3), and its
-facts are only what he told you.
+Read `AGENTS.md`, `docs/DESIGN.md` and `CONTENT.md` first. Check `git status` before editing shared files.
+Use only Jack’s own words and verified facts. Keep cross-page navigation in the header.
 
-A post is one file, `content/writing/<slug>.mdx`. Everything else follows from it: its number, its row in the
-Journal's list (its type, topic, reading time, date), its facts beside its words (published, type, topic, length, project, commits, changes) (and its plate at the head when it is the newest or marked `featured: true`), its own page (every
-note in the one centred reading form, signed and sealed with his seal and one seal carved from each commit), its link preview (`/writing/<slug>/og.png`) and its LinkedIn slides (`tools/slides.ts`: the note unrolled as
-one handscroll, cut into 1080 × 1350 pages, posted as a PDF document). `tools/post.ts` does the chores. Read `AGENTS.md` (the hard rules)
-before writing a word, and `git status` before writing a file: another session may share this folder.
+Keep each new draft local with `draft: true` and record it in `NEW-WORDS.md`. Show Jack the exact words,
+date and any artwork, alt text and captions in `npm run preview` at `http://127.0.0.1:3106/`.
+Follow “Approval and publication” in `CONTENT.md` for each piece. Approval of wording grants no permission
+to commit, push, open a pull request or publish. Every push exposes source files. Never push to `master`.
 
-Jack approves every note. Nothing is committed, pushed or posted without his yes in this conversation.
+## Personal Journal
 
-## 1. Gather
+One sentence in English is enough. Follow “Short personal entries” in `CONTENT.md`. Add a stable id,
+date, plain-text paragraphs and the draft flag in `content/journal.ts`. Keep sample dates for layout review
+only. Use local raster images for uploads. Only the built-in drawing `/images/desk/half-second.svg` may use SVG.
+Review the entry at `/writing/#entry-<id>` and run the local checks in `CONTENT.md`. Stop here for Journal
+entries. Skip commit gathering, MDX, `tools/post.ts` and LinkedIn.
+
+## Work essays
+
+Write technical pieces in `content/writing/`. The files in `content/work/` are archived cases.
+
+### 1. Gather
+
+For an essay based on Jack’s own words, skip to step 3. For one based on his commits, gather the relevant changes.
 
 ```bash
-node tools/post.ts commits                     # since the newest live note, or the last 7 days
+node tools/post.ts commits                     # up to seven days, since the latest published essay
 node tools/post.ts commits --since 2026-11-20 --repos briefbench
 ```
 
-Then read what looks worth it: `git show <hash>` in the clone it names, the README, the docs the commits touched.
+Read the relevant `git show <hash>` output, README and changed docs in the named clone. Exclude private
+repositories Jack did not name, employer or client work even in his own repositories, career materials,
+secrets, internal names and personal details. Ask if unsure.
 
-What is never material: a private repository he did not name; anything from his employer's or a client's work, even
-if it sits in a repository of his; job-application or career materials; secrets, internal names, people. When unsure,
-ask.
+### 2. Find the one idea
 
-## 2. Find the one idea
+Find one decision, result, surprise or mistake a peer could learn from. Offer Jack two or three angles in
+one line each and recommend one. If he said “just write it”, pick one and continue.
 
-A note is not a changelog. Look for the one thing a peer would be glad to learn from this work: a decision and why,
-a surprise, a number, a mistake and its fix, something that turned out simpler or harder than it looked. Offer Jack two
-or three angles, one line each, with the one you would write first; if he said "just write it", pick it and go on.
+### 3. Write it in his voice
 
-## 3. Write it in his voice
+- Let the subject set the length. For a short piece, aim for up to five paragraphs and about 80 to 200 words.
+- Write in the first person with plain words and short sentences. Include a concrete detail and close on the point.
+- Skip hype, emoji, hashtags, question bait and stock openings.
+- Verify every fact against his words, commits, code or docs. Never round up or invent a number.
+- Aim for a title under 60 characters and a one-sentence description up to 160 characters.
+- Match his approved writing in `content/writing/`.
 
-- Five short paragraphs at most, about 80 to 200 words.
-- First person, plain words, short sentences. One concrete thing in it: a number, the name of a thing, a before and
-  after. The last line lands the point.
-- No hype ("excited to share", "game-changer"), no emoji, no hashtags, no question bait, no "Here's what I learned:".
-- Every fact from the commits, the code or his own docs. Never round up, never invent a number.
-- `title`: says the thing, under 60 characters. `description`: the point in one sentence (160 characters at most): it
-  is the line on its link preview, in the feed and in search.
-- Read his notes in `content/writing/` and his approved words before writing. Match them; do not polish him into
-  someone else.
+### 4. Choose a figure if useful
 
-## 4. The figure (what stops a reader in a feed)
+Check rights, metadata and privacy before adding images. Files under `public/` are accessible even for drafts.
 
-Decide one:
+- Take a screenshot of this site with Playwright or ask Jack for one from another app.
+  Run `node tools/post.ts figure shot.png <slug> --name <name>.webp`.
+- For a chart, adapt a copy of `.claude/skills/post/example-figure.html` outside the repo and run
+  `node tools/post.ts figure drawing.html <slug> --name <name>.webp --size 1200x660`.
+- For a count, add a `tally` in the front matter and place `<Tally />` in the body. Include `big`, `alt`
+  and up to four `{ n, label }` groups in `marks`. Check the total against the text.
 
-- **The real thing**: a screenshot of what was built (this site: Playwright against the dev server; another app: ask
-  Jack for one). `node tools/post.ts figure shot.png <slug> --name <name>.webp`
-- **A number made visible**: draw it as a small HTML page and let Chrome draw it in the house style.
-  `.claude/skills/post/example-figure.html` is No. 2's chart; copy it outside the repo (it is a scratch file), change
-  it, then `node tools/post.ts figure drawing.html <slug> --name <name>.webp --size 1200x660`.
-- **A count made visible, drawn on the page** (what No. 2 does): a `tally` in the front matter (`label`, `big`,
-  `beside`, `marks`: up to four kinds of `{ n, label }`, `alt`), placed in the body with `<Tally />`. It is drawn in
-  the page's own ink, at the page's scale and the slide's, so it reads on a phone.
-- **None**: fine for an idea with no picture; a figure does better in a feed.
+Keep each figure readable on a phone. Use ink and azurite and reserve red for the seal. For a picture,
+use a source at least 860 px wide. The tool caps the output at 2400 px. Add the resulting `file` and
+a sentence of `alt` text under `figure`.
 
-A figure says one thing and reads on a phone: big marks, few words, the site's inks and azurite, never the seal's red.
-At least 860 px wide (the tool makes 2400). Its `alt` says what it shows, in a sentence.
+### 5. Write the draft
 
-## 5. Write the file, as a draft
-
-`content/writing/<slug>.mdx` (the slug is the title in kebab case):
+Use a stable kebab-case slug for `content/writing/<slug>.mdx`. Include `draft: true` in the front matter.
+Omitting it makes the essay eligible for public builds. Replace the sample words and date.
 
 ```yaml
 ---
-title: I tried to test the prompting tips people post
-published: '2026-11-26'
-description: 59 posted tips so far. None has earned a place in my prompt skill yet, and most could not be tested fairly at all.
-kind: experiment # one of `kinds` in content/pages/writing.ts: an explainer, an experiment, a fix (add one there, as new words, if none fits)
-topic: evaluation # one of `topics` in content/pages/writing.ts (add one there, as new words, if none fits)
-from:
-  repo: briefbench # where the work was done (linked where Work may list it)
-  commits: # the commits it is sealed with, as git has them (`git show -s --format='%H %ad %s' --date=short <h>`
-    # and `git show --shortstat --format= <h>` in the clone): each is carved into a seal, its slip shows the rest
-    - sha: ca6fcf543c641067d8b7ccdf1007050017a72425
-      date: '2026-11-22'
-      subject: "Bench: bench-1's first table, three tricks (development, not evidence)"
-      files: 4
-      added: 21
-      removed: 15
-tally: # optional: a count drawn on the page, where the body says <Tally />
-  label: Posted prompting tips
-  big: '0'
-  beside: adopted, of the 59 queued so far
-  marks:
-    - n: 48
-      label: blocked
-  alt: Fifty-nine marks, one per posted tip: 48 blocked, 9 inconclusive, 1 duplicate, 1 rejected, and none adopted.
-slides: # optional: LinkedIn's middle slides (1 to 4), when the paragraphs are not the cut; quote the note
-  - lead: People post prompting tips every day, and few of them are tested.
-    text: 'So I built briefbench: each tip becomes a claim, run as an add-on to a plain prompt.'
-  - tally: true
-    text: '48 are blocked: they need something a bench cannot fake.'
-  - lead: The cost surprised me more than the results.
-    big: '87%'
-    text: of the worker tokens were Claude Code re-reading its own starting context on every call.
-draft: true # the preview only, never the live site
+draft: true
+title: 'Example essay for review'
+published: '2026-12-12'
+description: 'A short description for the feed and link preview.'
 ---
 ```
 
-Then the paragraphs. Plain Markdown; a link only when the note needs its source (on LinkedIn, links go to the first
-comment).
+Choose optional `kind` and `topic` values from `content/pages/writing.ts`. For a sourced essay, check
+`from.repo` and up to four `from.commits` against `git show -s --format="%H %ad %s" --date=short <hash>`
+and `git show --shortstat --format= <hash>`. Record `sha`, `date`, `subject`, `files`, `added` and `removed`
+as in Git. See `src/features/writing/notes.ts` for the full schema. Write the body in Markdown and link
+external sources over HTTPS where needed.
 
-## 6. Check it and show him
+### 6. Check it and show him
 
 ```bash
 node tools/post.ts check <slug>
 npx vitest run tests/unit/content.test.ts
 ```
 
-Start the dev server (`preview_start` "site", port 3006; drafts show there) and show Jack the note as it will be:
-`/writing/` and `/writing/<slug>/`, and the LinkedIn slides: `node tools/post.ts linkedin <slug> --out <a folder
-outside the repo>` draws them (read the PNGs into the conversation) and prints the post's text. Change what he says;
-check again.
+Show the draft at `/writing/<slug>/` in the local preview. Even a review build excludes essay drafts from
+the Work reader, RSS and public index. Keep the approved date. For revisions, retain the original address
+and publication date and add `modified` and `modifiedNote`. Repeat the checks in `CONTENT.md` after edits.
 
-## 7. On his yes: publish
+### Optional LinkedIn export
 
-1. Take out `draft: true`; set `published` to today. A new month: set `updated` in `content/site.ts` to it (a test
-   checks the tail's "Last changed").
-2. Ask's index (it answers with the site's words): with the dev server up,
-   `npm run build:ask -- --base http://127.0.0.1:3006`.
-3. `npm run ci` must be green.
-4. LinkedIn: `node tools/post.ts linkedin <slug>` copies the post's text, saves the slides (a PDF and each page as a
-   PNG) to `~/Downloads/note-<n>-<slug>/` and shows them in Finder, and prints the first comment (the note's address
-   on the site). Jack posts it himself: paste the text, add the PDF as a document (its title is the note's), post,
-   then add the comment. When he sends the post's address, put it in the front matter as
-   `linkedin:` (its page then says "Discuss on LinkedIn" over its words, and "Discussed" in its facts).
-5. Commit, on his yes: the note, its `public/writing/<slug>/`, `public/ask/index.json` (and `content/site.ts` if it
-   changed), as "Note No. <n>: <title>". `master` deploys the live site: never push to it. From `master`, make a
-   branch `note/<slug>`, push it and open a pull request; Vercel builds a preview of it, and Jack's merge publishes
-   the note. While the redesign is still on its own branch (`redesign/the-scroll`), commit there and push nothing.
-
-## Changing a note later
-
-Change its words, set `modified` to today and `modifiedNote` (one quiet word, "Updated"); rebuild Ask's index. Its
-number never changes: notes are numbered by the day they were published.
-
-## Without a laptop
-
-Claude Code on the web or the phone can run this skill on the repository: everything but the clipboard and Finder
-works (the slides need Chrome where it runs).
+Only on request, add one to four custom middle slides under `slides` or use the essay’s paragraphs.
+Run `node tools/post.ts linkedin <slug> --out <folder-outside-the-repo>` to prepare the
+text, first comment, PNGs and PDF locally. Chrome draws the slides. The export may overwrite the clipboard.
+Show Jack the results. He posts to LinkedIn himself. If he asks to link the discussion, use the address
+he provides for `linkedin` in the essay’s front matter.

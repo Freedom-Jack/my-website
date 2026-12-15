@@ -1,18 +1,13 @@
 /**
- * The long words of the "Under the hood" pieces, each on the page of the case it is tied to. They never sit in a
- * page's HTML: the build puts each piece's words into that piece's JSON (src/app/craft/*), fetched as the reader
- * reaches it. Each
- * piece opens with its tie and its case. Every sentence in Jack's voice is DRAFT until he rewords it. Tokens in
- * {braces} are filled by the page with measured or computed values.
+ * The archived cases introduce each demonstration in the page. Its data is loaded
+ * when the reader reaches it. Values in braces are measured in the demo itself.
  */
 export const hood = {
   lineage: {
-    /** the piece's first line: its tie to a production claim, then the link to that case (content/work/data-operations.mdx) */
-    tie: 'At CGI I built a lineage tool that documents where data came from; this is that record for the words of this site.',
+    tie: 'This diagram traces the passages in the demo back to their source files.',
     case: 'data-operations',
     /** the one plain line after the tie */
-    result:
-      '{files} content files fed {passages} passages; the search, the vocabulary and the eval were all built from them at {commit}.',
+    result: 'At {commit}, {files} files supplied {passages} passages for the search, vocabulary and evaluation.',
     /** the fold that holds the list, under the drawing */
     listFold: 'Read the record as a list',
     drawing: 'The same record, drawn',
@@ -28,12 +23,12 @@ export const hood = {
   },
   mask: {
     /** the piece's first line: its tie to a production claim, then the link to that case (content/work/proprietary-language-agent.mdx) */
-    tie: 'The agent for a proprietary language keeps every output inside an EBNF grammar; this is that constraint on a case record, one token at a time.',
+    tie: 'Watch a grammar limit the next token as the demo writes a case record.',
     case: 'proprietary-language-agent',
     result:
-      'At this step the highest-scored token, {top}, is blocked; of {v} tokens {n} are legal, and {a} and {b} lead.',
+      'The grammar blocks {top}, the highest-scoring token. It allows {n} of {v} tokens. The leading choices are {a} and {b}.',
     /** NEW WORDS (for Jack): the second sentence, and with it `strip`'s last clause, `next` and `own`. */
-    what: 'The vocabulary is real (byte-pair tokens learned from these pages at build); the scores are counts of which token follows which in these pages, not a neural model. Left to those counts the record would come out valid and untrue, so each step takes this case’s own next token and shows what the grammar would have allowed. The mask is the part that carries over: it lets through only what keeps the record valid.',
+    what: 'The demo learns its vocabulary from the archive and scores tokens by how often one follows another. At each step it takes the next token from the original record and shows which other choices the grammar would allow. A valid record can still contain errors.',
     record: 'The record so far',
     state: 'Inside',
     strip: 'The five highest-scored tokens at this step, the five best legal ones, and the record’s own next token',
@@ -52,18 +47,17 @@ export const hood = {
   },
   eval: {
     /** the piece's first line: its tie to a production claim, then the link to that case (content/work/rag-assistant.mdx) */
-    tie: 'The insurance assistant answered from retrieved passages, so retrieval had to be measured; this is the same measure for this site’s own search.',
+    tie: 'Try a set of sample questions against the keyword search in this archive.',
     case: 'rag-assistant',
     result: 'On {n} questions the search returns the right passage first {at1} and in the top three {at3}.',
-    author:
-      'The questions were written by the site’s author, not Jack; Jack’s own held-out set replaces them. Nothing in the search was tuned on them: BM25’s defaults, a stop list and a score floor fixed beforehand.',
+    author: 'These examples were written for this demonstration. The results describe this set of questions only.',
     columns: { q: 'Question', rank: 'Right passage at', top: 'First result' },
     misses: 'Misses (the right passage not in the top three)',
     /** the fold that holds every question and its result, under the dots */
     every: 'Every question and its result',
     /** over the dots while the questions are being run, here, in the reader's browser */
     running: 'Running the {n} questions in your browser…',
-    ran: 'Run just now, in your browser: {n} questions in {ms} ms.',
+    ran: 'Your browser ran {n} questions in {ms} ms.',
     dots: 'The questions, one mark each',
     first: 'right passage first',
     third: 'in the top three',

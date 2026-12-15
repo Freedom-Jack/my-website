@@ -48,11 +48,11 @@ const RULES = [
 const KNOWN = {
   /** axe rule ids left out, by route */
   axe: {} as Partial<Record<Route['id'], string[]>>,
-  /** standalone links under 44 px tall on a phone (360 × 800), by their words: `*` is every page */
+  /** standalone links under 44 px tall on a phone, by their words: `*` is every page */
   small: {} as Partial<Record<Route['id'] | '*', string[]>>,
 };
 
-/** Go down the page and back, so what loads as it is reached (the live pieces, the tail's map) has loaded. */
+/** Go down the page and back to include lazy images and live pieces. */
 async function readThrough(page: Page) {
   await page.evaluate(async () => {
     for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
@@ -65,9 +65,30 @@ async function readThrough(page: Page) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
-async function axeOn(page: Page, route: Route, known: string[]) {
+async function openDisclosures(page: Page) {
+  // The covers form one exclusive disclosure group. Exercise the index and one full picture together.
+  const summaries = page.locator('main details:not([name]) > summary');
+  const games = page.locator('#game-titles');
+  expect(await summaries.count()).toBeGreaterThan(0);
+  for (const summary of await summaries.all()) {
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(summary.locator('..')).toHaveJSProperty('open', true);
+  }
+  if (await games.count()) {
+    const pick = games.locator('[data-pick]').first();
+    await pick.focus();
+    await page.keyboard.press('Enter');
+    await expect(pick).toBeFocused();
+    await expect(games.locator('#opened-cover img[data-art]')).toBeVisible();
+  }
+}
+
+async function axeOn(page: Page, route: Route, known: string[], expanded = false) {
   await page.goto(route.path);
   await fontsReady(page);
+  if (expanded) await openDisclosures(page);
   await readThrough(page);
   const fail: string[] = [];
 
@@ -96,7 +117,9 @@ async function axeOn(page: Page, route: Route, known: string[]) {
   const band = await page.addStyleTag({
     content: '.band, .inscription, .site-header { visibility: hidden !important; }',
   });
-  const grain = await page.addStyleTag({ content: 'html { background-image: none !important; }' });
+  // The travelling edge of paper is a gradient under the opening, just like the grain.
+  // Set both aside for this solid-colour pass only. The pixel sampler sees the real surface.
+  const grain = await page.addStyleTag({ content: 'html, main::before { background-image: none !important; }' });
   const onPaper = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
   for (const v of onPaper.violations) fail.push(say(v));
   await grain.evaluate((n) => (n as Element).remove());
@@ -133,26 +156,31 @@ for (const size of [
 ] as const) {
   test.describe(`axe on ${size.name}`, () => {
     test.use(size.use);
-    for (const r of ROUTES)
+    for (const r of ROUTES) {
       test(r.id, async ({ page }) => {
         expect(await axeOn(page, r, KNOWN.axe[r.id] ?? [])).toEqual([]);
       });
+      if (r.id === 'case' || r.id === 'work' || r.id === 'home')
+        test(`${r.id} expanded`, async ({ page }) => {
+          expect(await axeOn(page, r, [], true)).toEqual([]);
+        });
+    }
   });
 }
 
 // ------------------------------------------------------------------ the words on the painting
-/** The header's words (his name, the five places, the Ask's field); the page's opening, its title and the lines with
- *  it (on Home his name and the line about him), which from a small laptop's width up stand in the mist at the
- *  painting's foot (styles/tokens.css --band-flow); and what is inscribed in Home's sky, the line in English and
- *  where it is from. All sampled where they stand. (axe judges the opening too, on the plain paper.) */
-const HEADER = '.site-header__name, .site-nav a, .ask-door';
-const OPENING = 'main .page-head :is(h1, p, span, cite, time, a), main #name, main #name + p';
+/** Measure each visible label where the letters lie, excluding the active underline and hit-area padding.
+ *  The two older bookmarked pages still use .page-head. Home has a note alongside the name and interests. */
+const HEADER = '.site-nav a .site-nav__word';
+const OPENING = [
+  'main h1',
+  'main :is(.opening, .page-head, [aria-labelledby="name"]) :is(p, span, strong, cite, time, a)',
+].join(', ');
 const LINE = 'main .inscription .inscription__en > span';
 const FROM = 'main .inscription .inscription__en > cite';
 
 async function wordsOnThePainting(page: Page, route: Route, where: 'top' | 'settled' | 'end') {
   const fail: string[] = [];
-  const read: string[] = [];
   const sample = async (sel: string, need?: number, own = false) => {
     const all = page.locator(sel);
     let n = 0;
@@ -175,14 +203,20 @@ async function wordsOnThePainting(page: Page, route: Route, where: 'top' | 'sett
       if (c.unsampled) fail.push(`${route.id}, ${where}: "${words}" could not be sampled (${c.unsampled})`);
       else if (c.worst < c.need)
         fail.push(`${route.id}, ${where}: "${words}" ${c.worst}:1 < ${c.need}:1 at ${c.px} px`);
-      else read.push(`${words} ${c.worst}`);
       n++;
     }
     return n;
   };
-  // the header's words stand fixed: on the sky at the page's top, on the header's own paper after. Always there,
-  // always 4.5:1 (a narrow phone shows the seal alone for his name: the five places and the Ask at the least)
-  expect(await sample(HEADER, 4.5), `${route.id}, ${where}: the header's words`).toBeGreaterThanOrEqual(6);
+  // Six fixed links. Where the seal alone identifies Home, measure it as a graphical control (WCAG 1.4.11).
+  const sealOnly = await page.locator('.site-header__home .site-nav__word').isHidden();
+  const labels = await sample(HEADER, 4.5);
+  expect(labels, `${route.id}, ${where}: the header's words`).toBe(sealOnly ? 5 : 6);
+  if (sealOnly) {
+    // The symbol lives in InkDefs and paints its own fill even when the host text is transparent.
+    const hide = await page.addStyleTag({ content: '.seal.__contrast-probe svg { visibility: hidden; }' });
+    expect(await sample('.site-header__home .seal', 3)).toBe(1);
+    await hide.evaluate((node) => (node as Element).remove());
+  }
   if (where === 'top') {
     // the page's opening, where it stands at the page's top: every one of its words (3:1 for the large, 4.5:1 for
     // the rest)
@@ -192,14 +226,11 @@ async function wordsOnThePainting(page: Page, route: Route, where: 'top' | 'sett
     ).toBeGreaterThan(0);
     // what is inscribed in Home's sky: small text, 4.5:1
     if (route.id === 'home') {
-      expect(
-        await sample(LINE, 4.5),
-        `${route.id}: the inscription's line is in the window at the page's top`,
-      ).toBeGreaterThan(0);
-      await sample(FROM, 4.5);
+      expect(await sample(LINE, 4.5), `${route.id}: the inscription's line is in the window at the page's top`).toBe(2);
+      expect(await sample(FROM, 4.5)).toBe(1);
     }
   }
-  return { fail, read };
+  return fail;
 }
 
 for (const size of [
@@ -210,22 +241,53 @@ for (const size of [
 ] as const) {
   test.describe(`the words on the painting, ${size.name}`, () => {
     test.use(size.use);
-    test('the header, the page’s opening and what is inscribed stay readable as the painting moves', async ({
-      page,
-    }) => {
-      test.setTimeout(120_000);
-      const fail: string[] = [];
-      for (const r of ROUTES) {
+    for (const r of ROUTES) {
+      test(r.id, async ({ page }) => {
+        const fail: string[] = [];
         await page.goto(r.path);
         await settle(page);
         for (const where of ['top', 'settled', 'end'] as const) {
           await scrollTo(page, where === 'top' ? 0 : where === 'settled' ? size.use.viewport.height : 1e6);
-          const got = await wordsOnThePainting(page, r, where);
-          fail.push(...got.fail);
+          fail.push(...(await wordsOnThePainting(page, r, where)));
         }
+        expect(fail).toEqual([]);
+      });
+    }
+  });
+}
+
+for (const [width, height] of [
+  [320, 390],
+  [384, 480],
+  [390, 489],
+  [390, 455],
+  [636, 325],
+] as const) {
+  test(`Home keeps the inscription legible in a short window (${width} × ${height})`, async ({ page }) => {
+    const home = ROUTES.find((r) => r.id === 'home')!;
+    await page.setViewportSize({ width, height });
+    await page.goto(home.path);
+    await settle(page);
+    expect(await wordsOnThePainting(page, home, 'top'), `${width} × ${height}`).toEqual([]);
+    // A peak behind a single word can occupy less than 5% of the full line. Keep the text inline and
+    // measure each word against its own patch of sky as well.
+    await page.locator(`${LINE}, ${FROM}`).evaluateAll((lines) => {
+      for (const line of lines) {
+        const words = line.textContent!.split(/(\s+)/).map((text) => {
+          if (!text.trim()) return text;
+          const word = document.createElement('span');
+          word.textContent = text;
+          return word;
+        });
+        line.replaceChildren(...words);
       }
-      expect(fail).toEqual([]);
     });
+    const words = await page.locator('main .inscription__en > :is(span, cite) > span').all();
+    expect(words.length).toBeGreaterThan(0);
+    for (const word of words) {
+      const c = await sampledContrast(page, word, { inPlace: true, need: 4.5 });
+      expect(c.worst, `${width} × ${height}, "${await word.innerText()}"`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 }
 
@@ -307,15 +369,16 @@ for (const size of [
 }
 
 // ------------------------------------------------------------------ tap targets
-async function smallTargets(page: Page, route: Route) {
+async function smallTargets(page: Page, route: Route, expanded = false) {
   await page.goto(route.path);
   await fontsReady(page);
+  if (expanded) await openDisclosures(page);
   await readThrough(page);
   const m = await page.evaluate(tapsAndOverflow);
   return { small: m.small, offenders: m.offenders };
 }
 
-test.describe('tap targets on a phone (360 × 800)', () => {
+test.describe('tap targets on a phone (360 × 740)', () => {
   test.use(SMALL_PHONE);
   for (const r of ROUTES) {
     test(r.id, async ({ page }) => {
@@ -330,5 +393,103 @@ test.describe('tap targets on a phone (360 × 800)', () => {
       expect(stale, `${r.id}: KNOWN.small entries that are no longer small`).toEqual([]);
       expect(m.offenders.slice(0, 3)).toEqual([]);
     });
+    if (r.id === 'case' || r.id === 'work' || r.id === 'home')
+      test(`${r.id} expanded`, async ({ page }) => {
+        expect(await smallTargets(page, r, true)).toEqual({ small: [], offenders: [] });
+      });
   }
+});
+
+test('the skip link, all six destinations and browser Back work with the keyboard', async ({ page }) => {
+  await page.setViewportSize(PHONE.viewport);
+  await page.goto('/');
+  await settle(page);
+  const main = page.getByRole('main');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Enter');
+  await expect(main).toBeFocused();
+  await expect(page).toHaveURL('/');
+
+  for (const name of ['Contact', 'Résumé', 'Journal', 'Work', 'About', 'Home']) {
+    await page.keyboard.press('Shift+Tab');
+    const link = nav.getByRole('link', { name, exact: true });
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await expect(link).toHaveCSS('outline-style', 'solid');
+  }
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(main.getByRole('heading', { level: 1, name: 'About' })).toBeFocused();
+  await page.goBack();
+  await expect(main).toHaveAttribute('data-page', 'home');
+  await expect(page).toHaveURL('/');
+  await expect(nav.getByRole('link', { name: 'About', exact: true })).toBeFocused();
+  await page.goForward();
+  await expect(main).toHaveAttribute('data-page', 'about');
+  await expect(page).toHaveURL('/about/');
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the skip link still targets the main landmark', async ({ page }) => {
+    await page.goto('/about/');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/about/#main');
+    await expect(page.getByRole('main')).toBeFocused();
+  });
+});
+
+test('Pause motion works with Space and survives a reload, and reduced motion suppresses replays', async ({ page }) => {
+  await page.goto('/work/');
+  await settle(page);
+  const toggle = page.locator('.tail button.still-toggle');
+  await expect(toggle).toHaveAccessibleName('Pause motion');
+  const replay = page.getByRole('button', { name: /^Replay .+ illustration$/ });
+  const moving = () =>
+    page
+      .locator('.band-frame, .band-veil, .site-header, main, .tail')
+      .evaluateAll(
+        (roots) =>
+          roots.flatMap((e) => e.getAnimations({ subtree: true })).filter((a) => a.playState === 'running').length,
+      );
+  await expect(replay.first()).toBeVisible();
+  await toggle.press('Space');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAccessibleName('Resume motion');
+  await expect(page.locator('html')).toHaveClass(/is-still/);
+  await expect(replay).toHaveCount(0);
+  await expect.poll(moving).toBe(0);
+  await page.reload();
+  await settle(page);
+  await expect(toggle).toHaveAccessibleName('Resume motion');
+  await expect(page.locator('html')).toHaveClass(/is-still/);
+  await expect.poll(moving).toBe(0);
+  await toggle.press('Space');
+  await expect(toggle).toHaveAccessibleName('Pause motion');
+  await expect(page.locator('html')).not.toHaveClass(/is-still/);
+  await expect(replay.first()).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(replay).toHaveCount(0);
+  await expect.poll(moving).toBe(0);
+});
+
+test('long results keep the keyboard focus visible below the fixed header', async ({ page }) => {
+  await page.setViewportSize(PHONE.viewport);
+  await page.goto('/work/');
+  await settle(page);
+  const field = page.getByRole('textbox');
+  await field.fill('model');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main [role="status"] mark').first()).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport({ ratio: 1 });
+  const top = await field.evaluate((e) => e.getBoundingClientRect().top);
+  const bottom = await page.getByRole('banner').evaluate((e) => e.getBoundingClientRect().bottom);
+  expect(top).toBeGreaterThanOrEqual(bottom);
 });

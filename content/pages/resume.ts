@@ -11,11 +11,14 @@ export const resumePage = {
     description:
       'Résumé of Qijin (Jack) Xu, Lead AI/ML Architect at CGI: LLM agents, RAG, data engineering, and cloud. On the web, as a PDF and as JSON.',
   },
-  /** The place's name, inscribed in the painting's sky (the nav's own word; the page's h1 is his name). */
+  /** The page title beside his name and current role. */
   title: 'Résumé',
-  /** "Updated November 23, 2026": under the PDF, from content/resume.json meta.lastModified. */
+  /** From content/resume.json meta.lastModified. */
   updated: 'Updated',
-  pdf: 'View résumé (PDF)',
+  pdf: 'View PDF',
+  print: 'Print',
+  timeline: 'Timeline',
+  returnToTimeline: 'Back to timeline',
   /**
    * His résumé's own PDF, in his career-kit repository: the button opens it, and the site's old /resume.pdf address
    * forwards to it (src/lib/redirects.ts). His call, 2026-12-02: "right now just link it", knowing that repository's
@@ -31,6 +34,7 @@ export const resumePage = {
     education: 'Education',
     certifications: 'Certifications',
   },
+  award: 'CGI Impact Award',
   present: 'Present',
   /** "GPA: 3.9/4.0", first of the honours line. */
   gpa: 'GPA: {score}',

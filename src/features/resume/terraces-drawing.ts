@@ -1,8 +1,7 @@
 import type { Resume } from './schema';
 
 /**
- * The record as terraced fields: the drawing at the head of the Résumé, made from content/resume.json alone, so it
- * can never disagree with the page under it.
+ * The record as terraced fields: the Résumé's timeline, made from content/resume.json alone.
  *
  * Time runs along the hill's foot, west to east (the scroll's own direction). Each role is one terrace cut into the
  * slope: as long as its dates, one step higher than the role before it, with a furrow for each of its highlights.
@@ -14,9 +13,7 @@ import type { Resume } from './schema';
  * No words in the drawing: its labels are the page's own text, laid over it (Terraces.tsx).
  */
 
-/** The drawing's width on a laptop, and on a phone (a narrower sheet, so its terraces stand taller), and its height. */
 export const WIDE = 1000;
-export const NARROW = 560;
 export const H = 236;
 const PAD = 14;
 const GROUND = 166; // the hill's foot
@@ -29,36 +26,39 @@ export const INK = '#0c151c';
 const INK2 = '#2b3941';
 const INK3 = '#4b5b64';
 const INK4 = '#8a9aa3';
-const INDIGO = '#244a63';
 const AZURE = '#2e79b0';
-const JADE = '#1c7d82';
 
-/** A mark of the drawing. `kind` is how it comes in: a line drawn along its length, a wash fading in, a mark
- *  pressed, a stroke laid from its start. `at` and `t`: when it starts and how long it takes, ms. */
 export interface Mark {
   d: string;
-  kind: 'draw' | 'fade' | 'press' | 'lay';
-  at: number;
-  t: number;
   fill?: string;
   stroke?: string;
   width?: number;
   opacity?: number;
 }
 
-export interface Label {
+export type Label = {
   text: string;
   /** where it stands, as a share of the drawing (0 to 100) */
   x: number;
   y: number;
-  at: number;
-  kind: 'role' | 'study' | 'year';
   /** set back west of its point (its end stands there) */
   back?: boolean;
-}
+  minor?: boolean;
+} & (
+  | { kind: 'year' }
+  | {
+      kind: 'role' | 'current' | 'study';
+      startDate: string;
+      endDate?: string | undefined;
+      /** The ends of this period on the same scale as the year labels. */
+      from: number;
+      to: number;
+    }
+);
 
 export interface Drawing {
   marks: Mark[];
+  dots: { x: number; y: number; current?: boolean }[];
   labels: Label[];
   /** the top of the hill's wash and its foot, for the gradient */
   top: number;
@@ -105,11 +105,8 @@ class Hand {
     return (this.r() * 2 - 1) * a;
   }
   /** a fine line through points, ruled by hand: straight runs wobble a little */
-  hair(
-    pts: P[],
-    o: { w?: number; c?: string; op?: number; amp?: number; at?: number; t?: number; ruled?: boolean } = {},
-  ) {
-    const { w = 1, c = INK3, op = 0.9, amp = 0.45, at = 0, t = 700, ruled = false } = o;
+  hair(pts: P[], o: { w?: number; c?: string; op?: number; amp?: number; ruled?: boolean } = {}) {
+    const { w = 1, c = INK3, op = 0.9, amp = 0.45, ruled = false } = o;
     const out: P[] = [pts[0]!];
     for (let i = 1; i < pts.length; i++) {
       const [x1, y1] = pts[i - 1]!;
@@ -126,18 +123,11 @@ class Hand {
     }
     // (a line with corners, the hill's own, is joined straight: a smooth curve would overshoot each wall)
     const d = ruled ? out.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join('') : through(out);
-    this.marks.push({ d, kind: 'draw', at, t, stroke: c, width: w, opacity: op });
+    this.marks.push({ d, stroke: c, width: w, opacity: op });
   }
   /** a brush stroke from one point to another, `w` at its widest: lands blunt, swells, lifts thin */
-  brush(
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-    w: number,
-    o: { c?: string; op?: number; at?: number; t?: number } = {},
-  ) {
-    const { c = INK2, op = 0.92, at = 0, t = 520 } = o;
+  brush(x1: number, y1: number, x2: number, y2: number, w: number, o: { c?: string; op?: number } = {}) {
+    const { c = INK2, op = 0.92 } = o;
     const L = Math.hypot(x2 - x1, y2 - y1) || 1;
     const ux = (x2 - x1) / L;
     const uy = (y2 - y1) / L;
@@ -161,52 +151,28 @@ class Hand {
     const heel: P = [x1 - ux * w * 0.3, y1 - uy * w * 0.3];
     this.marks.push({
       d: through([...left, tip, ...right.reverse(), heel], true),
-      kind: 'lay',
-      at,
-      t,
       fill: c,
       opacity: op,
     });
   }
-  private blob(x: number, y: number, r: number, j = 0.06, k = 9) {
-    const pts: P[] = [];
-    const ph = this.r() * Math.PI * 2;
-    for (let i = 0; i < k; i++) {
-      const a = ph + (i / k) * Math.PI * 2;
-      const rr = r * (1 + this.jit(j));
-      pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]);
-    }
-    return through(pts, true);
-  }
-  /** a full mark */
-  dot(x: number, y: number, r: number, o: { c?: string; at?: number } = {}) {
-    this.marks.push({
-      d: this.blob(x, y, r),
-      kind: 'press',
-      at: o.at ?? 0,
-      t: 420,
-      fill: o.c ?? INDIGO,
-      opacity: 0.94,
-    });
-  }
   /** a soft wash over a closed shape: its outline smooth, or (`ruled`) straight from corner to corner */
-  wash(pts: P[], c: string, op: number, at = 0, t = 700, ruled = false) {
+  wash(pts: P[], c: string, op: number, ruled = false) {
     const d = ruled ? `${pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join('')}Z` : through(pts, true);
-    this.marks.push({ d, kind: 'fade', at, t, fill: c, opacity: op });
+    this.marks.push({ d, fill: c, opacity: op });
   }
   /** a wash under a smooth ridge, down to a level foot */
-  ridge(pts: P[], foot: number, c: string, op: number, at = 0, t = 900) {
+  ridge(pts: P[], foot: number, c: string, op: number) {
     const first = pts[0]!;
     const last = pts[pts.length - 1]!;
     const d = `${through(pts)}L${f(last[0])} ${f(foot)}L${f(first[0])} ${f(foot)}Z`;
-    this.marks.push({ d, kind: 'fade', at, t, fill: c, opacity: op });
+    this.marks.push({ d, fill: c, opacity: op });
   }
 }
 
 /** The lines of a terrace's face, from under its shelf (`top`) to the foot, on one grid for the whole hill so the
  *  fields of neighbouring terraces line up: the first `furrows` in ink, the rest in azurite, fading with depth. */
 const LINE = 6.6;
-function fieldLines(hand: Hand, a: number, b: number, top: number, furrows: number, at: number) {
+function fieldLines(hand: Hand, a: number, b: number, top: number, furrows: number) {
   const rows: number[] = [];
   for (let fy = GROUND - 5; fy > top + 5; fy -= LINE) rows.unshift(fy);
   rows.forEach((fy, k) => {
@@ -225,8 +191,6 @@ function fieldLines(hand: Hand, a: number, b: number, top: number, furrows: numb
         c: ink ? INK3 : AZURE,
         op: ink ? 0.6 : 0.36 - 0.3 * deep,
         amp: 0.3,
-        at: at + k * 30,
-        t: 340,
       },
     );
   });
@@ -245,13 +209,15 @@ function when(iso: string, end = false): number {
  *  Science in Computer Science, …" → "Bachelor of Science"). */
 export const short = (s: string) => s.split(/\s*(?:,|&|\||\band\b|\bin\b)\s*/)[0] ?? s;
 
-export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new Date()): Drawing {
+// The vector route and the HTML may prerender separately. Both use the
+// record's own date, so labels, marks and image version always agree.
+export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new Date(r.meta.lastModified)): Drawing {
   const W = width;
   const hand = new Hand(20171);
   const now = today.getUTCFullYear() + today.getUTCMonth() / 12 + today.getUTCDate() / 365;
   const roles = [...r.work].sort((a, b) => a.startDate.localeCompare(b.startDate));
   const study = r.education[0];
-  const t0 = Math.min(when(study?.startDate ?? roles[0]!.startDate), when(roles[0]!.startDate)) - 0.3;
+  const t0 = Math.floor(Math.min(when(study?.startDate ?? roles[0]!.startDate), when(roles[0]!.startDate))) - 0.32;
   const t1 = now + 0.42;
   const x = (t: number) => PAD + ((t - t0) / (t1 - t0)) * (W - 2 * PAD);
   const y = (level: number) => GROUND - level * STEP;
@@ -268,7 +234,7 @@ export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new 
     [x(t0 + (t1 - t0) * 0.935), top - 21],
     [W - PAD, top - 6],
   ];
-  hand.ridge(ridge, GROUND, AZURE, 0.075, 0, 900);
+  hand.ridge(ridge, GROUND, AZURE, 0.075);
 
   // the foot of the hill, and the stream of the study years along it
   hand.hair(
@@ -276,20 +242,29 @@ export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new 
       [x(t0), GROUND],
       [x(now + 0.3), GROUND],
     ],
-    { w: 0.8, c: INK4, op: 0.75, at: 0, t: 900 },
+    { w: 0.8, c: INK4, op: 0.75 },
   );
   if (study) {
     const s0 = x(when(study.startDate));
     const s1 = x(when(study.endDate, true));
-    hand.brush(s0, STREAM, s1, STREAM, 6.5, { c: AZURE, op: 0.26, at: 120, t: 700 });
+    hand.brush(s0, STREAM, s1, STREAM, 6.5, { c: AZURE, op: 0.26 });
     hand.hair(
       [
         [s0 + 12, STREAM + 5],
         [s1 - 16, STREAM + 5],
       ],
-      { w: 0.6, c: AZURE, op: 0.45, amp: 0.8, at: 380, t: 600 },
+      { w: 0.6, c: AZURE, op: 0.45, amp: 0.8 },
     );
-    labels.push({ text: short(study.degree), x: (s0 / W) * 100, y: ((GROUND - 7) / H) * 100, at: 300, kind: 'study' });
+    labels.push({
+      text: short(study.degree),
+      x: (s0 / W) * 100,
+      y: ((GROUND - 7) / H) * 100,
+      kind: 'study',
+      startDate: study.startDate,
+      endDate: study.endDate,
+      from: (s0 / W) * 100,
+      to: (s1 / W) * 100,
+    });
   }
 
   // the hill's own line: the walls and shelves, a terrace a role, rising east
@@ -303,16 +278,15 @@ export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new 
   });
   line.push([W - PAD, y(level)]);
   // the wash under it: the slope's whole body, more azurite the higher it climbs
-  hand.wash([...line, [W - PAD, GROUND], [x(t0), GROUND]], AZURE, 1, 200, 900, true);
+  hand.wash([...line, [W - PAD, GROUND], [x(t0), GROUND]], AZURE, 1, true);
   const body = hand.marks.length - 1;
-  hand.hair(line, { w: 0.85, c: INK4, op: 0.85, amp: 0.3, at: 150, t: 1500, ruled: true });
+  hand.hair(line, { w: 0.85, c: INK4, op: 0.85, amp: 0.3, ruled: true });
 
   roles.forEach((w, i) => {
     const lvl = i + 1;
     const a = x(when(w.startDate));
     const b = x(w.endDate ? when(w.endDate, true) : now);
     const yy = y(lvl);
-    const at = 420 + i * 230;
     // the field's lit top, a band of azurite under its edge
     hand.wash(
       [
@@ -323,8 +297,6 @@ export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new 
       ],
       AZURE,
       0.16,
-      at,
-      500,
       true,
     );
     // the wall, then the shelf's edge in the brush
@@ -334,20 +306,25 @@ export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new 
         [a - RISE * 0.35, yy + STEP * 0.3],
         [a, yy],
       ],
-      { w: 1.1, c: INK3, op: 0.9, at: at - 60, t: 260 },
+      { w: 1.1, c: INK3, op: 0.9 },
     );
-    hand.brush(a, yy, b, yy, b - a > 60 ? 3.4 : 2.6, { c: INK2, op: 0.9, at, t: 420 });
+    hand.brush(a, yy, b, yy, b - a > 60 ? 3.4 : 2.6, { c: INK2, op: 0.9 });
     // the field's face, terraced down to the foot as the painting draws its fields: a furrow in ink for each of
     // the role's highlights, then the paddies' lines in azurite, paler as they go down
-    fieldLines(hand, a, b, yy, w.highlights.length, at + 160);
+    fieldLines(hand, a, b, yy, w.highlights.length);
     // (a terrace too short for its name carries it back west, the name ending where the field ends)
-    const back = b - a < ((W - 2 * PAD) / (t1 - t0)) * 0.9;
+    const next = roles[i + 1];
+    const edge = next ? Math.min(b, x(when(next.startDate)) - RISE) - 9 : b;
+    const back = !w.endDate || b - a < ((W - 2 * PAD) / (t1 - t0)) * 1.6;
     labels.push({
       text: short(w.position),
-      x: ((back ? b : a) / W) * 100,
-      y: ((yy - 7) / H) * 100,
-      at: at + 120,
-      kind: 'role',
+      startDate: w.startDate,
+      endDate: w.endDate,
+      from: (a / W) * 100,
+      to: (b / W) * 100,
+      x: ((back ? edge : a) / W) * 100,
+      y: ((yy - 15) / H) * 100,
+      kind: w.endDate ? 'role' : 'current',
       back,
     });
   });
@@ -357,7 +334,7 @@ export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new 
     const from = x(w.endDate ? when(w.endDate, true) : now);
     const next = roles[i + 1];
     const to = next ? x(when(next.startDate)) - RISE : W - PAD;
-    if (to - from > 8) fieldLines(hand, from + 2, to, y(i + 1), 0, 420 + i * 230 + 300);
+    if (to - from > 8) fieldLines(hand, from + 2, to, y(i + 1), 0);
   });
 
   // the marks: each award, a full mark on the terrace of its year (his résumé names the award and its year in the
@@ -369,29 +346,31 @@ export function drawTerraces(r: Resume, width: number = WIDE, today: Date = new 
     const w = roles[Math.max(0, i)]!;
     const a = x(when(w.startDate)) + 10;
     const b = x(w.endDate ? when(w.endDate, true) : now) - 10;
-    return { cx: Math.min(b, Math.max(a, x(t))), cy: y(Math.max(0, i) + 1) - 6.5, i: Math.max(0, i) };
+    return { cx: Math.min(b, Math.max(a, x(t))), cy: y(Math.max(0, i) + 1) - 6.5 };
   };
-  for (const a of r.awards) {
-    const { cx, cy, i } = onTerrace(Number(a.date.slice(0, 4)));
-    hand.dot(cx, cy, 4.1, { at: 420 + i * 230 + 380 });
-  }
+  const dots: Drawing['dots'] = r.awards.map((award) => {
+    const { cx, cy } = onTerrace(Number(award.date.slice(0, 4)));
+    return { x: (cx / W) * 100, y: (cy / H) * 100 };
+  });
+  dots.push({ x: (x(now) / W) * 100, y: ((y(roles.length) - 5.5) / H) * 100, current: true });
 
-  // today: the jade mark where the last terrace stands now
-  hand.dot(x(now), y(roles.length) - 5.5, 3, { c: JADE, at: 420 + roles.length * 230 + 200 });
-
+  // Keep the two end years and well-spaced intermediate years on small screens.
+  const startYear = Math.ceil(t0);
+  const endYear = today.getUTCFullYear();
   // the years along the foot
-  for (let yr = Math.ceil(t0); yr <= today.getUTCFullYear(); yr++) {
+  for (let yr = startYear; yr <= endYear; yr++) {
     hand.hair(
       [
         [x(yr), AXIS - 12],
         [x(yr), AXIS - 8],
       ],
-      { w: 0.7, c: INK4, op: 0.8, amp: 0, at: 0, t: 200 },
+      { w: 0.7, c: INK4, op: 0.8, amp: 0 },
     );
-    labels.push({ text: String(yr), x: (x(yr) / W) * 100, y: (AXIS / H) * 100, at: 0, kind: 'year' });
+    const minor = yr !== startYear && yr !== endYear && (yr % 2 === 1 || yr === startYear + 1 || yr === endYear - 1);
+    labels.push({ minor, text: String(yr), x: (x(yr) / W) * 100, y: (AXIS / H) * 100, kind: 'year' });
   }
 
   // the body's wash is a gradient (Terraces.tsx), not a flat colour
   hand.marks[body]!.fill = `url(#terraces-wash-${W})`;
-  return { marks: hand.marks, labels, top, ground: GROUND, mist: ((x(now) + 12) / W) * 100, width: W };
+  return { marks: hand.marks, dots, labels, top, ground: GROUND, mist: ((x(now) + 12) / W) * 100, width: W };
 }

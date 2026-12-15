@@ -1,33 +1,34 @@
+import { reviewing } from '../personal.ts';
+import { site } from '../site.ts';
 import type { PageWords } from './types';
 
-/**
- * About (/about/): everything about him that is not a project or a date. His own paragraphs are home.ts's `about`
- * (approved), kept there so the two pages never drift; the facts under "In brief" come from content/resume.json and
- * content/site.ts. NEW WORDS (for Jack) are marked; they wait in NEW-WORDS.md.
- *
- * WAITING FOR JACK: the 5 to 10 things about himself he is happy to publish (places he has been, interests, a line
- * or two). Until they arrive the preview shows where they will stand (`waiting`, QA builds only); the site itself
- * shows nothing in their place.
- */
 export const about = {
   meta: {
-    /** NEW WORDS (for Jack) */
     title: 'Qijin (Jack) Xu · About',
-    /** NEW WORDS (for Jack): only what the page says */
-    description:
-      'About Qijin (Jack) Xu, Lead AI/ML Architect at CGI: what he builds, why he is optimistic about AI, and what he does away from the keyboard.',
+    description: 'Qijin Xu, also known as Jack. Wuxia and xianxia novels, games and a poem by Su Shi.',
   },
-  /** NEW WORDS (for Jack): the facts' heading */
-  brief: {
-    title: 'In brief',
-    goesBy: 'Goes by',
-    studied: 'Studied',
-    awards: 'Awards',
-    certified: 'Certified',
+  title: 'About',
+  hello: reviewing
+    ? [`I’m ${site.name}.`, `I also go by ${site.goesBy}.`]
+    : [`${site.name},`, `also known as ${site.goesBy}.`],
+  signature: {
+    guide: 'Find each mark in Su Shi’s poem.',
+    seal: { reading: 'Xu', meaning: 'surname', location: 'In white on the seal below the left column.' },
+    xu: {
+      reading: 'xú',
+      meaning: 'slowly',
+      location: 'Second from the bottom in the left column, beside the red dot.',
+    },
+    xing: { reading: 'xíng', meaning: 'walk', location: 'Last in the left column, above the seal.' },
+    line: ['Read down the right column, then the left. The last two characters, ', ', mean “walk slowly.”'],
   },
-  /** QA builds only: where his own facts will stand */
-  waiting: {
-    title: 'Waiting for your words',
-    lines: ['Places you have been', 'What you care about outside work', 'A line or two about yourself'],
+  outside: {
+    line: reviewing ? 'I read both wuxia and xianxia.' : 'Qijin reads both wuxia and xianxia.',
+    game: reviewing
+      ? 'I’m on the Chinese servers for Wuthering Waves, Arknights and Azur Promilia.'
+      : 'He plays Arknights, Wuthering Waves and Azur Promilia on China’s servers.',
+    show: 'View the Wuthering Waves cover',
+    hide: 'Hide the Wuthering Waves cover',
+    alt: 'Wuthering Waves launch art with the Chinese title in white on the left.',
   },
 } satisfies PageWords & Record<string, unknown>;

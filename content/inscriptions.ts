@@ -1,3 +1,5 @@
+import { reviewing } from './personal.ts';
+
 /**
  * What is inscribed in the painting: one line, in Home's sky. Jack's choice (2026-11-20): the opening of Su Shi's
  * "Ding Feng Bo" (Calming the Waves), 1082. The English beside it is this site's own translation (NEW-WORDS.md).
@@ -17,7 +19,9 @@ export const inscriptions = {
       width: 78.1,
       height: 278.4,
       pinyin: 'mò tīng chuān lín dǎ yè shēng, hé fáng yín xiào qiě xú xíng',
-      en: ['Never mind the rain beating through the leaves.', 'Why not sing out, and walk on slowly?'],
+      en: reviewing
+        ? ['Let the rain drum on the leaves.', 'Why not sing and walk on slowly?']
+        : ['Never mind the rain beating through the leaves.', 'Why not sing out, and walk on slowly?'],
     },
   },
 } as const;

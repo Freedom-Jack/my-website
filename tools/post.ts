@@ -1,27 +1,23 @@
 /**
- * The note's helpers, for the /post skill (.claude/skills/post) or by hand. A note is one file,
- * content/writing/<slug>.mdx (CONTENT.md); these do the rest of the chores around it.
+ * Helpers for Work essays in content/writing/<slug>.mdx. For a personal Journal entry,
+ * edit content/journal.ts directly. See CONTENT.md for review and approval of each piece.
  *
  *   node tools/post.ts commits [--since 2026-11-20] [--repos briefbench,my-website]
- *       What he has committed lately, repository by repository: his clones under ~/Personal/Projects and his
- *       repositories on GitHub (through `gh`). Since the newest note on the live site unless --since. Public
- *       repositories only, unless --repos names a private one. The raw material of a note, never its words.
+ *       Read his clones under ~/Personal/Projects and GitHub repositories through gh. The default
+ *       window starts at the later of seven days ago and the newest published essay in this checkout.
+ *       Use --repos for a private repository only if Qijin explicitly named it.
  *
  *   node tools/post.ts figure <picture.png|jpg|webp | drawing.html> <slug> [--name figure.webp] [--size 1200x660]
- *       Makes a note's figure: public/writing/<slug>/<name>, a WebP at most 2400 px wide. A picture is resized; an
- *       HTML drawing (a chart, a diagram, written in the site's own fonts and colours) is drawn by Chrome at
- *       --size, twice the pixels.
+ *       Write a WebP up to 2400 px wide at public/writing/<slug>/<name>. Chrome renders local
+ *       HTML drawings at twice the requested size. Files in public/ are accessible even for drafts.
  *
  *   node tools/post.ts check <slug>
- *       The note against the house rules for a short note: five short paragraphs at most, its length, its line, the
- *       hard rules (no phone, no address, no Chinese text), its figure. Then run the content tests.
+ *       Check the essay's title, description, privacy rules, figure and available local commit data.
+ *       Length suggestions apply to short pieces. Run the content tests for the full schema.
  *
  *   node tools/post.ts linkedin <slug> [--out ~/Downloads/note-<n>-<slug>]
- *       The same note for LinkedIn: its words as LinkedIn shows them (plain text, the paragraphs kept, links taken
- *       out to the first comment), copied to the clipboard; its slides (tools/slides.ts: the note unrolled as one
- *       handscroll, cut into pages of 1080 x 1350) as PNGs and as the PDF a document post takes, saved together and
- *       shown in Finder; the first comment, with the note's address, printed. No server needed: Chrome draws the
- *       slides from the note's file.
+ *       On request, export local text, a first comment and slides (PNG and PDF) using Chrome.
+ *       On macOS this may replace the clipboard and reveal the PDF in Finder. Qijin posts it himself.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -76,7 +72,8 @@ interface Front {
 
 function readNote(slug: string): { front: Front; body: string } {
   const file = path.join(NOTES, `${slug}.mdx`);
-  if (!existsSync(file)) die(`no note at content/writing/${slug}.mdx`);
+  if (!existsSync(file))
+    die(`no Work essay at content/writing/${slug}.mdx. Edit Journal entries in content/journal.ts.`);
   const m = readFileSync(file, 'utf8').match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!m) die(`content/writing/${slug}.mdx has no front matter`);
   return { front: parse(m[1]!) as Front, body: m[2]!.trim() };
@@ -276,8 +273,7 @@ function check() {
   if (String(front.description).length > 160) problems.push('the description is over 160 characters');
   if (paragraphs.length > PARAGRAPHS)
     notes.push(`${paragraphs.length} paragraphs: a short note is ${PARAGRAPHS} at most`);
-  if (words > WORDS)
-    notes.push(`${words} words: a short note is about ${WORDS} at most (Writing shows it whole up to 280)`);
+  if (words > WORDS) notes.push(`${words} words. For a short piece, aim for about ${WORDS} or fewer.`);
   const raw = readFileSync(path.join(NOTES, `${slug}.mdx`), 'utf8');
   for (const b of findBreaches(raw)) problems.push(`hard rule: ${JSON.stringify(b)}`);
   if (CJK.test(raw)) problems.push('Chinese text: the site carries Chinese only as drawings');
@@ -312,7 +308,9 @@ function check() {
       problems.push(`commit ${String(c.sha).slice(0, 7)} is not in ${clone}`);
     }
   }
-  if (front.draft) notes.push('a draft: on the preview only; take `draft: true` out to publish it');
+  if (front.draft)
+    notes.push(`Review /writing/${slug}/ locally. Keep draft: true until Qijin approves the essay and date.`);
+  else if (front.draft === undefined) notes.push('Missing draft field. Public builds include this essay by default.');
   console.log(`${slug}: No. ${numberOf(slug)}, ${paragraphs.length} paragraphs, ${words} words`);
   for (const n of notes) console.log(`  note: ${n}`);
   for (const p of problems) console.log(`  PROBLEM: ${p}`);
@@ -383,12 +381,12 @@ async function linkedin() {
     // not a Mac: the files are there all the same
   }
   const home = (p: string) => p.replace(os.homedir(), '~');
-  console.log(`---- the post (copied to the clipboard; also ${home(path.join(out, 'post.txt'))}) ----\n`);
+  console.log(`---- local text (${home(path.join(out, 'post.txt'))}) ----\n`);
   console.log(text);
   console.log(`\n---- its slides: a document post (${count} pages of ${PAGE.w} x ${PAGE.h}) ----\n${home(pdf)}`);
   console.log(`(and each page as a picture: ${slides.map((f) => path.basename(f)).join(', ')})`);
   console.log(`\n---- the first comment, once it is posted ----\n${comment}`);
-  if (front.draft) console.log('\n(still a draft: publish it on the site before the comment points to it)');
+  if (front.draft) console.log('\nDraft for local review. Its address is unavailable in public builds.');
 }
 
 const COMMANDS: Record<string, () => unknown> = { commits, figure, check, linkedin };

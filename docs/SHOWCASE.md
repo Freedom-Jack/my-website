@@ -1,21 +1,30 @@
-# The showcase: how a project shows itself on the site
+# Project showcases on Work
 
-Version 1 (2026-12-01). The one format in which a project of Jack's describes itself to the Projects page. Built into
-the site and running, from a committed copy: the folders are not in their repositories yet, so the page does not
-read GitHub yet (`showcaseLive` in `content/site.ts`). What he has said about it is in [DIRECTION.md](DIRECTION.md),
-"Work, to be redesigned".
+## The current edition
 
-## The idea
+Work publishes a dated selection from `content/projects/snapshot.json` and `public/showcase/`.
+The presentation in `content/projects/selection.ts` supplies the order, introductions, figure labels and captions.
+They apply only when the snapshot date, repository list and all four revisions match. If any differ, the page
+uses the source wording, omits the annotations and excludes the selection from Questions. Keep `showcaseLive` disabled for this
+edition. See [CONTENT.md](../CONTENT.md) for how to refresh the selection and its local search index.
 
-Two things, kept apart.
+The edition of December 2, 2026 draws on project records close to each entry’s source date. A snapshot date
+identifies the edition. It carries no promise of current status or of the final result at the end of that day.
 
-**Which projects are shown is his choice on GitHub**: the repositories pinned on his profile, the ones his GitHub
-homepage shows, in the order he pinned them, at most six (his word, 2026-12-02: "stick to the github repo that is
-on my github homepage, not every repo, and let them take a tour instead"). Pin one: it appears. Unpin it: it leaves.
-Nothing else of his GitHub is listed; the index's last row leads to his GitHub, for whoever wants the tour.
+- [Northstar’s status table](https://github.com/Freedom-Jack/northstar-agent-memory/blob/578524e59715d3efaccd7a48f56e4fa98ee0aeb5/README.md#L32-L53)
+  separates chat capture from the later goal of recalling a decision. The opening question illustrates that goal.
+- [Stock Insight’s monitor guide](https://github.com/Freedom-Jack/ai-stock-insight/blob/e429a9d9615db187aae471ac3052c165e8e1c55e/docs/stockwatch-operations.md#L91-L103)
+  gives the check intervals. A search for a related filing may find nothing.
+- [briefbench’s table of observations](https://github.com/Freedom-Jack/briefbench/blob/c534f808d0fc37ee418ee8cf1bb5ac7aa723cf14/bench/campaign.md#L3-L9)
+  records how many effects could be measured on those tasks.
+- [Logic Foundry’s synthetic example](https://github.com/Freedom-Jack/logic-foundry/blob/6b6f0f211191cf3f23c63cd54fd08feef4dd9865/examples/synthetic/README.md#L3-L25)
+  describes the training records and test cases. The [evaluation](https://github.com/Freedom-Jack/logic-foundry/blob/6b6f0f211191cf3f23c63cd54fd08feef4dd9865/README.md#L36-L42)
+  reports the results for cases with a reference decision.
 
-**How a project is shown is its own repository's**: one small folder, `.showcase/`. The site reads that folder from
-GitHub. Nothing in the site's code names the project.
+## The optional live source
+
+The version 1 format lets a repository supply a `.showcase/` folder. If enabled, the live source reads the
+public repositories pinned on Qijin’s GitHub profile, up to six in profile order.
 
 - A pinned project with the folder shows its own words, where it stands, and its picture. Change the folder: the
   page follows.
@@ -73,7 +82,7 @@ No folders inside it. At most 4 MB in all.
 
 Any other field is an error. The page shows `state` as: An idea, Prototype, Building, In use, Resting, Finished.
 
-**Every word the page shows about a project is in this file.** The site takes nothing from the README, the commit
+**This file supplies the words for live entries.** The site takes nothing from the README, the commit
 messages or the repository's description. So the words are short, they are his, and the site can check each one.
 
 ## The picture
@@ -124,14 +133,11 @@ picture from its numbers (they stand at the top of its function, with where they
 
 ## What the site adds
 
-- From GitHub, never from the file: the repository's address, its main language, its licence, the date of the last
-  commit, the latest tag.
-- Which projects, and their order: his pins on his GitHub profile, as he ordered them.
-- The mount: every picture on the same sheet (2:1 on a laptop, 16:10 on a phone), under the same paper tooth. A
-  drawing is shown whole; a film is cut to fill the sheet.
-- The motion: a picture moves once when its leaf is open and it is in the window, then rests. A drawing draws itself
-  in; a film plays through twice. One control on the sheet plays it again or pauses it. Where nothing may move (reduced
-  motion, "Still the landscape") every picture is its still, and only the control starts it.
+- Work pairs each entry with its illustration and caption. The image stays whole at the width available to it.
+  The site lifts the drawing kit’s solid background so that the strokes sit on the page.
+- The drawing or film starts only on request. Reduced motion and the site’s pause control keep the still in place.
+- Public repository facts can supply a link, language and creation year. Interactive controls copy an address or
+  replay a drawing in place.
 
 ## What the site checks on arrival
 
@@ -160,9 +166,7 @@ A project that fails is left out and the others stand; the build log says why. I
 - **From the committed copy** everywhere else, and whenever GitHub cannot be reached: `content/projects/snapshot.json`
   and `public/showcase/<repo>/<hash>/`. The page always builds, and the tests and `check:budgets` see the same page
   every run.
-- **Weight.** The page carries only the open leaf's still. A drawing's own file is fetched when its leaf is first
-  opened; a film when it is about to play, and never on a data-saving connection unless asked. One picture moves at a
-  time, and nothing runs when nothing moves.
+- The browser can lazy-load the stills. The interactive version of a drawing or film waits for a request.
 
 ## The tool
 
@@ -187,22 +191,9 @@ The same picture can head the README, so GitHub and the site match:
 
 A README cannot play a film stored in the repository, so a project with a film shows its still there.
 
-## Not done yet, and not decided
+## Before enabling the live source
 
-- **His pins are not these projects yet.** On 2026-12-02 his GitHub profile pins this site and four course projects
-  of 2019 and 2020. The committed copy shows the four projects above. Pinning is his to do on GitHub (at most six).
-- **The folders are not in their repositories.** The four showcases exist only as the site's copy. Putting each
-  folder in its repository publishes it; that waits for his word. Then `showcaseLive` goes to true, and the live
-  reading (written and unit-tested; its request runs against GitHub and reads today's pins) is tried for real.
-- **A token for the live page.** A read-only token for public repositories, as `GITHUB_TOKEN` where the site is
-  built. His to create.
-- **Where the words are approved.** Today every new word in his voice goes through NEW-WORDS.md, and the first
-  showcases' words are listed there. The format's idea is that a showcase's words are approved in the project's own
-  repository, when he commits them, and checked by the site on arrival. That bends the rule in
-  [AGENTS.md](../AGENTS.md); it is his call.
-- **`career-kit`'s history.** The repository is public, and its history holds the phone number. Rewriting the
-  history, or making the repository private, is his to decide; until then it is never shown or linked.
-- **The page's address.** The page is named Projects; its address is still `/work/`.
-- **The old list's code.** `src/features/github/rules.ts` and `content/github/` are what is left of the old "In the
-  open" list. Only `repoUrl` is still used (a note's link to the work it came from). The rest goes once the new page
-  is agreed.
+Verify the public pins and the presence of the folders in the intended revisions. Publishing a folder or changing
+a pin needs explicit approval. Check the wording, the exclusions in `src/features/projects/showcase.ts`,
+the permission on any read-only token and the fallback if GitHub is unavailable. Questions is disabled for live
+entries because its passages come from the local snapshot. Review the [privacy rules](../AGENTS.md) before release.

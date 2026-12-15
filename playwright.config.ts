@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Browser tests (tests/e2e): a smoke test per route with the hard rules on the rendered pages, the band (the painting
- * and its still), the travel between pages, "Ask the painting", the three live pieces on their case pages, axe, the
+ * and its still), the travel between pages, Questions on Work, the three live pieces on their case pages, axe, the
  * tap targets, the contrast of the words set on the painting, and the résumé's print. They run against the QA build
  * (`next build` with NEXT_PUBLIC_INK_QA=1, which exposes the painting's debug handle), served by `next start`.
  * Locally the system Chrome is used (no browser download); in CI, Playwright's own Chromium.
@@ -10,6 +10,8 @@ import { defineConfig, devices } from '@playwright/test';
  * rules and links steps; the tests start one themselves only when nothing answers on the port.
  *
  *   PORT           the server's port (3100)
+ *   CHROME_PATH    opt in to a specific full Chromium executable, with the Chromium sandbox enabled
+ *   INK_FORCE_PLATES=1  add the original engine diagnostic (run with -g "forced plates" to isolate it)
  *   NEXT_DIST_DIR  the build's folder, when it is not .next (next.config.ts reads it): a run beside a served build
  *                  builds into its own, e.g.
  *                  NEXT_DIST_DIR=.next-tests NEXT_PUBLIC_INK_QA=1 npx next build && PORT=3120 NEXT_DIST_DIR=.next-tests npm run test:e2e
@@ -17,6 +19,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const PORT = Number(process.env.PORT || 3100);
 const ci = !!process.env.CI;
+const chromium = process.env.CHROME_PATH;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -28,7 +31,11 @@ export default defineConfig({
   reporter: ci ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
-    ...(ci ? {} : { channel: 'chrome' }),
+    ...(chromium
+      ? { launchOptions: { executablePath: chromium, chromiumSandbox: true } }
+      : ci
+        ? {}
+        : { channel: 'chrome' }),
   },
   projects: [
     {
@@ -40,7 +47,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node node_modules/next/dist/bin/next start -p ${PORT}`,
+    command: `node node_modules/next/dist/bin/next start --hostname 127.0.0.1 -p ${PORT}`,
     // (the server it starts serves the same build the run was pointed at, with the QA handle on)
     env: {
       NEXT_PUBLIC_INK_QA: '1',

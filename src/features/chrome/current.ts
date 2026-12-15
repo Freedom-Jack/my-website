@@ -34,7 +34,10 @@ export function LostMark() {
 }
 
 export function useCurrent(): (href: string) => 'page' | 'true' | undefined {
-  const here = normPath(usePathname() || '/');
+  const path = normPath(usePathname() || '/');
+  // Long-form articles keep their original URLs and are collected in Work.
+  const article = /^\/writing\/[^/]+\/$/.test(path);
+  const here = article ? '/work/' : path;
   const isLost = useSyncExternalStore(
     subscribe,
     () => lost > 0,
@@ -43,7 +46,7 @@ export function useCurrent(): (href: string) => 'page' | 'true' | undefined {
   return (href: string) => {
     if (isLost) return undefined;
     const p = normPath(href);
-    if (p === here) return 'page';
+    if (p === here) return article ? 'true' : 'page';
     if (p !== '/' && here.startsWith(p)) return 'true';
     return undefined;
   };

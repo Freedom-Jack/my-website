@@ -13,9 +13,7 @@
  *   - the one PDF's own text.
  * The name rule reads each built page's visible text (the body's words and its alt, aria-label, title and
  * placeholder attributes: never the <head>, JSON-LD or the framework's payload) and the PDF's text. The repository
- * rule reads everything built, public/ and the PDF. Client chunks (<dist>/static) are not read: they carry
- * content/site.ts whole, the repository's address included, as data and not as a link (check:links reads every
- * link a served page holds).
+ * rule reads everything built, public/ and the PDF. Client chunks under <dist>/static are checked for private place names as well.
  *
  *   npm run check:compliance                          after npm run build; with no build it checks the sources only
  *   npm run check:compliance -- --dist .next-tools    another build folder (default: NEXT_DIST_DIR, else .next)
@@ -26,6 +24,7 @@ import { extractText, getDocumentProxy } from 'unpdf';
 import { site } from '../content/site.ts';
 import {
   CJK,
+  CITY,
   findBreaches,
   NAME_IN_PARENS,
   repositoryPattern,
@@ -47,9 +46,8 @@ const ALLOW: Record<Finding['rule'], RegExp> = {
   pmp: /^(src\/lib\/compliance\.ts|tools\/compliance\.ts|tests\/)/,
   'old-pdf': /^(src\/lib\/redirects\.ts|src\/lib\/compliance\.ts|tools\/compliance\.ts|tests\/)/,
   street: /^(src\/lib\/compliance\.ts|tests\/)/,
-  // (the Ask's guard names the city to turn questions about it away; the Ask's language model knows the word as one
-  // of its 30,000)
-  city: /^(src\/lib\/compliance\.ts|src\/features\/ask\/guard\.ts|tests\/|public\/models\/)/,
+  // The bundled model has a generic vocabulary, independent of the site.
+  city: /^(src\/lib\/compliance\.ts|tests\/|public\/models\/)/,
 };
 /** The site's own repository: no page, file or machine-readable route names it before the launch gate. */
 const REPO = site.showSourceCode ? null : repositoryPattern(site.sourceCodeUrl);
@@ -93,6 +91,10 @@ const repoIn = (rel: string, text: string) => {
 
 const sources = ['content', 'src', 'public', 'tools', 'tests', '.github'].flatMap((d) => walk(path.join(ROOT, d)));
 const built = walk(path.resolve(ROOT, DIST, 'server', 'app')).filter((f) => /\.(html|rsc|body|json)$/.test(f));
+const client = walk(path.resolve(ROOT, DIST, 'static')).filter((f) => /\.(?:m?js|css)$/.test(f));
+for (const file of client) {
+  if (CITY.test(readFileSync(file, 'utf8'))) problems.push(`${relOf(file)}: private place name in a client asset`);
+}
 const isBuilt = new Set(built);
 for (const file of [...sources, ...built, path.join(ROOT, 'next.config.ts'), path.join(ROOT, 'package.json')]) {
   const rel = relOf(file);
@@ -146,7 +148,7 @@ if (problems.length) {
 console.log(
   `compliance: ${files} files clean (no phone, address, city, project-management credential, old PDF, CJK` +
     (built.length
-      ? `; ${pages} built pages with no "(Jack)" in their visible text; ${bodies} route outputs read; ` +
+      ? `; ${client.length} client assets and ${pages} built pages with no "(Jack)" in their visible text; ${bodies} route outputs read; ` +
         (REPO ? 'no link to the repository' : 'the repository may be linked: showSourceCode is on') +
         `) · build: ${DIST}`
       : `) · no build found in ${DIST}: sources only, so the visible-name and repository rules covered public/ and the PDF alone`),

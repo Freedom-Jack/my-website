@@ -88,11 +88,11 @@ describe('the rollback watch (probe.ts limitFor and watchFrames)', () => {
 });
 
 /**
- * The GPU check (probe.ts gpuOK and softwareRenderer): the caveat's null, and a renderer named as software, keep the
+ * The GPU check (probe.ts painter and softwareRenderer): the caveat's null, and a renderer named as software, keep the
  * still. Headless Chrome on a GPU-less machine (CI's runner) hands WebGL a SwiftShader context with no caveat, so the
  * renderer's name is read too. Run on a fake canvas, with no DOM.
  */
-describe('the GPU check (probe.ts gpuOK and softwareRenderer)', () => {
+describe('the GPU check (probe.ts painter and softwareRenderer)', () => {
   const RENDERER = 0x1f01;
   const UNMASKED = 0x9246; // WEBGL_debug_renderer_info.UNMASKED_RENDERER_WEBGL
   const SWIFTSHADER =
@@ -154,33 +154,40 @@ describe('the GPU check (probe.ts gpuOK and softwareRenderer)', () => {
       expect(softwareRenderer(name), name).toBe(false);
   });
   it('a hardware GPU behind the masked RENDERER passes, and the probe context is lost at once', async () => {
-    const { gpuOK } = await import('@/features/landscape/probe');
+    const { painter } = await import('@/features/landscape/probe');
     const f = fakeCanvas({ renderer: 'WebKit WebGL', unmasked: METAL });
-    expect(gpuOK()).toBe(true);
+    expect(painter()).toBe('plates');
     expect(f.asked).toEqual([['webgl2', { failIfMajorPerformanceCaveat: true, antialias: false, depth: false }]]);
     expect(f.lost).toEqual(['lost']);
   });
+  it('takes the live detail pass on D3D11, except on a software adapter', async () => {
+    const { painter } = await import('@/features/landscape/probe');
+    fakeCanvas({ renderer: 'WebKit WebGL', unmasked: 'ANGLE (Intel, Intel UHD Direct3D11 vs_5_0 ps_5_0, D3D11)' });
+    expect(painter()).toBe('wash');
+    fakeCanvas({ renderer: 'ANGLE (Microsoft Basic Render Driver Direct3D11, D3D11)' });
+    expect(painter()).toBeNull();
+  });
   it('the caveat refused: the still', async () => {
-    const { gpuOK } = await import('@/features/landscape/probe');
+    const { painter } = await import('@/features/landscape/probe');
     fakeCanvas(null);
-    expect(gpuOK()).toBe(false);
+    expect(painter()).toBeNull();
   });
   it('SwiftShader with no caveat (headless Chrome without a GPU): the still, and the context is lost', async () => {
-    const { gpuOK } = await import('@/features/landscape/probe');
+    const { painter } = await import('@/features/landscape/probe');
     const f = fakeCanvas({ renderer: 'WebKit WebGL', unmasked: SWIFTSHADER });
-    expect(gpuOK()).toBe(false);
+    expect(painter()).toBeNull();
     expect(f.lost).toEqual(['lost']);
   });
   it('a RENDERER that names the GPU (Firefox) is read as it is, without the debug extension', async () => {
-    const { gpuOK } = await import('@/features/landscape/probe');
+    const { painter } = await import('@/features/landscape/probe');
     fakeCanvas({ renderer: 'llvmpipe (LLVM 15.0.7, 256 bits)' });
-    expect(gpuOK()).toBe(false);
+    expect(painter()).toBeNull();
     fakeCanvas({ renderer: 'ANGLE (Intel, Intel(R) UHD Graphics 630 Direct3D11 vs_5_0 ps_5_0, D3D11)' });
-    expect(gpuOK()).toBe(true);
+    expect(painter()).toBe('wash');
   });
   it('no name to read (the debug extension withheld): the caveat’s answer stands', async () => {
-    const { gpuOK } = await import('@/features/landscape/probe');
+    const { painter } = await import('@/features/landscape/probe');
     fakeCanvas({ renderer: 'WebKit WebGL' });
-    expect(gpuOK()).toBe(true);
+    expect(painter()).toBe('plates');
   });
 });

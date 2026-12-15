@@ -3,6 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import raw from '@content/resume.json';
 import { home } from '@content/pages/home';
+import { selection } from '@content/projects/selection';
+import snapshot from '@content/projects/snapshot.json';
 import { work } from '@content/pages/work';
 import { site } from '@content/site';
 import overrides from '@content/github/overrides.json';
@@ -122,25 +124,11 @@ describe('content/work/*.mdx', () => {
     const orders = cases.map((c) => (c.data as { order: number }).order);
     expect(new Set(orders).size).toBe(orders.length);
   });
-  it('says how many there are where the words count them ("Six projects", "All six projects")', () => {
-    const words = [
-      'zero',
-      'one',
-      'two',
-      'three',
-      'four',
-      'five',
-      'six',
-      'seven',
-      'eight',
-      'nine',
-      'ten',
-      'eleven',
-      'twelve',
-    ];
-    const n = words[cases.length]!;
-    expect(work.index.title.toLowerCase()).toContain(`${n} projects`);
-    expect(work.meta.description.toLowerCase()).toContain(`${n} projects`);
+  it('keeps project captions tied to the dated snapshot and archived drafts out of the description', () => {
+    expect(selection.date).toBe(snapshot.read);
+    expect(Object.keys(selection.projects).sort()).toEqual(snapshot.projects.map((p) => p.facts.repo).sort());
+    expect(work.meta.description.toLowerCase()).not.toContain('six projects');
+    expect(work.archive.note).toMatch(/unverified/i);
   });
 });
 
@@ -156,14 +144,14 @@ describe('the hard rules, across every content file (AGENTS.md)', () => {
     expect(work.meta.description.length).toBeLessThanOrEqual(160);
   });
   it('the public email is the one Jack chose', () => expect(site.email).toBe('qxjack@gmail.com'));
-  it('the footer\'s "Updated" month (typed by hand) is no older than any content date', () => {
+  it('the revision month is no older than any content date', () => {
     // (a draft is not on the live site, so its date does not count)
     const notes = mdxFiles('content/writing')
       .map((n) => n.data as { published: string; modified?: string; draft?: boolean })
       .filter((n) => n.draft !== true);
     const dates = [
       home.meta.modified,
-      home.now.month,
+      snapshot.read,
       home.games.month,
       raw.meta.lastModified,
       overrides.updated,
@@ -174,7 +162,7 @@ describe('the hard rules, across every content file (AGENTS.md)', () => {
   });
 });
 
-describe('figures say where they come from, and Now stays dated', () => {
+describe('figures say where they come from, and the game collection is dated', () => {
   const cases = mdxFiles('content/work');
   for (const c of cases) {
     const fm = c.data as { figure: { basis: string; note: string; value: string }; outcome: string };
@@ -188,15 +176,9 @@ describe('figures say where they come from, and Now stays dated', () => {
       }
     });
   }
-  it('Home’s "Now" and its games are never more than 90 days old (their months are printed)', () => {
-    const dated = [...(home.now.lines.length ? [['now', home.now.month]] : []), ['games', home.games.month]];
-    for (const [name, month] of dated) {
-      const start = Date.parse(`${month}-01T00:00:00Z`);
-      expect(Number.isFinite(start)).toBe(true);
-      const days = (Date.now() - start) / 86_400_000;
-      expect(days, `content/pages/home.ts ${name}.month ${month} is ${Math.round(days)} days old`).toBeLessThanOrEqual(
-        90,
-      );
-    }
+  it('keeps the game collection dated without claiming it is current', () => {
+    expect(home.games.month).toMatch(/^\d{4}-(?:0[1-9]|1[0-2])$/);
+    expect(home.games.title).not.toMatch(/currently|now|this month/i);
+    expect(JSON.stringify(home)).not.toMatch(/CGI|architect|LLM|projects|employer/i);
   });
 });

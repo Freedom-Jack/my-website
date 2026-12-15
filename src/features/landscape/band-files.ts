@@ -12,3 +12,6 @@ const CUT = String((manifest as unknown as { inputs?: string }).inputs ?? '').sl
 
 /** The address of a band file by its name in the manifest. */
 export const bandFile = (file: string): string => `/scenes/band/${file}${CUT ? `?v=${CUT}` : ''}`;
+
+/** The tall crop needs room above the mountain for the inscription. Match tokens.css and band.css. */
+export const phoneFrame = '(max-width: 32.5rem) and (max-aspect-ratio: 8/13)';

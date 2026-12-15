@@ -1,17 +1,35 @@
 # The painting
 
-One WebGL2 handscroll, shown in a band across the top of every page, which sinks into the paper and lies behind the
-page as it is read (styles/band.css). Windows 1200 px and wider with a hardware
-GPU run it live; everywhere else the band shows stills cut from it. The code is the documentation. This file lists
-the map and the traps.
+The handscroll spans the top of every page. Every device starts with stills cut from the WebGL2 painting.
+At 1200 px and above the probe can enable the live wash or the full scene painter, depending on the GPU
+and measured frame cadence. The same composition works with motion off.
+
+## Opening and navigation
+
+Reading enlarges each painting linearly to 116% about the top centre of the viewport. On screens wider
+than the 1920px cut, the centre of that cut remains fixed. On Home, two banks of mist travel with the
+signature and shelf. The paper grain reaches the peak later. On a laptop the signature begins at about 78%
+of the window and the paper reaches its reading strength after 76svh. The header takes its own paper just
+before the first line reaches it. The inscription fades in its original position. The browser caps the timeline
+at the end of a short document. The folded Home has enough room to finish. For a browser without native
+scroll timelines, `src/features/navigation/band.ts` drives the same paused keyframes from the scroll
+position. With motion reduced or paused the band leaves with the page.
+
+For a header press, read the stretch numbers in `places.ts`. Neighbours can pan along the strip.
+A longer jump holds the previous picture until the route commits. Its scale, footing and mist fade together
+over the destination in 310ms. The travelling strip stands in only until the destination tile is ready.
+On arrival the tile replaces the strip under the same fade. The water can wake with that tile.
+The transition must be interruptible, including a return from Résumé to Work
+while the first fade is still in progress. The reading surface never joins that animation.
+`tests/e2e/band.spec.ts` and `tests/e2e/flight.spec.ts` cover the two gestures separately.
 
 ## Map
 
-- `places.ts`: where each page stands on the scroll (stretch 0 Home, 1 About, 2 Work, 3 Writing, 4 Résumé, 5 Contact, 6
-  the 404), the place downstream of each (`NEXT_PLACE`: how far a page's painting unrolls) and the six places in
-  order (`SCROLL_MAP`: the flight's strip). `PageMain` and the navigation both read it.
-- `band.ts`: the band's numbers (`BAND`). `band-geometry.ts`: each page's seat and travel on the scroll, from the
-  engine's own framing; the server and the tools run it, never the browser.
+- `places.ts` assigns a stretch to each place. `SCROLL_MAP` records the order of the six destinations.
+  The 404 has its own scene beyond the ferry. `NEXT_PLACE` and the extra travel in the stills describe the
+  wider art available to the cutting tools. The older comments about westward travel in the hashed cut
+  sources describe the original composition. Reading keeps each view at its own place on the scroll.
+- `band.ts` and `band-geometry.ts` hold the composition and the space reserved when cutting stills.
 - `elements.ts`: one on/off flag per painted element. Off skips its code and its `el-<name>` class.
 - `engine/index.ts`: the loop, the camera, the views. `engine/renderer.ts`: the contract with the two painters
   (`gl.ts`, `canvas2d.ts`). `engine/shaders.ts`, `compose.ts` (each scene's framing), `palette.ts`, `lights.ts`.
@@ -20,16 +38,14 @@ the map and the traps.
   sandbars, a rest pavilion, walkers, the far landing), drawn with the town's kit; it is no set of its own: the set
   whose layer covers a reach calls it (`retreat.ts`, `pavilion.ts`, `ferry.ts`; the farmers are in `terraces.ts`).
   The `reaches` flag (`elements.ts`) switches them all off.
-- `plates/sink.ts`: the page's side of the live stage. The engine develops each depth layer once into a canvas (a
-  plate); the sink lays the plates out and moves them on a scroll timeline.
+- `plates/sink.ts` lays out the separate depth layers of the full painter. They keep their initial alignment.
+  The whole band shares one scale and one paper veil.
 - `Landscape.tsx`: the plates and the engine's canvas, inside the band. It asks for the engine only at 1200 px and up
   and only after the live probe (`probe.ts`). `targets.ts` reads what a page's `<main>` tells the painting,
   `types.ts` is the engine's contract, `store.ts` holds the live handle.
-- Outside this folder: `src/components/layout/Band.tsx` and `BandStill.tsx`, `src/styles/band.css`, the `--band-*`
-  tokens in `src/styles/tokens.css`, `src/components/page/PageMain.tsx` (the engine's anchor, `--band-inside`,
-  `--travel`), `Inscription.tsx` and `NextPlace.tsx` (what is inscribed in the band), `src/features/navigation/`
-  (a page change: `band.ts` lifts the band, `flight.ts` flies the strip where the engine does not run),
-  `tools/build-band.ts` and `public/scenes/band/` (the stills).
+- `src/components/layout/Band.tsx` and `BandStill.tsx` place the initial view. The CSS in
+  `src/styles/band.css` and `tokens.css` sets its scale, mist and reading distance. `PageMain.tsx`
+  supplies the camera anchor. `Inscription.tsx` holds the verse. The stills are in `public/scenes/band/`.
 
 ## Traps
 
@@ -49,9 +65,8 @@ the map and the traps.
 - **The plates' rules** (measured, `plates/sink.ts`): plain layers moved by a transform, and plain rectangular clips.
   No mask, filter or blend mode on the band or anything in it, and no opacity on a box that holds plates: one of
   them costs 15 to 25 % GPU on every scroll frame. The mist at the band's foot is a gradient over the clip's edge.
-- Nothing runs when nothing moves. While a page is read, the plates and the still move on the page's scroll timeline
-  and the engine draws nothing; the plates' small life is at most 30 fps and sleeps after a minute without input
-  (`PLATE_MS`, `PLATE_IDLE`). Below 1200 px no engine byte is fetched. Keep it that way.
+- The reading timeline animates the band and paper. No painting task follows the wheel. Active painters can
+  update their mist or figures until idle. Below 1200 px no engine byte is fetched.
 - **The stills** (`public/scenes/band/`: each page kind in two parts for wide screens and two for phones, plus
   `transit.webp`, the whole scroll as one strip). They are the painting from the first paint on every device, and
   the live stage lands over them, so the two must stand in the same place: `BandStill` places the parts by the
@@ -61,22 +76,16 @@ the map and the traps.
   `band-geometry.ts` and `tools/build-band.ts` itself. `npm run build:band -- --check` (in `npm run ci`) fails
   until they are cut again. Only a run that cuts every page writes the hash, and only a run that cuts all six
   places cuts `transit.webp`: `--pages` leaves the check failing.
-- The band's numbers stand in three places: `band.ts`, the `--band-*` tokens (three width classes: 1200 px and up,
-  640 to 1199, under 640) and the phone's and tablet's numbers in `tools/build-band.ts` (`PHONE`, `PHONE_AT`,
-  `TABLET_X`, `TALL`; `LONG` makes the page long for the cut, so a still is never cut short of the page's travel). The page begins inside the band's box (`--band-flow`), in the mist at the painting's foot
-  (`--band-mist`): a place's figures must stand above that mist (the phone's begins later: its place stands low).
-  From 992 px up (62rem, in a window 34rem tall or more) the page's opening is lifted further into the box
-  (`--band-flow`: 0.84 of its height), and a bank of the mist is gathered under it at the painting's lower left
-  (`.band__mist::before` in `band.css`: the top of a wide, low ellipse centred on the page's left edge; it begins
-  at about 0.72 of the box's height there and thins away towards the right; on a post's page it stands in the
-  middle): a place's subject must stand clear of the lower left of its first window, as every place's does today.
-  `tests/unit/band.test.ts` holds the wide tokens, the geometry and the stills to the engine;
-  the phone's and tablet's numbers agree by hand. The tokens and `band.css` are not hashed: after changing them,
-  look at a phone and a tablet yourself.
+- The cut, the layout and the camera must agree. Check `band.ts`, the `--band-*` tokens and
+  `tools/build-band.ts` together. The wide opening on Home uses an 84svh painting and a signature at
+  92.5% of that height. The other five places use different heights and a common baseline in the mist.
+  The bridge and terraces use a stronger reading wash. Tablet, portrait phone, short window and direct
+  article views have their own crops. Verify them in the browser, including the first partial scroll.
+  CSS does not enter the hash of the stills. Keep the subject above the final bank of mist.
 - A new page kind needs a `PageId` and a place in `places.ts`, its scene and figure set (`engine/compose.ts`,
   `engine/sets/`), its route and phone seat in `tools/build-band.ts` (`ROUTES`, `PHONE_AT`), then a full cut.
 - States on `<html>`: `data-live` = `probing` | `on` | `still`; `data-plates="on"` (the plates show and the engine's
-  canvas is hidden); `no-landscape` (the still is the painting); `is-still` ("Still the landscape").
+  canvas is hidden); `no-landscape` (the still is the painting); `is-still` ("Pause motion").
 - QA builds (`NEXT_PUBLIC_INK_QA=1`): an init script `window.__inkLive = true` skips the probe; `window.__ink` is
   the handle (`stats()`). A flag is switched off in one browser by the preview's panel
   (`src/features/qa/Switches.tsx`), localStorage `ink-elements` = `{"name":false}`, or `window.__elOff`.

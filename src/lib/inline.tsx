@@ -1,23 +1,21 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { site } from '@content/site';
 import { INLINE_TOKEN } from './markup';
 import { COMPOUND, fillTokens, typeset } from './typography';
 
-/** Renders the inline markup of content strings (lib/markup.ts, CONTENT.md). */
-
-function isInternal(href: string): boolean {
-  return href.startsWith('/') && !href.startsWith('//');
+function inProse(href: string) {
+  if (/^(?:mailto:|#)/i.test(href)) return true;
+  if (!/^https:\/\//i.test(href)) return false;
+  try {
+    return new URL(href).origin !== site.url;
+  } catch {
+    return false;
+  }
 }
 
-/** One link, as every link on the site is drawn: a plain resting underline, ink on hover (styles/base.css). */
+/** Page changes belong to the header. In the prose, render just the text of legacy cross-references. */
 export function InlineLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
-  if (isInternal(href) && !/\.[a-z0-9]+$/i.test(href.split(/[?#]/)[0] ?? '')) {
-    return (
-      <Link className={className} href={href} prefetch={false}>
-        {children}
-      </Link>
-    );
-  }
+  if (!inProse(href)) return <>{children}</>;
   return (
     <a className={className} href={href}>
       {children}

@@ -1,3 +1,5 @@
+import { onPaper } from './paper.ts';
+
 import { findBreaches, type Finding } from '../../lib/compliance.ts';
 import { imageSize } from '../../lib/image-size.ts';
 
@@ -174,7 +176,7 @@ export function svgSize(text: string): { width: number; height: number } | null 
 
 /** A drawing at rest: the same file with its motion switched off, so its last frame is what shows. */
 export const stillOf = (svg: string) =>
-  svg.replace(/<\/svg>\s*$/, '<style>*{animation:none!important;transition:none!important}</style></svg>\n');
+  onPaper(svg).replace(/<\/svg>\s*$/, '<style>*{animation:none!important;transition:none!important}</style></svg>\n');
 /** The still's file name beside a drawing's: figure.svg -> figure.still.svg. */
 export const stillName = (file: string) => file.replace(/\.svg$/, '.still.svg');
 

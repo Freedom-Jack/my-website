@@ -1,129 +1,248 @@
-/* The record as terraced fields (Terraces.tsx): a drawing across the leaf under the letterhead, its labels the
-   page's own type laid over it. On paper it is left out: the PDF stays the plain document. */
-
-.terraces {
-  padding-block: clamp(0.25rem, 1.2vw, 1rem) clamp(0.5rem, 1.6vw, 1.25rem);
-}
 .figure {
-  grid-column: 1 / -1;
+  margin-block-start: clamp(2rem, 3.8vw, 4rem);
+}
+.figure figcaption:global(.section-rule) {
+  margin-bottom: 0.875rem;
+}
+.now,
+.key > span {
+  display: flex;
+  align-items: center;
+  gap: 0.56em;
+  color: var(--ink-3);
+  font: 500 var(--caption)/1.45 var(--font-text);
+}
+.now::before,
+.key > span::before {
+  content: '';
+  width: 0.55em;
+  aspect-ratio: 1;
+  background: var(--indigo);
+  border-radius: 50%;
+}
+.now::before {
+  background: var(--jade);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+/* Every tag belongs to a shelf in the SVG. Measure up from its foot so the award key
+   can move above it, out of the way of the short shelves on a phone. */
+.plot {
+  --height: clamp(18rem, 23vw, 22rem);
   position: relative;
-  /* the labels need room at the top for the highest terrace's name */
-  margin-top: 0.5rem;
+  min-height: var(--height);
+  font-size: clamp(0.9375rem, 1.25vw, 1.125rem);
+  color: var(--ink-2);
 }
 .hill {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.label {
   position: absolute;
-  transform: translateY(-100%);
-  font: 400 var(--t-note) / 1.2 var(--font-record);
-  letter-spacing: 0.01em;
-  color: var(--ink-2);
-  white-space: nowrap;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--height);
+  object-fit: fill;
   pointer-events: none;
-  /* a breath of the leaf's paper around each letter, so a name reads clean where a line of the hill runs behind it */
-  text-shadow:
-    0 0 2px var(--leaf),
-    0 0 3px var(--leaf),
-    0 0 5px var(--leaf);
 }
-.role {
-  /* a hair in from the terrace's wall, standing on its shelf */
-  margin-left: 0.15rem;
+.key {
+  display: grid;
+  justify-items: start;
+  width: fit-content;
+  max-width: 39%;
+  padding-top: 0.5rem;
 }
-.study {
-  color: var(--ink-3);
+.key a {
+  display: inline-flex;
+  align-items: baseline;
+  min-height: 2.75rem;
+  padding-block: 0.58rem;
+  gap: 0.7em;
+  line-height: 1.4;
 }
-.back {
-  margin-left: 0;
-  transform: translate(-100%, -100%);
+.key a:has(time + span) {
+  text-decoration: none;
+}
+.key a time + span {
+  text-decoration: underline 1px var(--line-2);
+  text-underline-offset: 0.24em;
+}
+.key a:is(:hover, :focus-visible) time + span {
+  text-decoration-color: currentColor;
+}
+.key time {
+  color: var(--indigo);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.today,
+.dot,
+.year,
+.step {
+  position: absolute;
+  left: var(--x);
+  bottom: calc(var(--height) * var(--rise));
+}
+.today,
+.dot {
+  z-index: 1;
+  width: 0.58em;
+  aspect-ratio: 1;
+  transform: translate(-50%, 50%);
+  border-radius: 50%;
+  background: var(--indigo);
+}
+.today {
+  background: var(--jade);
+  border-radius: 1px;
+  transform: translate(-50%, 50%) rotate(45deg);
+  width: 0.5em;
+}
+.key a:is(:hover, :focus-visible) .dot {
+  outline: 1px solid var(--indigo);
+  outline-offset: 3px;
 }
 .year {
-  transform: translateX(-50%);
-  font-size: var(--t-label);
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, 100%);
   color: var(--ink-3);
+  font: 400 var(--caption)/1.2 var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+.step {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  min-height: 2.75rem;
+  transform: translateY(0.72rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.back {
+  transform: translate(-100%, 0.72rem);
+}
+.current {
+  font-weight: 600;
+  color: var(--indigo);
+}
+.step:is(:hover, :focus-visible, [data-return-target], :target) {
+  color: var(--indigo);
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+.step:is(:target, [data-return-target]) {
+  scroll-margin-top: min(18rem, 35svh);
+  background: var(--wash);
+  box-shadow: 0 0 0 0.28rem var(--wash);
 }
 
-/* where the leaf narrows, the terraces shrink faster than their names: the names a size smaller, the years every
-   other one; on a phone, the phone's own sheet */
-.narrow {
+/* The foot shows the exact span under inspection. Hover takes precedence over the
+   keyboard or the step a return link selected. Neither the drawing nor the text moves. */
+.period {
   display: none;
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--height) * var(--axis) + 0.5rem);
+  pointer-events: none;
 }
-@media (max-width: 61.99rem) {
-  .alt {
-    visibility: hidden;
+.step:hover + .period,
+.plot:not(:has(.step:hover)) .step:focus-visible + .period,
+.plot:not(:has(.step:hover, .step:focus-visible)) .step:is(:target, [data-return-target]) + .period {
+  display: block;
+}
+.period::before {
+  content: '';
+  position: absolute;
+  left: var(--from);
+  width: calc(var(--to) - var(--from));
+  height: 2px;
+  background: var(--indigo);
+}
+.period > span {
+  position: absolute;
+  left: clamp(5.75rem, (var(--from) + var(--to)) / 2, 100% - 5.75rem);
+  top: 2.25rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 550 var(--caption)/1.35 var(--font-text);
+  color: var(--indigo);
+}
+
+@media (max-width: 66rem) {
+  /* Adjacent labels can span the same years here. Give each one its own full tap height. */
+  .plot {
+    --height: 24.5rem;
   }
-  .role,
-  .study {
+}
+@media (max-width: 46rem) {
+  .plot {
+    padding-bottom: calc(var(--height) - 1.25rem);
+  }
+  .key {
+    padding-top: 0;
+    max-width: 100%;
+  }
+}
+@media (max-width: 40rem) {
+  .plot {
+    font-size: 0.875rem;
+  }
+  .year {
     font-size: 0.75rem;
   }
-}
-@media (max-width: 39.99rem) {
-  .wide {
+  .minor {
     display: none;
   }
-  .narrow {
+  .role {
+    left: max(7.625rem, var(--to) - 2.75%);
+    transform: translate(-100%, 1.125rem);
+  }
+  .study {
+    left: 0;
+    max-width: 32%;
+  }
+}
+@media (pointer: coarse) {
+  .dot {
+    pointer-events: none;
+  }
+}
+/* When the drawing is unavailable, read the same links with their dates in the open. */
+@media (forced-colors: active), (width < 20rem) {
+  .hill,
+  .dot,
+  .today,
+  .now,
+  .year,
+  .period::before {
+    display: none;
+  }
+  .plot {
+    min-height: 0;
+    padding: 0;
+  }
+  .plot > span:not(.year, .today) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid;
+  }
+  .plot .step,
+  .period,
+  .period > span {
+    position: static;
+    transform: none;
+    max-width: 100%;
+  }
+  .period {
     display: block;
+    padding-block: 0.5rem;
   }
-  .terraces {
-    padding-block: 0.25rem 0;
-  }
-}
-
-/* ---------- it draws itself in once, then rests (the house hand's motion) ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  :global(html:not(.is-still)) .draw {
-    stroke-dasharray: 1;
-    animation: draw var(--t, 0.9s) cubic-bezier(0.45, 0, 0.2, 1) var(--at, 0s) backwards;
-  }
-  :global(html:not(.is-still)) .fade {
-    animation: fade var(--t, 0.5s) ease-out var(--at, 0s) backwards;
-  }
-  :global(html:not(.is-still)) .press {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: press var(--t, 0.45s) cubic-bezier(0.2, 0.8, 0.3, 1.12) var(--at, 0s) backwards;
-  }
-  :global(html:not(.is-still)) .lay {
-    transform-box: fill-box;
-    transform-origin: left center;
-    animation: lay var(--t, 0.5s) cubic-bezier(0.3, 0.7, 0.2, 1) var(--at, 0s) backwards;
-  }
-  :global(html:not(.is-still)) .label {
-    animation: fade 0.5s ease-out var(--at, 0s) backwards;
+  .step:is(:target, [data-return-target]) {
+    outline: 2px solid Highlight;
   }
 }
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes press {
-  from {
-    opacity: 0;
-    transform: scale(0.35);
-  }
-}
-@keyframes lay {
-  from {
-    opacity: 0;
-    transform: scaleX(0.15);
-  }
-}
-
 @media print {
-  .terraces {
-    display: none !important;
+  .figure {
+    display: none;
   }
 }

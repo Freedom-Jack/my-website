@@ -1,695 +1,280 @@
-/* The Journal (/writing/): its head; one post featured, its plate beside its title; then every post as one compact
-   ruled list, how many and their order over it (WritingIndex, NoteList). A post's own page (NotePage,
-   article.module.css) borrows the record, the signature, the seals and the tally from here (parts.tsx).
-
-   Wide (62rem and up), the featured plate stands on columns 1-7 and its words on 8-12; the list across the page:
-   each row its title alone (no line under it: Jack, 2026-12-02), then (80rem and up) a column each for its type, its
-   topic, its reading time and its date. Narrow, one column: the plate over the words; each row its title, its
-   properties in one quiet line under it. */
-
-.page {
-  --silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Crect width='14' height='14' fill='%23c9d3d6'/%3E%3Cpath d='M7 0L14 7L7 14L0 7Z' fill='none' stroke='%23bdc8cc' stroke-width='.8'/%3E%3Cpath d='M7 4.5L9.5 7L7 9.5L4.5 7Z' fill='%23d3dcde'/%3E%3C/svg%3E");
-  --tooth: url('./tooth.svg');
-}
-
-/* ---------- featured ---------- */
-.featured {
-  margin-top: clamp(2rem, 4.5vw, 3.75rem);
-  row-gap: var(--s-4);
-  align-items: center;
-}
-.featuredLabel,
-.allTitle {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: var(--s-4);
-  font: 600 var(--t-label) / 1 var(--font-text);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.featuredLabel::after,
-.allTitle::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-.featuredPlate {
-  grid-column: 1 / -1;
-}
-.featuredText {
-  grid-column: 1 / -1;
-  display: grid;
-  justify-items: start;
-  gap: var(--s-4);
-}
-.kicker {
+.title {
   display: flex;
   align-items: baseline;
-  gap: var(--s-4);
-  font: 600 var(--t-label) / 1 var(--font-text);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.kicker > * + *::before {
-  content: '·';
-  margin-right: var(--s-4);
-  color: var(--ink-4);
-}
-.featuredTitle {
-  font: 500 var(--t-title) / 1.08 var(--font-ink);
-  letter-spacing: -0.018em;
-  text-wrap: balance;
-  color: var(--ink);
-}
-.titleLink {
-  color: inherit;
-  text-decoration: none;
-}
-.titleLink:hover {
-  color: var(--indigo);
-}
-.featuredLine {
-  max-width: 34ch;
-  font-size: var(--t-say);
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-.meta {
-  display: flex;
+  justify-content: space-between;
+  gap: 0.9rem;
   flex-wrap: wrap;
-  gap: var(--s-2) var(--s-4);
-  font-size: var(--t-small);
+  margin-block-end: clamp(1.5rem, 2vw, 2rem);
+}
+.title small,
+.date small {
+  color: var(--ink-3);
+  font: 400 var(--caption)/1.4 var(--font-text);
+  letter-spacing: 0;
+}
+.date small {
+  display: block;
+}
+.month {
+  display: grid;
+  grid-template-columns: 20% minmax(0, 1fr);
+  gap: 4%;
+  align-items: start;
+}
+.blank {
+  display: grid;
+  gap: 6%;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  color: var(--ink-3);
+  grid-template-columns: 38% minmax(0, 1fr);
+  font: 500 clamp(1.3125rem, 1.9vw, 2rem)/1.5 var(--font-ink);
+  letter-spacing: -0.02em;
+}
+.blank img {
+  width: min(100%, 22rem);
+  height: auto;
+  justify-self: center;
+}
+@media (max-width: 40rem) {
+  .blank {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    justify-items: center;
+  }
+  .blank img {
+    width: min(83%, 16rem);
+  }
+}
+.month + .month {
+  margin-block-start: clamp(2.5rem, 4.2vw, 4.5rem);
+}
+.month h2 {
+  position: sticky;
+  top: calc(var(--header-h) + 1.25rem);
+  border-block-start: 1px solid var(--line-2);
+  padding-top: 1.8125rem;
+  font: italic 500 clamp(1.375rem, 2.1vw, 2.0625rem)/1.16 var(--font-ink);
+  color: var(--indigo);
+  letter-spacing: -0.035em;
+}
+.month h2 span {
+  display: block;
+  margin-top: 0.35rem;
+  font: 450 var(--caption)/1.35 var(--font-text);
+  letter-spacing: 0.015em;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }
-.meta > * + *::before {
-  content: '·';
-  margin-right: var(--s-4);
-  color: var(--ink-4);
+.month h2::before {
+  content: '';
+  position: absolute;
+  width: 2rem;
+  height: 2px;
+  left: 0;
+  top: -1.5px;
+  border-radius: 85% 16%;
+  background: currentColor;
 }
-.go {
-  margin-top: var(--s-2);
+.month article {
+  position: relative;
+  padding-block: 1.6875rem 2.25rem;
+  border-top: 1px solid var(--line);
 }
-@media (min-width: 62rem) {
-  .featuredPlate {
-    grid-column: 1 / 8;
-  }
-  .featuredText {
-    grid-column: 8 / -1;
-    padding-left: clamp(0rem, 1.5vw, 1.5rem);
-  }
+.month article:first-child {
+  border-color: var(--line-2);
 }
-
-/* the plate: a sheet on its silk mount, the note's figure or its closing line on it, its seals at its foot */
-.plate {
-  display: block;
-  padding: 0.6875rem;
-  background: var(--silk);
-  border: 1px solid #a9b5ba;
-  box-shadow: 0 30px 44px -34px rgb(12 21 28 / 0.5);
-  color: inherit;
-  text-decoration: none;
-  cursor: pointer;
+.month article:last-child {
+  padding-block-end: 0.75rem;
 }
-.plateSheet {
+.month article .date {
+  margin: 0.25rem 0 0.77rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+  font-size: var(--caption);
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.month article p {
+  font: 500 clamp(1.25rem, 1.62vw, 1.55rem)/1.52 var(--font-ink);
+  letter-spacing: -0.022em;
+  max-width: 39ch;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.print {
   position: relative;
   display: grid;
-  place-items: center;
-  min-height: clamp(16rem, 32vw, 26rem);
-  padding: clamp(1.75rem, 4vw, 3.25rem) clamp(1.5rem, 4vw, 3.5rem) clamp(4.5rem, 7vw, 5.5rem);
-  background: #f4f2ec var(--tooth);
-  transition: background-color var(--dur-hover);
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  width: min(100%, 31rem);
+  margin-block-start: 1.25rem;
+  break-inside: avoid;
 }
-.plate:hover .plateSheet {
-  background-color: #f6f4ef;
-}
-.plateLine {
-  max-width: 22ch;
-  font: 500 clamp(1.625rem, 2.9vw, 2.5rem) / 1.25 var(--font-ink);
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  color: var(--ink);
-}
-.plateImage {
+.print > img {
+  grid-column: 1 / -1;
   display: block;
   width: 100%;
   height: auto;
-  mix-blend-mode: multiply;
 }
-.plateTally {
-  margin: 0;
-  font-size: clamp(0.9rem, 1.35vw, 1.15rem);
-}
-.plateSeals {
-  position: absolute;
-  right: clamp(1.25rem, 3vw, 2.25rem);
-  bottom: clamp(1.25rem, 2.6vw, 2rem);
-  display: flex;
-  align-items: flex-end;
-  gap: 0.625rem;
-}
-.plateSeals > :first-child {
-  width: 2.5rem;
-  rotate: -2deg;
-}
-.plateSeals > * + * {
-  width: 3rem;
-}
-
-/* ---------- all posts: how many and their order, then the list ----------
-   No filter (Jack, 2026-12-02: "just get rid of the filter"). Over the list, once the script runs, how many there
-   are at the left and the order at the right; without a script, the list alone. */
-.all {
-  margin-top: clamp(3.5rem, 7vw, 6rem);
-  /* (room for the tail's fade into the paper: styles/shell.css .tail::before) */
-  padding-bottom: clamp(4.5rem, 11vw, 9rem);
-  row-gap: 0;
-}
-.all > * {
-  grid-column: 1 / -1;
-}
-.allTitle sup {
-  margin-left: -0.6em;
-  font-size: 0.9em;
-  color: var(--indigo);
-  vertical-align: 0.6em;
-}
-.tools {
-  display: none;
-}
-:global(html.js) .tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--s-3) var(--s-4);
-  padding-block: var(--s-4) var(--s-3);
-}
-/* (how many there are is read out, not shown: the heading carries the number) */
-.count {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* the order: a dropdown in the manner of Anthropic's menus (SortMenu): a pill naming what is chosen, inked while
-   open, and under it a rounded sheet of the choices */
-.menu {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-}
-.menuLabel {
-  font-size: var(--t-small);
+.print figcaption {
+  font-size: var(--caption);
   color: var(--ink-3);
+  padding-block: 0.55rem;
 }
-/* (a phone keeps the count and the order on one line: "Sort" is read out, not shown) */
-@media (max-width: 39.99rem) {
-  .menuLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .menuPill {
-    padding-inline: 0.875rem 0.75rem;
-  }
+.month article p + p {
+  margin-top: 0.6em;
 }
-.menuPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0 0.875rem 0 1.0625rem;
-  font: 500 var(--t-small) / 1 var(--font-text);
-  color: var(--ink);
-  background: rgb(255 255 255 / 0.5);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  cursor: pointer;
-  transition:
-    background-color var(--dur-hover),
-    color var(--dur-hover),
-    border-color var(--dur-hover);
-}
-.menuPill:hover {
-  background: rgb(255 255 255 / 0.85);
-}
-.menuPill[aria-expanded='true'] {
-  color: var(--paper);
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.menuPill:focus-visible {
-  outline: 2px solid var(--azure);
-  outline-offset: 2px;
-}
-.menuPill svg {
-  width: 0.75rem;
-  height: 0.75rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: rotate var(--dur-hover);
-}
-.menuPill[aria-expanded='true'] svg {
-  rotate: 180deg;
-}
-.menuSheet {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 0.625rem);
-  right: 0;
-  display: grid;
-  min-width: 14rem;
-  padding: 0.75rem;
-  background: #faf9f5;
-  border: 1px solid rgb(12 21 28 / 0.13);
-  border-radius: 1.25rem;
-  box-shadow: 0 22px 44px -30px rgb(12 21 28 / 0.4);
-  outline: none;
-}
-.menuSheet[hidden] {
+/* A direct link can land below the page-wide sample notice. */
+.month article:not(:target, [data-return-target]) .date[data-draft='target'] small {
   display: none;
 }
-.menuSheet li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-5);
-  min-height: 2.75rem;
-  padding: 0 0.875rem;
-  border-radius: 0.75rem;
-  font-size: var(--t-body);
-  color: var(--ink-2);
-  cursor: pointer;
-}
-.menuSheet li[data-active] {
-  color: var(--ink);
-  background: rgb(12 21 28 / 0.05);
-}
-.menuSheet li[aria-selected='true'] {
-  color: var(--ink);
-}
-.menuSheet li svg {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  visibility: hidden;
-}
-.menuSheet li[aria-selected='true'] svg {
-  visibility: visible;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .menuSheet:not([hidden]) {
-    animation: sheet-in 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
-    transform-origin: top right;
+/* Keep a day beside each entry even when a picture separates two from the same day. */
+@media screen {
+  .month {
+    --date-width: clamp(2.8rem, 4vw, 3.75rem);
   }
-}
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-}
-
-/* the list, on its sheet (a ledger: styles/leaves.css): a head row of the columns' names (wide), then one ruled
-   row a post. The sheet, its rules and the stroke and wash of the row under the pointer are the site's. */
-.list {
-  --cols: minmax(0, 1fr) 7rem 7rem 3.75rem 6.5rem;
-  min-width: 0;
-}
-.head {
-  display: none;
-}
-.notes {
-  display: flex;
-  flex-direction: column;
-}
-.note {
-  display: grid;
-  gap: var(--s-2);
-  padding-block: var(--s-5);
-}
-.note[hidden] {
-  display: none;
-}
-/* (the whole row takes the pointer: the title is the row's link, a .ledger__to) */
-.noteTitle {
-  font: 500 var(--t-h3) / 1.28 var(--font-ink);
-  color: var(--ink);
-  text-wrap: balance;
-}
-.note:hover .noteTitle {
-  color: var(--indigo);
-}
-/* its properties: narrow, one quiet line under its words; wide, a column each */
-.props {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-2);
-  font-size: var(--t-note);
-  color: var(--ink-3);
-}
-.prop:empty {
-  display: none;
-}
-/* (the dot rides at the end of a property, so a line that wraps never begins with one) */
-.props > :not(:empty):not(:last-child)::after {
-  content: '·';
-  margin-left: var(--s-2);
-  color: var(--ink-4);
-}
-.date,
-.read {
-  font-variant-numeric: tabular-nums;
-}
-@media (min-width: 80rem) {
-  .head {
+  .month article {
     display: grid;
-    grid-template-columns: var(--cols);
-    column-gap: var(--s-5);
+    grid-template-columns: var(--date-width) minmax(0, 1fr);
+    column-gap: clamp(1rem, 2vw, 2rem);
+    align-items: start;
   }
-  .head > :last-child {
-    text-align: right;
+  .month article .date {
+    margin: 0;
+    text-align: center;
+    line-height: 1.32;
+    letter-spacing: 0;
   }
-  .note {
-    grid-template-columns: var(--cols);
-    column-gap: var(--s-5);
-    align-items: baseline;
-    padding-block: var(--s-5);
+  .date time span {
+    display: block;
+    color: var(--indigo);
+    font: 500 clamp(1.4375rem, 2.1vw, 2rem)/1.2 var(--font-ink);
+    letter-spacing: -0.05em;
   }
-  .props {
-    display: contents;
+  .date small {
+    margin-top: 0.35rem;
   }
-  .props > :not(:empty):not(:last-child)::after {
-    content: none;
+  .month article:is(:target, [data-return-target]) .date time {
+    position: relative;
+    display: block;
+    color: var(--cinnabar);
   }
-  .prop {
-    font-size: var(--t-small);
-    line-height: 1.4;
-    color: var(--ink-2);
+  .month article:is(:target, [data-return-target]) .date time span {
+    color: inherit;
   }
-  .prop:empty {
+  .month article:is(:target, [data-return-target]) .date time::after {
+    content: '';
+    position: absolute;
+    inset-inline: 10%;
+    top: calc(100% + 1px);
+    border-bottom: 2px solid;
+    border-radius: 85% 16%;
+  }
+  .month article p:only-child {
+    text-wrap: balance;
+  }
+  .print {
+    grid-column: 1 / -1;
+  }
+  .month article[data-same-day] {
+    border-top: 0;
+    padding-top: 1.25rem;
+  }
+  .month article[data-same-day]::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: var(--date-width);
+    height: 1px;
+    background-color: var(--line-2);
+  }
+  .month article:has(+ article[data-same-day]) {
+    padding-bottom: 1.375rem;
+  }
+}
+/* The sentence and the picture meet on one spread. Keep a single
+   reading column until both would have room to stand on their own. */
+@media screen and (min-width: 64rem) {
+  .month article[data-illustrated] {
+    grid-template-columns: var(--date-width) minmax(0, 1fr) 43%;
+  }
+  .words {
+    min-width: 0;
+  }
+  .month article[data-illustrated] .words:has(p:only-child) p {
+    font-size: clamp(1.4375rem, 2.12vw, 2.19rem);
+    line-height: 1.34;
+  }
+  .print {
+    grid-area: 1 / 3;
+    width: 100%;
+    margin: 0;
+  }
+}
+@media (max-width: 52rem) {
+  .month {
+    grid-template-columns: 25% minmax(0, 1fr);
+    gap: 5%;
+  }
+}
+@media (max-width: 40rem) {
+  .title {
+    margin-bottom: 1.4375rem;
+  }
+  .month {
+    --date-width: 2.375rem;
     display: block;
   }
-  .prop:empty::before {
-    content: '–' / '';
-    color: var(--ink-4);
+  .month h2 {
+    position: relative;
+    top: auto;
+    padding-block: 1.0625rem;
+    font-size: 1.625rem;
   }
-  .date {
-    text-align: right;
+  .month h2 span {
+    display: inline;
+    margin-left: 0.25rem;
   }
-}
-/* while the index is on its way for another order (or, before the first paint, a shared address asks for one):
-   the rows keep their room and are not shown, so the wrong posts never stand there first */
-.notes[data-pending],
-:global(html.notes-pending) .notes {
-  visibility: hidden;
-}
-/* "Show 8 more": a quiet pill under the list, as the order's */
-.showMore {
-  display: flex;
-  align-items: center;
-  margin: var(--s-5) auto 0;
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
-  font: 500 var(--t-small) / 1 var(--font-text);
-  color: var(--ink);
-  background: rgb(255 255 255 / 0.5);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background-color var(--dur-hover);
-}
-.showMore:hover {
-  background: rgb(255 255 255 / 0.85);
-}
-.showMore:focus-visible {
-  outline: 2px solid var(--azure);
-  outline-offset: 2px;
-}
-/* without a script: the numbered pages (with one, "Show more" adds in place) */
-.pages {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s-5);
-  padding-top: var(--s-5);
-  font-size: var(--t-small);
-}
-.pages a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-}
-.pages a:last-child {
-  margin-left: auto;
-}
-:global(html.js) .pages {
-  display: none;
-}
-.feed {
-  padding-top: var(--s-6);
-}
-.feed a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-}
-
-/* ---------- the signature, and the seals pressed under it ---------- */
-.sign {
-  break-inside: avoid;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1.125rem;
-  padding-top: 1.25rem;
-}
-.signName {
-  margin: 0;
-}
-.name {
-  display: block;
-  font: 500 1.25rem / 1.2 var(--font-ink);
-  color: var(--ink);
-}
-.when {
-  display: block;
-  margin-top: 0.25rem;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--ink-3);
-}
-.seals {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.75rem;
-  margin: 0;
-}
-.own {
-  display: block;
-  width: 2.875rem;
-  rotate: var(--turn);
-}
-.xuSeal,
-.commitSeal {
-  width: 100%;
-  mix-blend-mode: multiply;
-  opacity: 0.93;
-}
-/* (once the script runs, a sheet still to come waits for its seals: they are pressed as it comes into view) */
-@media (prefers-reduced-motion: no-preference) {
-  :global(html:not(.is-still)) [data-pressing] :is(.own, .commit, .seam) {
-    transition:
-      opacity 0.38s ease-out,
-      scale 0.38s cubic-bezier(0.3, 1.4, 0.5, 1);
+  .month article {
+    border-top: 0;
+    padding-block: 1.125rem 1.5rem;
   }
-  :global(html:not(.is-still)) [data-pressing] .sheet:not([data-pressed]) :is(.own, .commit, .seam) {
-    opacity: 0;
-    scale: 1.18;
+  .month article:first-child {
+    padding-block-start: 0.375rem;
+  }
+  .print {
+    width: min(100%, 26rem);
+  }
+  .month article p {
+    font-size: clamp(1.125rem, 5vw, 1.375rem);
   }
 }
-
-/* a commit's seal, and its slip */
-.commit {
-  position: relative;
-  display: block;
-  width: 3.5rem;
-  rotate: var(--turn);
-  border-radius: 3px;
-  color: inherit;
-  text-decoration: none;
+@media screen and (max-height: 30rem) and (min-width: 36.01rem) {
+  .print {
+    width: min(100%, 88svh, 43vw);
+  }
 }
-.commit:focus-visible {
-  outline: 2px solid var(--azure);
-  outline-offset: 3px;
-}
-.slip {
-  position: absolute;
-  z-index: 5;
-  right: -0.375rem;
-  bottom: calc(100% + 0.875rem);
-  width: min(17rem, 78vw);
-  padding: 0.875rem 1rem 0.8125rem;
-  text-align: left;
-  background: #f6f2e8 var(--tooth);
-  border: 1px solid rgb(12 21 28 / 0.12);
-  box-shadow: 0 18px 30px -18px rgb(12 21 28 / 0.5);
-  font: 400 0.8125rem / 1.45 var(--font-text);
-  color: var(--ink-2);
-  opacity: 0;
-  transform: translateY(8px) rotate(calc(var(--turn) * -1 - 0.6deg));
-  pointer-events: none;
-  transition:
-    opacity 0.22s,
-    transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
-}
-.commit:hover .slip,
-.commit:focus-visible .slip {
-  opacity: 1;
-  transform: rotate(calc(var(--turn) * -1));
-}
-.slipHash {
-  display: block;
-  margin-bottom: 0.5rem;
-  font: 500 1.3125rem / 1 var(--font-ink);
-  letter-spacing: 0.08em;
-  color: var(--cinnabar);
-}
-.slipSubject {
-  display: block;
-  margin-bottom: 0.375rem;
-  color: var(--ink);
-}
-.slipStat {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-.add {
-  color: var(--jade);
-}
-.del {
-  color: var(--cinnabar);
-}
-
-/* ---------- the tally: a number made visible, drawn on the paper ---------- */
-.tally {
-  margin: 0.125rem 0 1.125rem;
-  display: grid;
-  justify-items: start;
-  break-inside: avoid;
-}
-.tallyLabel {
-  font: 600 var(--t-label) / 1 var(--font-text);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin-bottom: 0.75rem;
-}
-.tallyBig {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-}
-.tallyBig b {
-  font: 500 7rem / 0.85 var(--font-ink);
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-.tallyBig span {
-  font-size: 0.96875rem;
-  line-height: 1.35;
-  color: var(--ink-2);
-  max-width: 11em;
-}
-.marks {
-  display: grid;
-  grid-template-columns: repeat(10, 1.125rem);
-  gap: 0.5625rem;
-  margin: 1rem 0 0.75rem;
-}
-.marks i,
-.key i {
-  display: block;
-  width: 1.125rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-.ring {
-  border: 1.5px solid var(--ink-4);
-}
-.wash {
-  background: #9dbcd6;
-}
-.grey {
-  background: var(--ink-4);
-}
-.solid {
-  background: var(--ink);
-}
-.key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.875rem;
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-.key > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-.key i {
-  width: 0.625rem;
-}
-.key b {
-  font: 500 1rem / 1 var(--font-ink);
-  color: var(--ink);
-}
-
-/* ---------- a note's figure, its own picture of the work (on its sheet and on its page) ---------- */
-.figure {
-  margin: 0;
-  display: grid;
-  gap: var(--s-3);
-}
-.mount {
-  display: block;
-  padding: clamp(0.5rem, 0.9vw, 0.75rem);
-  background: var(--leaf);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  box-shadow: var(--shadow-leaf);
-}
-.mount img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: calc(var(--r) * 0.5);
-}
-
-@media (forced-colors: active) {
-  .marks i,
-  .key i {
-    border: 1px solid CanvasText;
+@media print {
+  .month {
+    display: block;
+  }
+  .month h2 {
+    position: relative;
+    top: auto;
+    margin-block: 12pt;
+    break-after: avoid;
+  }
+  .month h2 span {
+    display: inline;
+  }
+  .month article {
+    break-inside: avoid;
+    padding-block: 8pt;
+  }
+  .month article p {
+    font-size: 12pt;
   }
 }

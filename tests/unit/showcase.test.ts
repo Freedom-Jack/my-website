@@ -95,6 +95,12 @@ describe('a showcase folder (features/projects/showcase)', () => {
     expect(svgErrors('figure.svg', SVG.replace('960 540', '960 720')).warnings.join()).toContain('house shape');
   });
 
+  it('lifts only the kit’s removable paper and retains an unrelated rectangle', () => {
+    expect(stillOf(SVG)).not.toContain('#f4f2ec');
+    expect(stillOf(SVG)).toContain('M10 10h40');
+    expect(stillOf(SVG.replace('#f4f2ec', '#2e79b0'))).toContain('#2e79b0');
+  });
+
   it('takes a film only with a still, and holds each file to its size and kind', () => {
     const figure = { file: 'still.jpg', film: ['loop.webm'], alt: 'It runs.' };
     const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0]);

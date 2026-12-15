@@ -5,13 +5,12 @@ import { Band } from '@/components/layout/Band';
 import { BootScript } from '@/components/layout/BootScript';
 import { InkDefs } from '@/components/layout/InkDefs';
 import { SiteHeader } from '@/components/layout/SiteHeader';
+import { SkipLink } from '@/components/layout/SkipLink';
 import { Tail } from '@/components/layout/Tail';
-import { AskHost } from '@/features/ask/AskHost';
 import { elementClasses } from '@/features/landscape/elements';
 import { Navigation } from '@/features/navigation/Navigation';
 import { Switches } from '@/features/qa/Switches';
-import { JsonLd, personLd } from '@/lib/jsonld';
-import { fontClasses } from './fonts';
+import './fonts.css';
 // The design system, in order (each feature's CSS Module adds its own layout after these).
 import '@/styles/tokens.css';
 import '@/styles/base.css';
@@ -33,33 +32,24 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#EFF1EE',
+  themeColor: '#f8f8f3',
   colorScheme: 'only light', // cool paper by design (base.css too): never auto-darkened
 };
 
-/**
- * Every page: the paper; the band (the one painting, fixed across the top, persistent across pages); the header on
- * its sky; the page's <main>, whose words rise under the band; the tail (the scroll in miniature with the five
- * places' names, the colophon, the build stamp, "Still the landscape", the email, the seal, the route announcer);
- * and the Person JSON-LD. Only <main> changes between pages (features/navigation).
- */
+/** The painting, page navigation and signature persist across all six places. */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-CA" className={`${elementClasses()} ${fontClasses}`} suppressHydrationWarning>
+    <html lang="en-CA" className={elementClasses()} suppressHydrationWarning>
       <head>
         <BootScript />
       </head>
       <body>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
+        <SkipLink />
         <Band />
         <InkDefs />
-        <SiteHeader name={site.name} nav={site.nav} />
+        <SiteHeader nav={site.nav} />
         {children}
         <Tail />
-        <AskHost />
-        <JsonLd data={personLd()} />
         <Navigation />
         {/* the preview's switch panel: QA builds only (never in the production site) */}
         {process.env.NEXT_PUBLIC_INK_QA === '1' ? <Switches /> : null}

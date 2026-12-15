@@ -1,45 +1,27 @@
 /**
- * The link previews: one 1200 × 630 card per page (Open Graph and Twitter images, public/og/<page>.jpg), cut from the
- * real site, so a link shared on LinkedIn, Slack, iMessage or X shows the page's own first screen: its place in the
- * painting, full-bleed, with the page's title inscribed in its sky and the line under it. Nothing else: no header,
- * no body text. A note's card is not cut here: the site makes it from the note (src/features/writing/card).
- * src/lib/seo.ts reads public/og/manifest.json and gives every page its card (a case without
- * one falls back to its section's).
+ * Open Graph and Twitter cards, 1200 × 630 at 2×. Use the server-rendered page in its still mode:
+ * the same wide painting, paper, fonts, calligraphy and seal as a first visit. No GPU or QA switches.
+ * The caption stands in the mist at the foot of the painting. Keep it centred for square crops, with
+ * the archive notice above a case title. Leave each post's own image to src/features/writing/card.
  *
- *   NEXT_PUBLIC_INK_QA=1 npm run build && npm start -- -p 3100     a QA build (it exposes the engine as window.__ink)
- *   npm run build:og                                              cut every card; needs Google Chrome (headless, on
- *                                                                 this machine's GPU: the cards are the real painting)
- *   npm run build:og -- --pages home,work-rag-assistant           some of them (the manifest keeps the rest)
- *   npm run build:og -- --preview <dir>                           cut into <dir> (outside the repo) and leave
- *                                                                 public/og alone: for looking before keeping
- *   npm run build:og -- --check                                   no browser: exit 1 when a page has no card, a card
- *                                                                 is not the file the manifest names, or a page's
- *                                                                 title or under-line changed since its card was cut
- *   npm run build:og -- --base http://127.0.0.1:3000              another server (default http://127.0.0.1:3100)
- *
- * How a card is cut (the same page, never a mock-up):
- *   1. The page opens at 1200 × 630 (DPR 2, so the card is 2400 × 1260) with the band made the card's height
- *      (--band-h, set before the engine mounts), so the engine frames the page's own place by its one hero rule in a
- *      box the card's size: the waterline at 0.66 of the card, the sky above it for the title. The header, the mist
- *      at the band's foot, the page's words and the tail are hidden; what is inscribed in the sky stays, at the site's
- *      own type, enlarged by INSCRIBE about its top-left corner (a preview is shown small), and inset to SAFE from the
- *      card's edges.
- *   2. The engine is forced live and then stilled (no drift, no small life); the tool waits until the stage's plates
- *      stop being developed and the fonts are in. The under-line is set back to the words the server sent (Contact's
- *      adds the hour in the browser: a card must not carry a clock).
- *   3. Two captures a moment apart must be the same picture (nothing is still moving), or it waits and tries again;
- *      then a JPEG of the viewport. The title's box is measured against SAFE on every side, and the tool refuses a
- *      card whose inscription leaves the safe area.
- * The manifest records, per card, the file's hash and a hash of the page's inscription as the server sends it (the
- * words on the card), so --check can tell a stale card from the served pages alone.
- * Page ids: home, about, work, writing, resume, contact, work-<slug> (a case).
- * Regenerate after any change to a title or its under-line, the type, the band, the engine or a place.
+ * With a local production or QA build on port 3100 and Playwright Chromium installed:
+ *   npm run build:og
+ *   npm run build:og -- --pages home,work-rag-assistant
+ *   npm run build:og -- --preview <dir>                inspect a cut outside the repo
+ *   npm run build:og -- --base http://127.0.0.1:3000  another server
+ *   npm run build:og -- --check                        compare files, artwork and served titles without a browser
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium, type Page } from '@playwright/test';
+import sharp from 'sharp';
+import { inscriptions } from '../content/inscriptions.ts';
+import { ogScenes } from '../content/pages/og.ts';
+import { work } from '../content/pages/work.ts';
 import { site } from '../content/site.ts';
+import band from '../public/scenes/band/manifest.json' with { type: 'json' };
+import { imageSize } from '../src/lib/image-size.ts';
 import { flag, opt, sha } from './lib.ts';
 
 const ROOT = process.cwd();
@@ -55,41 +37,30 @@ const MANIFEST = path.join(ROOT, 'public', 'og', 'manifest.json');
 const CARD = { width: 1200, height: 630, dpr: 2 } as const;
 /** Nothing that matters within this many px of the card's edges (previews crop). */
 const SAFE = 60;
-/** The inscription on the card against the site's own size at 1200 px. */
-const INSCRIBE = 1.3;
-const QUALITY = 84; // JPEG
-const STABLE_MS = 700; // two captures this far apart must match
-const CHROME_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'];
+const QUALITY = 84;
+const STABLE_MS = 350;
 
-/** What each place's card shows, for the image's alt text. */
-const SCENE: Record<string, string> = {
-  home: 'blue peaks above a sea of mist in the morning light',
-  work: 'a river town at its arched bridge',
-  writing: 'a still lake with a small pavilion under a pine',
-  resume: 'terraced fields stepping down to the river',
-  contact: 'a ferry at the jetty on open water',
-};
-
+type Place = keyof typeof ogScenes;
 interface Card {
   id: string;
   route: string;
-  /** the place it stands in (SCENE) */
-  place: keyof typeof SCENE;
+  place: Place;
 }
 
 function cards(): Card[] {
-  const slugs = (dir: string) =>
-    readdirSync(path.join(ROOT, 'content', dir))
-      .filter((f) => f.endsWith('.mdx'))
-      .sort()
-      .map((f) => f.slice(0, -4));
-  return [
-    { id: 'home', route: '/', place: 'home' },
-    { id: 'about', route: '/about/', place: 'home' },
-    ...(['work', 'writing', 'resume', 'contact'] as const).map((id) => ({ id, route: `/${id}/`, place: id })),
-    ...slugs('work').map((s) => ({ id: `work-${s}`, route: `/work/${s}/`, place: 'work' as const })),
-    // (a note's card is made with the site from the note itself: src/features/writing/card, /writing/<slug>/og.png)
-  ];
+  const pages = (['home', 'about', 'writing', 'contact', 'work', 'resume'] as const).map((id) => ({
+    id,
+    route: id === 'home' ? '/' : `/${id}/`,
+    place: id,
+  }));
+  const cases = readdirSync(path.join(ROOT, 'content', 'work'))
+    .filter((f) => f.endsWith('.mdx'))
+    .sort()
+    .map((f) => {
+      const slug = f.slice(0, -4);
+      return { id: `work-${slug}`, route: `/work/${slug}/`, place: 'case' as const };
+    });
+  return [...pages, ...cases];
 }
 
 // ------------------------------------------------------------------------------------------------ the page's words
@@ -108,112 +79,211 @@ const textOf = (html: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** A page's own words as the server sends it: its title (the page's <h1>) and the line under it, if it has one. */
-async function inscription(route: string): Promise<{ title: string; under: string }> {
-  const res = await fetch(BASE + route);
-  if (!res.ok) throw new Error(`${route}: HTTP ${res.status} (is the build being served at ${BASE}?)`);
-  const html = await res.text();
+interface Words {
+  title: string;
+  under: string;
+  signature: string;
+}
+
+function pageHeading(place: Place, label: string | undefined) {
+  return place === 'resume' ? site.name : label;
+}
+
+/** Use just the page heading and, for an old case, its archive label. No personal prose, role or results. */
+function inscription(c: Card, html: string): Words {
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '';
   const title = textOf(main.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '');
-  if (!title) throw new Error(`${route}: the page has no <h1>`);
-  const under = main.match(/<p\b[^>]*class="title__under(?:[ "][^>]*)?>([\s\S]*?)<\/p>/)?.[1] ?? '';
-  return { title, under: textOf(under) };
-}
-const wordsOf = (w: { title: string; under: string }) => sha(JSON.stringify([w.title, w.under]));
-/** The card's alt text: whose page it is, then what the card shows. */
-function altOf(c: Card, w: { title: string; under: string }) {
-  const scene = `an ink-wash painting of ${SCENE[c.place]}`;
-  // (Home alone carries the inscription; every other card carries its page's title)
-  if (c.id === 'home')
-    return `${w.title}, ${site.jobTitle}: ${scene}, a few columns of Chinese calligraphy and a red seal in its sky.`;
-  if (c.id.startsWith('work-')) return `${w.title}: a project by ${site.name}, its title in the sky of ${scene}.`;
-  // (a title that ends in ? or ! is quoted, so the alt text does not read "…agent?: a note")
-  return `${w.title} · ${site.name}: the page's title in the sky of ${scene}.`;
+  if (!title || main.match(/^<main\b[^>]*\bdata-page="([^"]+)"/)?.[1] !== c.place)
+    throw new Error(`${c.route}: missing page or heading`);
+  const under = textOf(main.match(/<p\b[^>]*class="title__under(?:[ "][^>]*)?>([\s\S]*?)<\/p>/)?.[1] ?? '');
+  if (c.place === 'case') {
+    if (under !== `${work.archive.label} · ${work.archive.note}`)
+      throw new Error(`${c.route}: missing archive warning`);
+    return { title, under, signature: '' };
+  }
+  // The résumé opens with the person's name on screen and on paper. Its card keeps
+  // the navigation label as its title and the name as the signature, just once.
+  const label = c.place === 'home' ? site.name : site.nav.find((p) => p.href === c.route)?.label;
+  const heading = pageHeading(c.place, label);
+  if (!label || title !== heading)
+    throw new Error(`${c.route}: expected the page heading "${heading}", got "${title}"`);
+  return { title: label, under, signature: c.place === 'home' ? '' : site.name };
 }
 
-// ------------------------------------------------------------------------------------------------ in the page
-/** Set before the engine mounts: the band is the card. */
+function altOf(c: Card, w: Words) {
+  const label = c.place === 'case' ? [work.archive.label, w.title] : [w.title, w.signature];
+  return `${label.filter(Boolean).join(' · ')}. ${ogScenes[c.place]}`;
+}
+
+const still = (place: Place) => `/scenes/band/${band.stills[place].wide.a.files[1]}`;
+
+/** Hash source art separately so swapping a still or typeface also invalidates the card. */
+function artwork(place: Place) {
+  const files = ['public' + still(place), 'src/styles/svg/paper.svg', 'src/app/fonts/shippori-mincho-b1-500.woff2'];
+  if (place === 'home') files.push('public' + inscriptions.lines.home.src);
+  else if (place === 'case') files.push('src/app/fonts/hanken-grotesk.woff2');
+  else files.push('src/components/ui/seal-shape.ts');
+  return sha(
+    files
+      .map((f) => sha(/\.(svg|ts)$/.test(f) ? readFileSync(f, 'utf8').replaceAll('\r\n', '\n') : readFileSync(f)))
+      .join(''),
+  );
+}
+
+// The waterline is 0.44 of a cut's width. Leave the mountain room to rise above the title on Home.
+// In the archive use a little more paper for the warning and two lines of the subject.
 const CSS = `
-:root { --band-h: ${CARD.height}px !important; --band-sea: 0px !important; --band-zoom: 1 !important; --edge: ${SAFE + 12}px !important; }
-.site-header, .skip-link, .band__mist, nextjs-portal { display: none !important; }
-body > :not(.band, main), main * { visibility: hidden !important; }
-main .inscription, main .inscription * { visibility: visible !important; }
-main .inscription { animation: none !important; opacity: 1 !important; }
-.inscription__at { left: ${SAFE + 12}px !important; top: ${SAFE + 12}px !important; zoom: ${INSCRIBE}; max-width: ${Math.round((CARD.width - 2 * (SAFE + 12)) / INSCRIBE)}px !important; }
-/* (only Home carries an inscription: every other page's own title stands in the sky of its card) */
-main:not(:has(.inscription)) .page-head, main:not(:has(.inscription)) .page-head * { visibility: visible !important; }
-main:not(:has(.inscription)) .page-head { position: absolute !important; z-index: 7 !important; width: auto !important; margin: 0 !important; left: 0; top: ${SAFE + 12}px; display: block !important; padding: 0 ${SAFE + 12}px !important; max-width: ${CARD.width}px !important; zoom: ${INSCRIBE}; }
-/* (the title's line is as tall as its type, so a letter that dips, the j of "Projects", the g of "Writing", would
-   reach into the line under it: that line stands a little clear) */
-main:not(:has(.inscription)) .page-head .title__under { margin-top: 1rem !important; }
+body { overflow: hidden; }
+.og-landscape {
+  position: absolute;
+  width: 100vw;
+  height: auto;
+  top: -255px;
+  mask-image: linear-gradient(to bottom, black 70%, transparent 82%);
+}
+.og-caption {
+  position: absolute;
+  inset: auto 85px 85px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  text-align: center;
+}
+.og-title {
+  font: 500 88px/1.12 var(--font-ink);
+  letter-spacing: -.047em;
+  text-wrap: balance;
+}
+.og-signature {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 500 37px/1.12 var(--font-ink);
+  letter-spacing: -.03em;
+  color: var(--ink-2);
+}
+.og-signature .seal { width: 38px; height: 38px; }
+.og-home .og-title { font-size: 102px; }
+.og-home .og-landscape { top: -218px; }
+.og-home .og-caption { bottom: 93px; }
+.og-home .inscription__art { position: absolute; top: 78px; left: 138px; height: 246px; width: auto; }
+.og-resume .og-landscape { mask-image: linear-gradient(to bottom, black 67%, transparent 77%); }
+.og-case .og-landscape { top: -288px; }
+.og-case .og-title { font-size: 46px; line-height: 1.18; letter-spacing: -.035em; max-width: 616px; }
+.og-case .og-caption strong {
+  color: var(--indigo);
+  font: 600 32px/1.2 var(--font-text);
+  letter-spacing: .04em;
+}
 `;
-const INIT = `window.__inkLive = true;
-try { localStorage.setItem('ink:still', '1'); } catch {}
-document.addEventListener('DOMContentLoaded', () => {
-  const s = document.createElement('style');
-  s.textContent = ${JSON.stringify(CSS)};
-  document.head.appendChild(s);
-});`;
-/** The live stage is up and nothing is pending. */
-const READY_JS = `(() => {
-  if (document.readyState !== 'complete') return false;
-  if (document.fonts && document.fonts.status !== 'loaded') return false;
-  const i = window.__ink;
-  if (!i) return false;
-  const s = i.stats();
-  return !!(s.plates && s.plates.on && s.stage && s.stage.ready && !s.pending);
-})()`;
-const DEVELOPED_JS = `(() => { const s = window.__ink.stats(); return s.plates && s.plates.on ? s.plates.developed : -1; })()`;
-/** The under-line as the server sent it, and the inscription's box on the card (CSS px). */
-const PLACE_JS = `((under) => {
-  window.scrollTo(0, 0);
-  const at = document.querySelector('main .inscription .inscription__at') || document.querySelector('main .page-head');
-  if (!at) return null;
-  const u = at.querySelector('.title__under');
-  const norm = (t) => t.replace(/\\s+/g, ' ').trim();
-  if (u && under && norm(u.textContent) !== under) u.textContent = under;
-  let box = null;
-  for (const el of at.querySelectorAll('.inscription__art, .inscription__en, .title, .title__under')) {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    for (const r of [...range.getClientRects(), el.getBoundingClientRect()]) {
-      if (!r.width || !r.height) continue;
-      box = box
-        ? { l: Math.min(box.l, r.left), t: Math.min(box.t, r.top), r: Math.max(box.r, r.right), b: Math.max(box.b, r.bottom) }
-        : { l: r.left, t: r.top, r: r.right, b: r.bottom };
+
+/** Reuse the real image nodes. Page scripts stay disabled, so the preview cannot pick up a clock,
+ * a review-only paragraph, a loading state, the QA panel or a later frame of the live painting. */
+async function compose(page: Page, c: Card, w: Words) {
+  const data = {
+    css: CSS,
+    place: c.place,
+    words: w,
+    expected: pageHeading(c.place, w.title),
+    src: still(c.place),
+    label: work.archive.label,
+  };
+  const out = await page.evaluate(async ({ css, place, words, expected, src, label }) => {
+    const picture = document.querySelector<HTMLImageElement>('.band__still .band__part img');
+    const heading = document.querySelector<HTMLElement>('main h1');
+    if (!picture || new URL(picture.currentSrc).pathname !== src) throw new Error('Missing or unexpected painting');
+    if (!heading || heading.innerText.replace(/\s+/g, ' ').trim() !== expected)
+      throw new Error('The visible title differs from the served title');
+
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.append(style);
+    picture.className = 'og-landscape';
+    picture.decoding = 'sync';
+    const caption = document.createElement('div');
+    caption.className = 'og-caption';
+    // Keep the case heading's non-breaking compounds.
+    const title = place === 'case' ? heading : document.createElement('div');
+    title.className = 'og-title';
+    if (place !== 'case') title.textContent = words.title;
+    caption.append(title);
+
+    const nodes: Element[] = [picture, caption];
+    if (place === 'home') {
+      const art = document.querySelector<HTMLImageElement>('main .inscription__art');
+      if (!art) throw new Error('Missing calligraphy');
+      nodes.push(art);
+    } else if (place === 'case') {
+      const warning = document.querySelector('main .title__under strong');
+      if (warning?.textContent !== label) throw new Error('Missing archive label');
+      caption.prepend(warning);
+    } else {
+      const defs = document.querySelector('.ink-defs');
+      const seal = document.querySelector('.site-header__home .seal');
+      if (!defs || !seal) throw new Error('Missing seal');
+      const signature = document.createElement('span');
+      signature.className = 'og-signature';
+      signature.append(seal, words.signature);
+      caption.append(signature);
+      nodes.push(defs);
     }
-  }
-  return box;
-})`;
 
-/** A box on the card, in CSS px from its top-left corner. */
-interface Box {
-  l: number;
-  t: number;
-  r: number;
-  b: number;
+    document.body.className = `og-${place}`;
+    document.body.replaceChildren(...nodes);
+    await Promise.all(Array.from(document.images, (img) => img.decode()));
+    for (const line of caption.children) {
+      const faces = await document.fonts.load(getComputedStyle(line).font, line.textContent);
+      if (!faces.length) throw new Error('Missing site typeface');
+    }
+    await document.fonts.ready;
+
+    // Include both text extents (descenders and line wraps) and the artwork in the safe-area check.
+    const edges = [innerWidth, innerHeight, innerWidth, innerHeight];
+    function measure(r: DOMRect, square: boolean) {
+      if (!r.width || !r.height) throw new Error('Empty inscription');
+      const inset = (innerWidth - innerHeight) / 2;
+      if (square && (r.left < inset || innerWidth - r.right < inset))
+        throw new Error('Caption would be cropped in a square preview');
+      edges[0] = Math.min(edges[0]!, r.left);
+      edges[1] = Math.min(edges[1]!, r.top);
+      edges[2] = Math.min(edges[2]!, innerWidth - r.right);
+      edges[3] = Math.min(edges[3]!, innerHeight - r.bottom);
+    }
+    for (const el of document.querySelectorAll('.og-caption > *, .inscription__art, .og-signature .seal')) {
+      const square = !el.classList.contains('inscription__art');
+      measure(el.getBoundingClientRect(), square);
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) if (r.width && r.height) measure(r, square);
+    }
+    return edges;
+  }, data);
+  if (Math.min(...out) < SAFE)
+    throw new Error(`${c.id}: inscription leaves the ${SAFE} px safe area (${out.join(', ')})`);
+  return out.map(Math.floor);
 }
 
-async function settle(page: Page, route: string) {
-  await page.waitForFunction(READY_JS, undefined, { timeout: 45_000, polling: 250 });
-  let last = -1;
-  for (let i = 0; i < 40; i++) {
-    await page.waitForTimeout(500);
-    const n = (await page.evaluate(DEVELOPED_JS)) as number;
-    if (n >= 0 && n === last) return;
-    last = n;
+async function capture(page: Page, c: Card) {
+  const snapshot = () => page.screenshot({ type: 'png', scale: 'device' });
+  let before = await snapshot();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await page.waitForTimeout(STABLE_MS);
+    const after = await snapshot();
+    if (sha(before) === sha(after))
+      return sharp(after).jpeg({ quality: QUALITY, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
+    before = after;
   }
-  throw new Error(`${route}: the stage's plates never stopped being developed`);
+  throw new Error(`${c.id}: the card kept changing between captures`);
 }
 
-// ------------------------------------------------------------------------------------------------ the manifest
 interface Entry {
   file: string;
   width: number;
   height: number;
   alt: string;
-  /** a hash of the page's inscription as served when the card was cut: --check compares it with the page's now */
   words: string;
+  artwork: string;
   sha256: string;
 }
 interface Manifest {
@@ -225,82 +295,76 @@ function readManifest(): Manifest {
   return JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest;
 }
 
+function entry(c: Card, w: Words, bytes: Buffer): Entry {
+  const size = imageSize(bytes);
+  if (size?.width !== CARD.width * CARD.dpr || size.height !== CARD.height * CARD.dpr)
+    throw new Error(`${c.id}: unexpected image size`);
+  return {
+    file: `${c.id}.jpg`,
+    ...size,
+    alt: altOf(c, w),
+    words: sha(JSON.stringify(w)),
+    artwork: artwork(c.place),
+    sha256: sha(bytes),
+  };
+}
+
 async function check(list: Card[]) {
   const m = readManifest();
   const problems: string[] = [];
   for (const c of list) {
-    const e = m.cards[c.id];
-    if (!e) {
-      problems.push(`${c.id}: no card (its page falls back to its section's); npm run build:og -- --pages ${c.id}`);
+    const saved = m.cards[c.id];
+    const file = path.join(ROOT, 'public', 'og', `${c.id}.jpg`);
+    if (!saved || !existsSync(file)) {
+      problems.push(`${c.id}: missing card or manifest entry`);
       continue;
     }
-    const file = path.join(ROOT, 'public', 'og', e.file);
-    if (!existsSync(file)) problems.push(`${c.id}: ${e.file} is missing`);
-    else if (sha(readFileSync(file)) !== e.sha256) problems.push(`${c.id}: ${e.file} differs from the manifest`);
-    const w = await inscription(c.route);
-    if (e.words !== wordsOf(w)) problems.push(`${c.id}: the page's title or under-line changed since its card was cut`);
-    else if (e.alt !== altOf(c, w))
-      problems.push(`${c.id}: the card's alt text changed; re-cut it to record the new one`);
+    try {
+      const response = await fetch(BASE + c.route);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const expected = entry(c, inscription(c, await response.text()), readFileSync(file));
+      for (const key of Object.keys(expected) as (keyof Entry)[]) {
+        if (saved[key] !== expected[key]) problems.push(`${c.id}: ${key} differs from the manifest`);
+      }
+    } catch (error) {
+      problems.push(`${c.id}: ${error instanceof Error ? error.message : error}`);
+    }
   }
   for (const id of Object.keys(m.cards)) if (!list.some((c) => c.id === id)) problems.push(`${id}: a card for no page`);
   if (problems.length) {
-    console.error('The link previews are stale:\n  ' + problems.join('\n  '));
-    process.exit(1);
+    throw new Error('The link previews are stale:\n  ' + problems.join('\n  '));
   }
   console.log(`The link previews are current (${list.length} cards).`);
 }
 
 async function cut(list: Card[]) {
-  await mkdir(OUT_DIR, { recursive: true });
   const m = readManifest();
-  const browser = await chromium.launch({ channel: 'chrome', args: CHROME_ARGS });
+  const images = new Map<string, Buffer>();
+  const browser = await chromium.launch({ chromiumSandbox: true });
   try {
+    const page = await browser.newPage({
+      viewport: { width: CARD.width, height: CARD.height },
+      deviceScaleFactor: CARD.dpr,
+      reducedMotion: 'reduce',
+      javaScriptEnabled: false,
+    });
     for (const c of list) {
-      const w = await inscription(c.route);
-      // (a context per card: the engine mounts fresh on the card's own box, never a page change's arrival)
-      const ctx = await browser.newContext({
-        viewport: { width: CARD.width, height: CARD.height },
-        deviceScaleFactor: CARD.dpr,
-      });
-      const page = await ctx.newPage();
-      await page.addInitScript(INIT);
       const res = await page.goto(BASE + c.route, { waitUntil: 'load' });
-      if (!res || !res.ok()) throw new Error(`${c.route}: HTTP ${res?.status()}`);
-      await settle(page, c.route);
-      let bytes: Buffer | null = null;
-      let box: Box | null = null;
-      for (let attempt = 0; attempt < 5 && !bytes; attempt++) {
-        box = (await page.evaluate(`${PLACE_JS}(${JSON.stringify(w.under)})`)) as Box | null;
-        const a = await page.screenshot({ type: 'png', scale: 'device' });
-        await page.waitForTimeout(STABLE_MS);
-        const b = await page.screenshot({ type: 'png', scale: 'device' });
-        if (sha(a) === sha(b)) bytes = await page.screenshot({ type: 'jpeg', quality: QUALITY, scale: 'device' });
-      }
-      if (!bytes) throw new Error(`${c.id}: the card kept changing between captures`);
-      if (!box) throw new Error(`${c.id}: nothing is inscribed on the card`);
-      const out = [box.l, box.t, CARD.width - box.r, CARD.height - box.b].map((v) => Math.round(v));
-      if (Math.min(...out) < SAFE)
-        throw new Error(
-          `${c.id}: the inscription comes within ${Math.min(...out)} px of the card's edge (left ${out[0]}, top ${out[1]}, right ${out[2]}, bottom ${out[3]}; the safe area is ${SAFE} px)`,
-        );
-      const file = `${c.id}.jpg`;
-      await writeFile(path.join(OUT_DIR, file), bytes);
-      m.cards[c.id] = {
-        file,
-        width: CARD.width * CARD.dpr,
-        height: CARD.height * CARD.dpr,
-        alt: altOf(c, w),
-        words: wordsOf(w),
-        sha256: sha(bytes),
-      };
-      console.log(
-        `${c.id}: ${file} (${Math.round(bytes.length / 1024)} KB) · "${w.title}"${w.under ? ` / "${w.under}"` : ''} · clear of the edges by ${out.join(', ')} px (left, top, right, bottom)`,
-      );
-      await ctx.close();
+      if (!res?.ok()) throw new Error(`${c.route}: HTTP ${res?.status()}`);
+      const w = inscription(c, await res.text());
+      const out = await compose(page, c, w);
+      const bytes = await capture(page, c);
+      const e = entry(c, w, bytes);
+      images.set(e.file, bytes);
+      m.cards[c.id] = e;
+      console.log(`${e.file}: ${Math.round(bytes.length / 1024)} KB · clear of edges by ${out.join(', ')} px`);
     }
   } finally {
     await browser.close();
   }
+  // Don't replace any card until all requested pages have passed their checks.
+  await mkdir(OUT_DIR, { recursive: true });
+  for (const [file, bytes] of images) await writeFile(path.join(OUT_DIR, file), bytes);
   if (PREVIEW) {
     console.log(`preview only: ${list.length} card(s) in ${OUT_DIR}; public/og and its manifest are as they were`);
     return;
@@ -313,6 +377,8 @@ async function cut(list: Card[]) {
 }
 
 async function main() {
+  if (flag('--preview') && (!PREVIEW || PREVIEW.startsWith('--') || !path.relative(OUT_DIR, path.dirname(MANIFEST))))
+    throw new Error('--preview needs a directory away from public/og');
   const all = cards();
   if (flag('--check')) return check(all);
   const list = ONLY.length ? all.filter((c) => ONLY.includes(c.id)) : all;

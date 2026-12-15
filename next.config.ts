@@ -33,10 +33,32 @@ const config: NextConfig = {
     // Fewer, larger client chunks on a first load: the App Router's defaults split the framework and the site's own
     // code into many small scripts; merging them costs nothing on a site this size and saves requests on every cold
     // visit (check:budgets gates first-load requests at 15).
-    turbopackChunking: { minChunkSize: 200000, maxChunkCountPerGroup: 5, requestCost: 500000 },
+    turbopackChunking: { minChunkSize: 200000, maxChunkSize: 600000, maxChunkCountPerGroup: 5, requestCost: 500000 },
+  },
+  webpack(config, { dev, isServer, webpack }) {
+    // Use the same comment stripping before TypeScript compilation with either bundler.
+    config.module.rules.push({
+      test: /[\\/]landscape[\\/]engine[\\/]shaders\.ts$/,
+      enforce: 'pre',
+      loader: path.join(process.cwd(), 'tools/glsl-loader.cjs'),
+    });
+    if (!dev && !isServer) {
+      // V8 can compile the initial chunks while they download, avoiding a synchronous burst at startup.
+      // Keep the line comment through minification, before hashing immutable URLs.
+      config.plugins.push(
+        new webpack.BannerPlugin({
+          banner: '//# allFunctionsCalledOnLoad',
+          raw: true,
+          entryOnly: true,
+          test: /\.js$/,
+          stage: webpack.Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_SIZE + 1,
+        }),
+      );
+    }
+    return config;
   },
   outputFileTracingRoot: process.cwd(),
-  // The pages read content/ at build time; the Projects page (revalidated hourly) reads it again on the server.
+  // Work can also read these files at request time if live revalidation is enabled.
   outputFileTracingIncludes: { '/work': ['./content/**/*'], '/work/[slug]': ['./content/**/*'] },
   // Every page's canonical URL ends with a slash (/work/, /resume/); files (/resume.pdf) never do.
   trailingSlash: true,
@@ -49,6 +71,11 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        // Old case demos remain available from their original addresses.
+        source: '/craft/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
         // the résumé opens in the tab and saves under his name, not as "resume.pdf"
         source: '/resume.pdf',
         headers: [{ key: 'Content-Disposition', value: 'inline; filename="Qijin-Xu-Resume.pdf"' }],
@@ -59,7 +86,7 @@ const config: NextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
       {
-        // build-games hashes all four cuts into each filename. New art always has a new URL.
+        // Content-hashed game art. Strips may change independently of the full-size images.
         source: '/games/:file([a-z0-9-]+-[a-f0-9]{8}-[ast]2?).webp',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },

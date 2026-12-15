@@ -1,7 +1,7 @@
 import resume from './resume.json' with { type: 'json' };
 
 /**
- * The site's own settings: the address, the nav, the tail's words and "Last changed", and what search engines and AI
+ * The site's own settings: the address, the nav, the date of last revision, and what search engines and AI
  * agents are told about him. The facts themselves (name, title, email, profiles) come from content/resume.json,
  * the single source: change them there. How to edit anything: CONTENT.md.
  *
@@ -39,40 +39,19 @@ export const site = {
     linkedin: { url: linkedin.url },
   },
 
-  /**
-   * The header's nav, in the painting's order: the nav and the handscroll both run About → Projects → Writing → Résumé →
-   * Contact, so moving along the nav moves along the
-   * painting.
-   */
+  // Follow the river from the mountain to the ferry (SCROLL_MAP).
   nav: [
+    { label: 'Home', href: '/' },
     { label: 'About', href: '/about/' },
-    { label: 'Projects', href: '/work/' },
+    { label: 'Work', href: '/work/' },
     { label: 'Journal', href: '/writing/' },
     { label: 'Résumé', href: '/resume/' },
     { label: 'Contact', href: '/contact/' },
   ],
 
-  /** The tail's "Still the landscape": what the control does, for a tooltip and screen readers. */
-  stillHint: 'Stops the painting’s motion; remembered on this device.',
+  /** Accessible description of the motion control. */
 
-  /**
-   * The tail of the scroll (the footer on every page; components/layout/Tail): the colophon line (DRAFT, for Jack:
-   * its honesty about how the site was made is his to word), the build stamp (the short commit and the date, written
-   * at build; a measured number only once `npm run check:budgets -- --write` has filled content/measured.json, with
-   * its profile named), "Last changed", Still, the five names, the email and the one seal.
-   */
-  tail: {
-    colophon:
-      'Words on paper and one painting, drawn by code. No analytics, nothing fetched from a third party, and nothing you type is sent anywhere.',
-    build: 'Build',
-    lastChanged: 'Last changed',
-    /** the name of the scroll's map, for a screen reader */
-    names: 'The whole scroll',
-    /** the measured number's words: "LCP 1.1 s, Lighthouse mobile, simulated" */
-    lcp: 'LCP',
-  },
-
-  /** "Last changed October 2026" in the tail: the month of the last content change. Change it with the words. */
+  /** Last content revision. */
   updated: '2026-12',
 
   /**

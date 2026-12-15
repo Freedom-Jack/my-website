@@ -3,6 +3,7 @@ import overrides from '@content/github/overrides.json';
 import snapshot from '@content/github/snapshot.json';
 import { choose, denied, group, lineErrors, parseOverrides, repoSchema, type Repo } from '@/features/github/rules';
 import { resumePage } from '@content/pages/resume';
+import { site } from '@content/site';
 import { CAREER_KIT_PDF, CJK, findBreaches, PHONE } from '@/lib/compliance';
 import { redirects } from '@/lib/redirects';
 import { NEXT_PLACE, normPath, PLACES, placeForPath, SCROLL_MAP } from '@/features/landscape/places';
@@ -139,6 +140,9 @@ describe('redirects', () => {
 });
 
 describe('places (features/landscape/places)', () => {
+  it('uses the labels and order of the painted places in the header', () => {
+    expect(site.nav).toEqual(SCROLL_MAP.map(({ label, href }) => ({ label, href })));
+  });
   it('puts each page at its place on the one painting', () => {
     expect(placeForPath('/').stretch).toBe(0);
     expect(placeForPath('/about/').stretch).toBe(1);

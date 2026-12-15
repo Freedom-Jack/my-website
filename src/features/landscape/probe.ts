@@ -1,7 +1,10 @@
 'use client';
 
+import { probeCanvas, type Painter } from './gpu';
+export { softwareRenderer } from './gpu';
+
 /**
- * The live probe: on every device the painting is a pre-cut still first (components/page/Strip). Every "should the
+ * The live probe: on every device the painting is a pre-cut still first (components/layout/BandStill). Every "should the
  * painting run" check runs before the engine is imported, so a page that will not paint fetches 0 engine bytes:
  *   1. reduced motion, or "Still the landscape" (features/chrome/still): the still is the quiet form;
  *   2. Save-Data: the visitor asked for less, the still is enough;
@@ -19,6 +22,10 @@
  *   on         the painting may show: the strip's still fades out once the engine's first frame lands under it
  *              (the engine marks the strip's box `data-live` at that present);
  *   still      no live painting here: the still stands.
+ * On Direct3D 11, "on" means a GPU fence confirmed the live wash on the
+ * active base picture. This path keeps the picture throughout. The large
+ * static SCENE program can take minutes to link here, and even a linked
+ * program can exhaust the adapter on the first frame.
  * Nothing here touches the words.
  */
 
@@ -26,10 +33,16 @@ type LiveState = 'probing' | 'on' | 'still';
 
 export const setLive = (s: LiveState) => document.documentElement.setAttribute('data-live', s);
 
+interface Connection extends EventTarget {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+export const connection = () => (navigator as Navigator & { connection?: Connection }).connection;
+export const spareTransfers = () => saveData() || !!connection()?.effectiveType?.includes('2g');
+
 /** Save-Data: the visitor asked for less; the still is enough. */
 export function saveData(): boolean {
-  const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return !!c?.saveData;
+  return !!connection()?.saveData;
 }
 
 /** Reduced motion, or "Still the landscape" (html.is-still, set by the boot script before first paint). */
@@ -37,46 +50,46 @@ export const quietNow = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('is-still');
 
 /**
- * A software rasteriser, by its renderer's name (the browser tests' isSoftware reads the same names). Headless Chrome
- * on a machine with no GPU hands WebGL a SwiftShader context without the major-performance-caveat flag, so there the
- * name is the only sign (on SwiftShader the engine holds the main thread for seconds on every route).
- */
-export const softwareRenderer = (name: string): boolean =>
-  /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen|\bwarp\b/i.test(name);
-
-/** The context's renderer: RENDERER where the browser names the GPU there (Firefox), else the debug extension's. */
-function rendererOf(gl: WebGL2RenderingContext): string {
-  try {
-    const name = String(gl.getParameter(gl.RENDERER) ?? '');
-    if (!/^(webkit webgl|mozilla)$/i.test(name.trim())) return name;
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? '') : name;
-  } catch {
-    return '';
-  }
-}
-
-/**
  * Can this browser paint the landscape with a hardware GPU? A WebGL2 context asked for with
  * `failIfMajorPerformanceCaveat` (null on a software rasteriser or a blocklisted GPU) whose renderer is not named as
  * software (softwareRenderer). Otherwise the still stays and the engine's chunk is never fetched. The probe context is
  * lost at once so the engine's own context is the only one kept.
  */
-export function gpuOK(): boolean {
+export function painter(): Painter {
   try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true, antialias: false, depth: false });
-    if (!gl) return false;
-    const software = softwareRenderer(rendererOf(gl));
-    try {
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    } catch {
-      /* the context goes with the canvas */
-    }
-    return !software;
+    return probeCanvas(document.createElement('canvas')) ?? null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Driver setup can wait synchronously for the GPU even inside an idle callback.
+ * An unavailable worker or offscreen context leaves the ordinary canvas check to the caller. */
+export async function workerPainter(signal: AbortSignal): Promise<Painter | undefined> {
+  if (signal.aborted || typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function') return;
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL('./gpu.worker.ts', import.meta.url), { type: 'module', name: 'ink-probe' });
+  } catch {
+    return;
+  }
+  return new Promise<Painter | undefined>((resolve) => {
+    const stop = () => finish();
+    const timer = setTimeout(stop, 2000);
+    function finish(mode?: Painter) {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+      worker.terminate();
+      resolve(mode);
+    }
+    signal.addEventListener('abort', stop, { once: true });
+    worker.onmessage = ({ data }) => finish(data === 'wash' || data === 'plates' || data === null ? data : undefined);
+    worker.onmessageerror = stop;
+    worker.onerror = (error) => {
+      error.preventDefault();
+      stop();
+    };
+  });
 }
 
 /** Resolves once the document is visible (a tab opened in the background measures nothing until it is looked at). */

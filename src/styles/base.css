@@ -27,6 +27,7 @@ a,
 button,
 summary {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 body {
   min-height: 100svh;
@@ -97,6 +98,11 @@ main:focus,
   display: none !important;
 }
 /* (what only a script can run is not offered without one) */
+/* The boot script can run even if the application bundle never arrives.
+   Reserve the space while controls hydrate, without offering inert actions. */
+html.js:not(.controls-ready) [data-js-only] {
+  visibility: hidden !important;
+}
 html:not(.js) [data-js-only] {
   display: none !important;
 }
@@ -180,8 +186,7 @@ b {
   .skip-link,
   .site-header,
   .band,
-  .tail,
-  .ask-door {
+  .tail {
     display: none !important;
   }
   /* (no band on paper: the page opens at the sheet's top) */
@@ -218,4 +223,20 @@ b {
     outline: 2px solid Highlight;
     box-shadow: none;
   }
+}
+
+/* Optional ornament and interaction feedback always honour the same motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html.is-still *,
+html.is-still *::before,
+html.is-still *::after {
+  animation: none !important;
+  transition: none !important;
 }

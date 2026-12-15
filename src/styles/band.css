@@ -3,13 +3,9 @@
 
    At a page's top the painting is a band across the top of the window, the header on its sky. At its foot it goes
    into mist, and the page begins there, its title at the painting's foot (--band-mist, --band-flow: tokens.css): on
-   a laptop lifted into it, in a bank of the mist gathered at the painting's lower left, so the title stands about
-   the middle of the window; narrower, right under the painting. As the page is read the band does not stay on top
-   and does not leave: over the first
-   stretch of the scroll (--band-run) it sinks into the paper and becomes the page's background. It grows a little,
-   the paper comes up over it (.band-veil), and from there it lies faint behind the words, still unrolling west with
-   the page's scroll. Where nothing may move (no scroll timelines, reduced motion, "Still the landscape") it is a
-   band at the page's top and leaves with it.
+   a laptop lifted into it, in a bank of mist. While reading, the painting stays anchored. The paper comes up over
+   the same scene. Each view grows about the middle of the sky. Only navigating to a neighbour moves along the scroll. When motion is
+   paused the band stays in the document at its top.
 
      .band-frame           the window's width at the page's top: it cuts the stage's overhang where the band is in the flow
      .band                 fixed behind the page (in the flow at the page's top where nothing moves)
@@ -45,7 +41,7 @@
   z-index: var(--z-band);
   width: calc(100vw / var(--band-zoom)); /* the stage is painted this wide (features/landscape/band.ts) */
   height: var(--band-clip);
-  transform-origin: 50vw 0; /* (it grows about the window's own middle, from its top) */
+  transform-origin: 50vw 0;
   pointer-events: none;
 }
 .band-veil {
@@ -70,6 +66,46 @@
   background: var(--paper);
 }
 
+/* Beyond the width of a complete scene, keep the painting centred on the reading column. The still,
+   travelling strip and live layers share one smaller stage. Only its outer edges soften into the paper. */
+@media (min-width: 1921px) {
+  .band {
+    --band-span: 1920px;
+    --band-inset: calc((100vw - var(--band-span)) / 2);
+    --band-fade: clamp(112px, var(--band-inset), 220px);
+    left: var(--band-inset);
+    width: calc(var(--band-span) / var(--band-zoom));
+    transform-origin: calc(var(--band-span) / 2) 0;
+  }
+  /* Let the paper grain reappear gradually outside each edge. */
+  .band::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 -96px;
+    width: calc(var(--band-span) + 192px);
+    background: linear-gradient(to right, transparent, var(--paper) 96px, var(--paper) calc(100% - 96px), transparent);
+  }
+  .band .band__clip {
+    width: var(--band-span);
+  }
+  .band .landscape {
+    width: calc(var(--band-span) / var(--band-zoom));
+  }
+  .band__clip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      to right,
+      var(--paper),
+      rgb(248 248 243 / 0) var(--band-fade),
+      rgb(248 248 243 / 0) calc(var(--band-span) - var(--band-fade)),
+      var(--paper) var(--band-span)
+    );
+  }
+}
+
 /* ---------- the still: the stage, cut ahead (components/layout/BandStill, tools/build-band.ts) ----------
    One picture in two parts, laid side by side. Every number the component sets is in window widths of the cut, and
    --band-scale is that width here (the engine's own rule on wide screens: one stretch of the scroll is the window's
@@ -77,17 +113,24 @@
    (a tablet and a phone look further east: --look), its waterline --band-water down the strip's box. */
 .band__still {
   --look: 0;
-  --travel-px: calc(var(--band-scale) * var(--still-travel, 0.5));
   position: absolute;
   left: 0;
   top: 0;
   translate: calc(var(--band-scale) * var(--look) * -1)
     calc(var(--band-h) * var(--band-water) - var(--band-scale) * var(--still-water, 0.33));
-  will-change: transform;
 }
 /* (a page change: the arriving page's still waits, unseen, until its first part is in; then it is the one on show) */
 .band__still.is-waiting {
   visibility: hidden;
+}
+.band__still[data-underpaint]::before {
+  content: '';
+  position: absolute;
+  left: var(--strip-left);
+  top: var(--strip-top);
+  width: var(--strip-width);
+  height: var(--strip-height);
+  background: var(--strip-image) center / 100% 100% no-repeat;
 }
 .band__part {
   position: absolute;
@@ -107,7 +150,7 @@
     --look: var(--still-tablet-x, 0);
   }
 }
-@media (max-width: 39.99rem) {
+@media (max-width: 32.5rem) and (max-aspect-ratio: 8/13) {
   .band__still {
     --look: var(--still-phone-x, 0);
   }
@@ -117,6 +160,21 @@
   }
 }
 
+/* On Direct3D the base is already painted. Keep its live water and air on
+   that very same element, between rows 320 and 768 in the 1440-wide cut. */
+.band__still .wash {
+  position: absolute;
+  left: 0;
+  top: calc(var(--band-scale) * 0.2222222222);
+  width: var(--band-scale);
+  height: calc(var(--band-scale) * 0.3111111111);
+  max-width: none;
+  pointer-events: none;
+}
+html[data-painter='wash'] .landscape {
+  display: none;
+}
+
 /* ---------- the whole scroll, flying past between two pages where the engine does not run
    (features/navigation/flight.ts): laid as a still is, moved and scaled about its waterline by script-set
    animations on the compositor ---------- */
@@ -124,6 +182,7 @@
   position: absolute;
   left: 0;
   top: 0;
+  width: calc(var(--band-scale) * var(--transit-w, 5.9));
   translate: 0 calc(var(--band-h) * var(--band-water) - var(--band-scale) * var(--transit-water, 0.3667));
   transform-origin: 0 calc(var(--band-scale) * var(--transit-water, 0.3667));
   opacity: 0;
@@ -133,9 +192,40 @@
 .band__transit.is-flying {
   visibility: visible;
 }
+/* The water belongs to the painting. A page change can alter the amount
+   of sky above it. Keep the paper and the type at their final position.
+   Back can change the layout before the strip is made visible. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.is-still) .band__transit:not(.is-direct) {
+    transition: translate 350ms cubic-bezier(0.3, 0.18, 0.32, 1);
+  }
+}
+
+/* A distant jump holds one complete view, including its own edges. The
+   next place can have a different waterline and its own bank of mist. */
+.band__departure {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px)
+    var(--paper-tile-size, 256px);
+  pointer-events: none;
+}
+.band__snapshot {
+  position: absolute;
+  overflow: hidden;
+  contain: strict;
+  background: var(--paper);
+}
+.band__print {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.band__print > img,
 .band__transit img {
   display: block;
-  width: calc(var(--band-scale) * var(--transit-w, 5.9));
+  width: 100%;
   max-width: none;
   height: auto;
 }
@@ -209,15 +299,15 @@ html:not([data-live='on']) .landscape {
   height: calc(var(--band-mist) + var(--band-sea) * 2);
   background: linear-gradient(
     to bottom,
-    rgb(239 241 238 / 0) 0,
-    rgb(239 241 238 / 0.1) calc(var(--band-mist) * 0.2),
-    rgb(239 241 238 / 0.35) calc(var(--band-mist) * 0.4),
-    rgb(239 241 238 / 0.65) calc(var(--band-mist) * 0.6),
-    rgb(239 241 238 / 0.9) calc(var(--band-mist) * 0.8),
+    rgb(248 248 243 / 0) 0,
+    rgb(248 248 243 / 0.1) calc(var(--band-mist) * 0.2),
+    rgb(248 248 243 / 0.35) calc(var(--band-mist) * 0.4),
+    rgb(248 248 243 / 0.65) calc(var(--band-mist) * 0.6),
+    rgb(248 248 243 / 0.9) calc(var(--band-mist) * 0.8),
     var(--paper) var(--band-mist),
     var(--paper) calc(var(--band-mist) + var(--band-sea)),
-    rgb(239 241 238 / 0.55) calc(var(--band-mist) + var(--band-sea) * 1.5),
-    rgb(239 241 238 / 0) 100%
+    rgb(248 248 243 / 0.55) calc(var(--band-mist) + var(--band-sea) * 1.5),
+    rgb(248 248 243 / 0) 100%
   );
 }
 /* (its box: from where the bank begins down to the painting's foot, where the mist above is the paper already; half
@@ -228,17 +318,17 @@ html:not([data-live='on']) .landscape {
     --top: calc(var(--band-flow) - var(--open-mist));
     content: '';
     position: absolute;
-    left: -50vw;
+    left: calc(-50vw - var(--band-inset, 0px));
     top: calc(var(--top) - var(--band-h) + var(--band-mist));
     width: 200vw;
     height: calc(var(--band-h) - var(--top));
     background: radial-gradient(
       ellipse 120vw calc(var(--band-h) * 0.62) at calc(50vw + var(--edge)) calc(var(--open-mist) + var(--band-h) * 0.5),
-      rgb(239 241 238 / 0.96) 76%,
-      rgb(239 241 238 / 0.8) 83%,
-      rgb(239 241 238 / 0.45) 91%,
-      rgb(239 241 238 / 0.15) 96%,
-      rgb(239 241 238 / 0) 100%
+      rgb(248 248 243 / 0.96) 76%,
+      rgb(248 248 243 / 0.8) 83%,
+      rgb(248 248 243 / 0.45) 91%,
+      rgb(248 248 243 / 0.15) 96%,
+      rgb(248 248 243 / 0) 100%
     );
   }
   /* (a post's opening is centred under the lake: its mist gathers in the middle. Where things may move it drifts
@@ -255,7 +345,7 @@ html:not([data-live='on']) .landscape {
 
 /* ---------- what is inscribed in its sky (components/page/Inscription) ----------
    Home's alone: a few small columns of brush script with the seal, as a painting carries one, and the line in
-   English beside it. It stands in the sky at the page's top and leaves with it. */
+   English beside it. It fades where it was written, before the name reaches the seal. */
 .inscription {
   position: absolute;
   left: 0;
@@ -268,103 +358,336 @@ html:not([data-live='on']) .landscape {
 .inscription__at {
   position: absolute;
   left: var(--edge);
-  top: calc(var(--header-h) + clamp(0.75rem, 2.2vw, 1.75rem));
+  top: calc(var(--header-h) + clamp(0.75rem, 2svh, 1.875rem));
   display: flex;
   align-items: flex-start;
-  gap: clamp(0.875rem, 1.6vw, 1.5rem);
-  max-width: calc(100vw - 2 * var(--gutter));
+  gap: clamp(1.125rem, 2vw, 2rem);
+  width: var(--folio);
+  color: #142c39;
+}
+.inscription__column {
+  flex: none;
+  position: relative;
+}
+/* A drop by the penultimate character. The same point is marked in About's enlarged detail. */
+.inscription__column::before {
+  content: '';
+  position: absolute;
+  top: 68%;
+  right: calc(100% + 0.18em);
+  transform: translateY(-50%) rotate(-9deg);
+  width: clamp(0.21rem, 0.37vw, 0.38rem);
+  aspect-ratio: 1;
+  border-radius: 57% 48% 65% 50%;
+  background: var(--cinnabar);
 }
 .inscription__art {
-  /* one character. In a short window, small enough that the columns and the seal end above his name, which stands
-     at the painting's foot (--band-flow: tokens.css): the header, the room over the columns and a breath under the
-     seal are the 5.25rem */
-  --em: min(clamp(1.25rem, 2.05vw, 1.875rem), max(0.875rem, (var(--band-flow) - 5.25rem) / var(--h)));
-  flex: none;
+  display: block;
   width: auto;
   max-width: none;
-  height: calc(var(--em) * var(--h));
+  height: clamp(8.6875rem, var(--band-h) * 0.45, 16.8125rem);
+}
+/* The inset on Home and About shares the exact crop of the original artwork. */
+.surname {
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+/* Avoid a second compilation of the sheet's ink filter on desktop.
+   Keep the original outlines for print and higher densities. */
+@media screen and (min-width: 75rem) and (max-resolution: 2dppx) {
+  .surname {
+    background: url('/images/desk/detail.webp') center / contain no-repeat;
+  }
+  .surname image {
+    display: none;
+  }
 }
 .inscription__en {
-  padding-top: 0.25rem;
-  max-width: 30rem;
-  font: 500 clamp(0.9375rem, 1.25vw, 1.125rem) / 1.45 var(--font-ink);
-  color: var(--ink);
+  padding-top: 0.15em;
+  max-width: min(34rem, 49vw);
+  font: 500 clamp(0.9375rem, 1.39vw, 1.4375rem)/1.42 var(--font-ink);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 .inscription__en > span {
   display: block;
 }
 .inscription__en > cite {
   display: block;
-  margin-top: 0.5rem;
-  font: 400 0.8125rem/1.4 var(--font-text);
-  color: var(--ink-2);
+  margin-top: 0.8em;
+  font: 400 clamp(0.75rem, 1vw, 1rem)/1.4 var(--font-text);
+  letter-spacing: 0.035em;
 }
-/* ---------- the motion: the page's own scroll timeline, on the compositor ----------
-   The painting sinks into the paper over the first --band-run of the scroll (the band grows a little, the veil comes
-   up over it: most of it in the first half, before the words are far over the painting), and unrolls west over the
-   whole page (the live stage's plates do the same: plates/sink.ts). What is inscribed leaves with the page's top.
-   Two transforms and two opacities. Where the browser has no scroll timelines, under reduced motion and "Still the
-   landscape", the band stands at the page's top and leaves with it. */
-@keyframes band-travel {
-  to {
-    transform: translate3d(calc(var(--travel-px) * -1), 0, 0);
+@media (max-width: 52rem) {
+  .inscription__en {
+    font-size: 0.8125rem;
+    max-width: min(34ch, 42vw);
   }
 }
+@media screen and (min-width: 40.01rem) and (max-width: 74.99rem) and (max-aspect-ratio: 9/10) {
+  .inscription__en {
+    font-size: clamp(0.9375rem, 1.94vw, 1.25rem);
+    max-width: 47vw;
+  }
+}
+@media (max-width: 40rem) {
+  .inscription__at {
+    top: calc(var(--header-h) + 0.3125rem);
+    gap: 0.875rem;
+  }
+  .inscription__art {
+    height: clamp(6.5rem, var(--band-h) * 0.327, 9.6875rem);
+  }
+  .inscription__en {
+    font-size: clamp(0.75rem, 3.28vw, 0.9375rem);
+    max-width: 36ch;
+    line-height: 1.38;
+  }
+  .inscription__en > cite {
+    margin-top: 0.3125rem;
+  }
+}
+@media (max-width: 32.5rem) and (max-aspect-ratio: 8/13) {
+  .inscription__en {
+    font-size: clamp(0.796875rem, 3.65vw, 1.0625rem);
+    max-width: none;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+  .inscription__en > cite {
+    margin-top: 0.5em;
+  }
+}
+@media (max-width: 22.5rem) {
+  .inscription__at {
+    gap: 0.5625rem;
+    top: calc(var(--header-h) + 0.125rem);
+  }
+  .inscription__en {
+    letter-spacing: -0.019em;
+  }
+}
+/* In a low window the left shoulder of the peak approaches the second line.
+   Break the English into short phrases within the clear sky. */
+@media (min-width: 32.51rem) and (max-width: 74.99rem) and (min-aspect-ratio: 3/2) {
+  .inscription__en {
+    font-size: clamp(0.8125rem, 1.55vw, 1rem);
+    max-width: min(29vw, 20rem);
+    line-height: 1.35;
+  }
+}
+@media (min-width: 32.51rem) and (max-width: 40rem) and (min-aspect-ratio: 3/2) {
+  .inscription__en {
+    max-width: 34vw;
+    font-size: 0.78125rem;
+  }
+}
+@media (max-height: 35rem) {
+  .inscription__art {
+    height: min(7.5rem, var(--band-h) * 0.46);
+  }
+  .inscription__at {
+    top: calc(var(--header-h) + 0.25rem);
+  }
+  .inscription__en {
+    line-height: 1.31;
+  }
+  .inscription__en > cite {
+    margin-top: 0.3em;
+  }
+}
+@media (max-height: 31.875rem) and (max-width: 32.5rem) {
+  .inscription__en {
+    font-size: 0.75rem;
+  }
+  .inscription__art {
+    height: min(6rem, var(--band-h) * 0.42);
+  }
+}
+
+/* Keep both lines of verse west of the peak in the wider crop. */
+@media (max-width: 40rem) and (aspect-ratio > 8/13), (min-width: 32.51rem) and (max-width: 40rem) {
+  .inscription__en {
+    max-width: min(43vw, 14rem);
+    font-size: clamp(0.75rem, 3.15vw, 0.9375rem);
+  }
+}
+@media (max-width: 40rem) and (min-aspect-ratio: 4/3) {
+  .inscription__en {
+    font-size: 0.75rem;
+    max-width: min(43vw, 12.25rem);
+    line-height: 1.25;
+  }
+}
+/* Reading changes the size of the view. Its place on the scroll stays the same. */
 @keyframes band-sink {
   to {
-    transform: scale(var(--band-grow));
+    transform: scale(var(--band-settle));
   }
 }
-@keyframes band-veil {
-  40% {
-    opacity: calc(var(--band-veil) * 0.93);
-  }
-  to {
-    opacity: var(--band-veil);
+/* Keep the opening at full strength. As the figures and dates reach the waterline,
+   the professional pages settle into a lighter impression, especially in one column. */
+body:has(> main:is([data-page='work'], [data-page='resume'])) .band-veil {
+  --reading-paper: 0.942;
+}
+@media (max-width: 51rem) {
+  body:has(> main:is([data-page='work'], [data-page='resume'])) .band-veil {
+    --reading-paper: 0.977;
   }
 }
 @keyframes inscription-out {
+  26% {
+    opacity: 0.94;
+  }
+  85% {
+    opacity: 0.045;
+  }
   to {
     opacity: 0;
     visibility: hidden;
   }
 }
-@supports (animation-timeline: scroll()) and (animation-range: 0px 1px) {
-  @media (prefers-reduced-motion: no-preference) {
-    html:not(.is-still) .band {
-      position: fixed;
-      animation: band-sink linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px var(--band-run);
-      will-change: transform;
-    }
-    html:not(.is-still) .band-veil {
-      display: block;
-      animation: band-veil linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px var(--band-run);
-      will-change: opacity;
-    }
-    /* (the unroll, over the whole page; on a page shorter than its travel it goes at most 0.75 px a px of scroll, as
-       the live stage does: engine UNROLL.maxRate) */
-    html:not(.is-still) .band__still {
-      animation: band-travel linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px max(100%, calc(var(--travel-px) / 0.75));
-    }
-    /* (a page change takes the two off the scroll's clock and eases them itself: features/navigation/band.ts) */
-    html.is-lifting:not(.is-still) :is(.band, .band-veil) {
-      animation: none;
-    }
-    html:not(.is-still) .inscription {
-      animation: inscription-out linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px calc(var(--band-run) * 0.4);
-    }
+/* The mist behind the words arrives first. The grain reaches the summit later. */
+@keyframes band-veil {
+  12% {
+    opacity: 0.023;
+  }
+  30% {
+    opacity: 0.117;
+  }
+  46% {
+    opacity: 0.23;
+  }
+  65% {
+    opacity: 0.45;
+  }
+  84% {
+    opacity: 0.704;
+  }
+  to {
+    opacity: var(--reading-paper, var(--band-veil));
+  }
+}
+@media screen and (min-width: 52.01rem) and (min-height: 35.01rem) {
+  .inscription__at {
+    top: max(var(--header-h) + 2rem, 17.5svh);
+    gap: clamp(1.5rem, 2.1vw, 2.25rem);
+  }
+  .inscription__art {
+    height: clamp(10rem, var(--band-h) * 0.39, 17rem);
+  }
+  .inscription__en {
+    padding-top: 0.4em;
+    font-size: clamp(1rem, 1.28vw, 1.25rem);
+    line-height: 1.52;
+    max-width: min(28vw, 24rem);
+  }
+  .inscription__en > cite {
+    font-size: clamp(0.8125rem, 0.94vw, 0.9375rem);
+    margin-top: 1em;
+  }
+}
+@media screen and (max-width: 32.5rem) and (max-aspect-ratio: 8/13) and (min-height: 35.01rem) {
+  .inscription__at {
+    top: calc(var(--header-h) + 2.7svh);
+  }
+  .inscription__art {
+    height: clamp(7rem, var(--band-h) * 0.305, 10.5rem);
   }
 }
 
-/* On paper, and in forced colours (where the painting is not shown: styles/base.css), nothing is inscribed. */
+/* Progress is a distance down the page, capped at the end of a short sheet.
+   The paper travels with the type so that a chart cannot cross a bridge in full ink. */
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not(.is-still) .band,
+  html:not(.is-still) .band-anchor {
+    position: fixed;
+  }
+  html:not(.is-still) .band {
+    animation: band-sink linear both;
+    will-change: transform;
+  }
+  html:not(.is-still) .band-veil {
+    display: block;
+    animation: band-veil linear both;
+    will-change: opacity;
+  }
+  html:not(.is-still) .inscription {
+    /* Keep the lines on their own sky until they fade, clear of the navigation. */
+    position: fixed;
+    animation: inscription-out linear both;
+  }
+  html:not(.is-still) :is(.band, .band-veil, .inscription) {
+    animation-timeline: scroll(root block);
+    animation-range: 0px min(100%, var(--band-run));
+  }
+  html:not(.is-still) .inscription {
+    animation-range-end: calc(var(--band-run) * 0.39);
+  }
+  html:not(.is-still) main::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--band-flow) - 19svh) 0 0;
+    pointer-events: none;
+    background: linear-gradient(
+      transparent,
+      rgb(248 248 243 / 0.78) 20svh,
+      rgb(248 248 243 / 0.78) 36svh,
+      rgb(248 248 243 / 0.17) 70svh
+    );
+  }
+  html:not(.is-still) main:is([data-page='work'], [data-page='resume'])::before {
+    background: linear-gradient(
+      transparent,
+      rgb(248 248 243 / 0.84) 19svh,
+      rgb(248 248 243 / 0.86) 49svh,
+      rgb(248 248 243 / 0.19) 84svh
+    );
+  }
+  html:not(.is-still) main[data-page='home']::before {
+    inset-block-start: calc(var(--band-flow) - 32svh);
+    background:
+      radial-gradient(ellipse 47vw 26svh at 12% 39svh, rgb(248 248 243 / 0.97) 24%, transparent),
+      radial-gradient(ellipse 46vw 18svh at 80% 58svh, rgb(248 248 243 / 0.96) 31%, transparent),
+      linear-gradient(transparent 13svh, rgb(248 248 243 / 0.23) 32svh, rgb(248 248 243 / 0.4) 48svh, transparent 75svh);
+  }
+  /* The colophon shares the last screen with all eight leaves closed. */
+  html:not(.is-still) main[data-page='home'] {
+    min-height: calc(100svh + var(--band-run) - var(--tail-space) - 6rem);
+  }
+  /* Without a native timeline the same keyframes take a paused time from band.ts.
+     A page without scripting still has a normal, scrollable opening. */
+  @supports not ((animation-timeline: scroll()) and (animation-range: 0px 1px)) {
+    html:not(.manual-band, .is-still) :is(.band, .band-anchor, .inscription) {
+      position: absolute;
+    }
+    html:not(.manual-band, .is-still) :is(.band, .band-veil, .inscription) {
+      animation: none;
+    }
+    html.manual-band .band-anchor::before,
+    html.manual-band .band-anchor::after {
+      content: '';
+      position: absolute;
+      height: var(--band-run);
+    }
+    html.manual-band .band-anchor::after {
+      height: var(--header-run);
+    }
+    html.manual-band:not(.is-still) :is(.band, .band-veil, .inscription) {
+      animation-timeline: auto;
+      animation-duration: 1s;
+      animation-play-state: paused;
+      animation-delay: var(--read-time, 0s);
+    }
+  }
+  /* Navigation lifts only the painting and the header's paper. */
+  html.is-lifting:not(.is-still) :is(.band, .band-veil) {
+    animation: none;
+  }
+}
+
 @media print, (forced-colors: active) {
   .inscription,
   .band-veil {

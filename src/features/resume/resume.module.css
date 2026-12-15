@@ -1,498 +1,629 @@
-/* The Résumé (/resume/): the terraced fields. His résumé as a page: the letterhead, the terraces, then each section
-   a ruled block, its name in the rail (columns one to three) and what it holds beside it (four to twelve). On paper
-   the same document prints black on white, in at most two pages. */
-
-/* what only paper needs (the addresses in the letterhead, the closing line) */
-.inPrint {
+.paper {
   display: none;
 }
-
-/* ---------- on a screen the document is one leaf: a sheet of its own paper lying on the page ---------- */
-@media screen {
-  .cv {
-    --gutter: clamp(1.125rem, 3.2vw, 3rem);
-    width: min(100% - 2 * clamp(1rem, 4vw, 4rem), 76rem);
-    margin: clamp(1.25rem, 2.5vw, 2rem) auto 0;
-    padding-block: clamp(1.5rem, 3vw, 2.75rem);
-    background: var(--leaf);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    box-shadow: var(--shadow-leaf);
-  }
-  .cv :global(.row) {
-    max-width: none;
-  }
-  .cv :global(.sec--first) {
-    padding-top: 0;
-  }
+.timeline,
+.back {
+  display: none;
 }
-
-/* ---------- the letterhead: the first row under the mist ---------- */
-.head {
-  row-gap: var(--s-4);
-  align-items: end;
-  padding-bottom: clamp(1rem, 1.8vw, 1.5rem);
-}
-.who {
-  grid-column: 1 / span 8;
-}
-.name {
-  max-width: none;
-  margin-left: -0.03em;
-}
-.cv .facts {
-  margin-top: var(--s-3);
-  color: var(--ink-2);
-}
-/* a run of short items with a middle dot between them. Each item carries its dot in its own left padding, pulled
-   back by as much, so an item that starts a line (the first, or one after a wrap) puts its dot just outside the
-   run's left edge, where the run clips it: no line ever begins or ends on a dot, at any width. In the flow and
-   unpositioned (see "Paper", below). Its padding is room inside the clip for a focus ring and a link's reach. */
-.cv .dots {
-  --dot: 1.9em;
+.tools,
+.foot {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--dot);
-  margin: calc(var(--s-3) - 0.875rem) -6px -0.875rem;
-  padding: 0.875rem 6px;
-  overflow: clip;
-}
-.dots > li {
-  margin-left: calc(var(--dot) * -1);
-  padding-left: var(--dot);
-}
-.dots > li::before {
-  content: '·';
-  display: inline-block;
-  width: var(--dot);
-  margin-left: calc(var(--dot) * -1);
-  text-align: center;
-  color: var(--ink-4);
-}
-/* (a link in that line is small type: its reach is 44 px tall all the same, without moving a line) */
-.facts a {
-  padding-block: 0.875rem;
-}
-/* at the right: the PDF, the JSON, and the date */
-.side {
-  grid-column: 10 / -1;
-  display: grid;
-  justify-items: start;
-}
-.also {
-  display: flex;
   flex-wrap: wrap;
-  column-gap: var(--s-5);
+  column-gap: clamp(1.25rem, 2.3vw, 2.5rem);
+  font-size: clamp(0.9375rem, 1.18vw, 1.1875rem);
+  padding-top: clamp(0.375rem, 0.92vw, 1rem);
+  border-top: 1px solid var(--line-2);
 }
-.also a {
+.tools a,
+.tools button,
+.foot a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
 }
-
-/* ---------- a section: a firm rule over it, its name in the rail, what it holds beside it ---------- */
-.sec {
-  row-gap: var(--s-4);
-  align-items: start;
-  padding-block: clamp(1.75rem, 3vw, 2.75rem);
+.tools .paper {
+  display: none;
 }
-.sec::before {
-  content: '';
-  grid-column: 1 / -1;
-  margin-top: calc(clamp(1.75rem, 3vw, 2.75rem) * -1);
-  margin-bottom: clamp(0.5rem, 1.4vw, 1.25rem);
-  border-top: 1px solid var(--line-2);
+.tools button {
+  min-width: 2.75rem;
+  justify-content: center;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-2);
 }
-.sec:last-of-type {
-  padding-bottom: clamp(3rem, 6.4vw, 5rem);
+.tools button:hover {
+  color: var(--indigo);
+  text-decoration-color: currentColor;
 }
-.secName {
-  grid-column: 1 / span 3;
-  font: 500 clamp(1.25rem, 1.6vw, 1.5rem) / 1.2 var(--font-ink);
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  font-synthesis: none;
+.tools .pdf,
+.tools button {
+  font-weight: 550;
 }
-.body {
-  grid-column: 4 / -1;
-  min-width: 0;
+.pdf {
+  margin-inline-start: auto;
 }
-
-/* Summary: the opening */
-.cv .opening {
-  max-width: 44rem;
-}
-
-/* Technical Skills: a ruled row a group, its name, then its tools */
-.skills {
+.entry,
+.cv dl > div,
+.certs li {
   display: grid;
-}
-.skill {
-  display: grid;
-  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
-  column-gap: var(--gap);
+  grid-template-columns: 26% minmax(0, 1fr);
   align-items: baseline;
-  padding-block: var(--s-3);
 }
-.skill + .skill {
-  border-top: 1px solid var(--line);
-}
-.skill:first-child {
-  padding-top: 0.125rem;
-}
-.skill dt {
+.date,
+.certs time,
+.org,
+.cv dt {
   color: var(--ink-3);
+  font-size: clamp(0.9375rem, 1.2vw, 1.1875rem);
 }
-.skill dd {
-  font-size: var(--t-small);
-  line-height: 1.58;
-  color: var(--ink);
+.date {
+  grid-column: 1;
+  grid-row: 1;
+  font-variant-numeric: tabular-nums;
+}
+.entry :is(h3, ul, .org, .honours) {
+  grid-column: 2;
+}
+.entry h3 {
+  font-size: clamp(1.25rem, 1.75vw, 1.8125rem);
+  font-weight: 600;
+  letter-spacing: -0.026em;
+  line-height: 1.29;
+  text-wrap: pretty;
+}
+.org {
+  margin-top: 0.3rem;
 }
 
-/* Experience: each employer once, its roles stacked under it; a line of two ends: what, and where or when */
-.employer + .employer {
-  margin-top: var(--s-6);
-  padding-top: var(--s-5);
-  border-top: 1px solid var(--line);
-}
-.lineOf {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  column-gap: var(--s-5);
-  row-gap: var(--s-1);
-}
-.employerName {
-  font: 500 1.1875rem / 1.3 var(--font-text);
-  letter-spacing: -0.008em;
-  color: var(--ink);
-}
-.cv .right {
+.points,
+.honours,
+.cv dd,
+.certs li {
   color: var(--ink-2);
-  white-space: nowrap;
-}
-.roles {
-  margin-top: var(--s-4);
-}
-.role + .role {
-  margin-top: var(--s-5);
-}
-.position {
-  font: 500 1.0625rem / 1.35 var(--font-text);
-  color: var(--ink);
-}
-.points {
-  margin-top: var(--s-3);
-  padding: 0;
-  list-style: none;
-  font-size: var(--t-small);
+  font-size: var(--reading);
   line-height: 1.58;
-  color: var(--ink-2);
 }
-.pointsTwo {
-  columns: 2;
-  column-gap: var(--s-6);
+.points,
+.honours {
+  margin-top: 1.05em;
 }
-/* a highlight's marker: one short stroke hung in the indent, quiet. A border, so paper prints it; in the flow and
-   unpositioned, so the printed text keeps the document's order (see "Paper", below) */
 .points li {
-  padding-left: 1.5rem;
-  text-indent: -1.5rem;
-  max-width: 68ch;
-  break-inside: avoid;
-}
-.points li + li {
-  margin-top: var(--s-3);
+  padding-inline-start: 1.25em;
+  text-indent: -1.25em;
+  max-width: 80ch;
 }
 .points li::before {
   content: '';
   display: inline-block;
-  width: 0.75rem;
-  margin-right: 0.75rem;
-  vertical-align: 0.3em;
-  border-top: 1px solid var(--line-2);
+  vertical-align: 0.29em;
+  width: 0.65em;
+  margin-right: 0.6em;
+  border-top: 1px solid var(--ink-4);
 }
-/* a highlight that opens on an award carries the award's mark, as the terraces draw it */
-@media screen {
-  .points li.award::before {
-    width: 0.4375rem;
-    height: 0.4375rem;
-    margin-right: 1.0625rem;
-    margin-left: 0.15rem;
-    vertical-align: 0.08em;
-    border: 0;
-    border-radius: 50%;
-    background: var(--indigo);
-  }
+.points li.award::before {
+  width: 0.4em;
+  margin-right: 0.85em;
+  height: 0.4em;
+  border-top: 0;
+  border-radius: 50%;
+  background: var(--indigo);
+  vertical-align: 0.12em;
 }
-
-/* the record's counts, inked: in the opening and a role's highlights, each result stands in the painting's own
-   face, a shade darker, over a dab of azurite (as the site's large figures stand), so an eye running down the page
-   finds the numbers and a reader reads straight through them */
-@media screen {
-  .opening b,
-  .points b {
-    position: relative;
-    isolation: isolate;
-    font-family: var(--font-ink);
-    font-weight: 500;
-    font-size: 1.1em;
-    line-height: 1;
-    letter-spacing: -0.012em;
-    font-variant-numeric: lining-nums;
-    font-synthesis: none;
-    color: var(--ink);
-    white-space: nowrap;
-  }
-  .opening b::before,
-  .points b::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0.12em -0.16em -0.04em -0.12em;
-    border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
-    background: radial-gradient(closest-side, rgb(46 121 176 / 0.16), rgb(46 121 176 / 0.06) 70%, rgb(46 121 176 / 0));
-  }
+.points li + li {
+  margin-top: 0.8em;
 }
-
-/* Education: the school and where, the degree and when, the honours */
-.honours {
-  margin-top: var(--s-2);
-  color: var(--ink-2);
+.points b {
+  font-weight: 600;
+  color: var(--indigo);
+  white-space: nowrap;
 }
-
-/* Certifications: one a line */
-.certs {
-  font-size: var(--t-small);
-  line-height: 1.58;
-  color: var(--ink);
+.entry + .entry {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(1.5rem, 2.5vw, 2.75rem);
+  margin-top: clamp(1.5rem, 2.5vw, 2.75rem);
 }
+.cv dl > div + div,
 .certs li + li {
-  margin-top: var(--s-2);
+  border-top: 1px solid var(--line);
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
 }
-
+.cv dt {
+  padding-right: 1rem;
+}
 .foot {
-  display: none;
+  margin-top: var(--space);
+  color: var(--ink-3);
+  font-size: var(--caption);
+  border-color: var(--line);
+}
+.foot p {
+  margin-right: auto;
 }
 
-/* ---------- tablets: the section's name over what it holds; a role's highlights run in one column ---------- */
-@media screen and (max-width: 61.99rem) {
-  .who,
-  .side {
-    grid-column: 1 / -1;
+@media screen and (max-width: 55rem) {
+  .entry,
+  .cv dl > div,
+  .certs li {
+    grid-template-columns: 31% minmax(0, 1fr);
   }
-  .side {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--s-6);
+}
+@media screen and (max-width: 40rem) {
+  .tools,
+  .foot {
+    column-gap: 1.25rem;
   }
-  .facts a {
+  .entry,
+  .cv dl > div {
+    display: block;
+  }
+  .date {
+    margin-bottom: 0.45rem;
+  }
+  .cv dt {
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+  .certs li {
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+  }
+  .foot p {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+}
+@media screen and (max-width: 22rem) {
+  .tools {
+    column-gap: 0.875rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media screen {
+  .cv .opening {
+    display: block;
+    margin-bottom: 0.8rem;
+  }
+  .cv .opening h1 {
+    font-size: var(--signature-size);
+    font-style: italic;
+    letter-spacing: -0.027em;
+  }
+  .cv .tools {
+    padding-top: 0.24rem;
+  }
+  .cv section {
+    margin-top: clamp(2rem, 3.8vw, 4rem);
+  }
+  .cv :global(.section-rule) {
+    margin-bottom: clamp(1.25rem, 1.95vw, 2.375rem);
+  }
+  .cv :global(.section-name) {
+    font-size: clamp(1.625rem, 2.18vw, 2.25rem);
+  }
+  .cv .experience {
+    margin-top: 1.28rem;
+  }
+  .cv .experience :global(.section-rule) {
+    margin-bottom: 0.85rem;
+  }
+  .cv .experience h2 {
+    font: 550 clamp(0.8125rem, 1vw, 1rem)/1.4 var(--font-text);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .timeline,
+  .entry:has(:is(:target, [data-return-target])) .back,
+  .cv h2:is(:target, [data-return-target]) + .back {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    padding-block: 0;
+    font: 500 var(--caption)/1.35 var(--font-text);
+    color: var(--indigo);
   }
-  .secName,
-  .body {
-    grid-column: 1 / -1;
+  .timeline,
+  .cv h2:is(:target, [data-return-target]) + .back {
+    position: relative;
+    margin-block: -0.7rem;
   }
-  .sec {
-    row-gap: var(--s-3);
+  /* A link back to the selected step sits on the existing separator. Leave the
+     reader's place intact when choosing another entry or using browser Back. */
+  .experience .entry + .entry {
+    position: relative;
   }
-  .pointsTwo {
-    columns: auto;
+  .entry .back {
+    position: absolute;
+    right: 0;
+    top: 0;
+    transform: translateY(-50%);
+    padding-left: 0.875rem;
+    color: var(--indigo);
+    background-color: var(--paper);
+  }
+  .experience h3 {
+    scroll-margin-top: clamp(1.5rem, 2.5vw, 2.75rem);
+  }
+  .experience .award {
+    scroll-margin-top: clamp(4rem, 5.8vw, 6rem);
+  }
+  .experience > :global(.section-rule) + .entry .award {
+    scroll-margin-top: clamp(7.75rem, 9.4vw, 10rem);
+  }
+  .entry h3:is(:target, [data-return-target]),
+  .cv h2:is(:target, [data-return-target]),
+  .points li.award:is(:target, [data-return-target]) {
+    color: var(--indigo);
+  }
+  .points li.award:is(:target, [data-return-target]) {
+    background: linear-gradient(to right, var(--wash), transparent);
+  }
+  .points li.award:is(:target, [data-return-target])::before {
+    outline: 1px solid var(--indigo);
+    outline-offset: 3px;
+  }
+  .experience > :global(.section-rule) + .entry h3 {
+    font: 500 clamp(1.6875rem, 2.31vw, 2.3125rem)/1.14 var(--font-ink);
+    letter-spacing: -0.033em;
+  }
+  .experience .secondary {
+    display: block;
+    font: 500 clamp(1.0625rem, 1.37vw, 1.375rem)/1.35 var(--font-text);
+    letter-spacing: -0.014em;
+    margin-top: 0.42rem;
+    color: var(--ink-2);
+  }
+  .experience .divider {
+    display: none;
+  }
+  .experience .date {
+    line-height: 1.4;
+  }
+  .experience .org {
+    color: var(--ink-2);
+    font-weight: 550;
+  }
+  .points {
+    margin-top: 0.77em;
+  }
+  .points li {
+    text-wrap: pretty;
+  }
+  .points li.award {
+    color: var(--ink);
+  }
+  .points li.award > b:first-child {
+    white-space: normal;
+    color: inherit;
+  }
+  .points a {
+    white-space: nowrap;
+  }
+  .cv .summary {
+    border-top: 1px solid var(--line-2);
+    padding-top: clamp(1.5rem, 2.2vw, 2.5rem);
+    margin-top: clamp(2rem, 4vw, 4.5rem);
+  }
+  .summary h2 {
+    font: 500 clamp(1.625rem, 2.18vw, 2.25rem)/1.17 var(--font-ink);
+    letter-spacing: -0.047em;
+    margin-bottom: 1rem;
+  }
+  .summary p {
+    max-width: 68ch;
+    font: 500 clamp(1.15rem, 1.5vw, 1.5rem)/1.53 var(--font-ink);
+    letter-spacing: -0.015em;
   }
 }
-
-/* ---------- phones: a skill group's name over its tools ---------- */
-@media screen and (max-width: 39.99rem) {
-  /* the letterhead's record line breaks where it means to: where and the email, then the two profiles (an empty
-     item as wide as the line, ordered between them) */
-  .facts::after {
-    content: '';
-    flex-basis: 100%;
-    order: 1;
+@media screen and (min-width: 47rem) {
+  .cv > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: 4%;
+    align-items: center;
   }
-  .facts .profile {
-    order: 2;
+  .cv .opening {
+    margin: 0;
   }
-  .skill {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--s-1);
+  .cv .tools {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: clamp(1.2rem, 2.9vw, 3.25rem);
+    padding: 0;
+    border: 0;
+    font-size: clamp(1rem, 1.32vw, 1.25rem);
+  }
+  .cv .tools a:first-child {
+    border: 0;
+    width: auto;
+    margin-right: clamp(0rem, 3.4vw, 4rem);
+  }
+  .cv .tools .pdf {
+    margin: 0;
+  }
+  .cv .experience {
+    display: grid;
+    grid-template-columns: 29% minmax(0, 1fr);
+    align-items: start;
+    margin-top: clamp(1.75rem, 2.5vw, 2.75rem);
+    padding-top: clamp(1.5rem, 2.2vw, 2.5rem);
+    border-top: 1px solid var(--line-2);
+  }
+  .cv .experience :global(.section-rule) {
+    grid-area: 1/1;
+    margin: 0;
+    padding-top: 0.64rem;
+  }
+  .experience :global(.section-rule)::after {
+    display: none;
+  }
+  /* Only the first entry shares the section's grid. The heading, dates and employer line up with the title. */
+  .experience > :global(.section-rule) + .entry {
+    display: contents;
+  }
+  .experience > :global(.section-rule) + .entry .date {
+    grid-area: 2/1;
+    margin-top: 0.63rem;
+  }
+  .experience > :global(.section-rule) + .entry .org {
+    grid-area: 3/1;
+    margin-top: 0.28rem;
+  }
+  .experience > :global(.section-rule) + .entry h3 {
+    grid-area: 1/2/4;
+  }
+  .experience > :global(.section-rule) + .entry .points {
+    grid-area: 4/2;
+    margin-top: 1.05rem;
+  }
+  .experience .entry + .entry {
+    grid-column: 1/-1;
+    grid-template-columns: 29% minmax(0, 1fr);
+  }
+  .experience .entry + .entry .org {
+    grid-area: 2/1;
+    align-self: start;
+    margin-top: 0.28rem;
+  }
+  .experience .entry + .entry .points {
+    grid-area: 2/2/4;
+  }
+  .experience .entry .points li.award {
+    font: 500 clamp(1.25rem, 1.65vw, 1.6875rem)/1.48 var(--font-ink);
+    letter-spacing: -0.006em;
+    margin-bottom: 1em;
+  }
+  .experience .entry .points li.award b {
+    font-weight: 550;
+  }
+  .experience .entry .points li.award > b:first-child {
+    font-weight: inherit;
+  }
+  .experience .entry .points li.award::before {
+    width: 0.34em;
+    margin-right: 0.91em;
+  }
+  .cv .summary {
+    display: grid;
+    grid-template-columns: 29% 71%;
+  }
+  .cv .entry,
+  .cv dl > div,
+  .cv .certs li {
+    grid-template-columns: 29% minmax(0, 1fr);
   }
 }
-
-/* ==========================================================================
-   Paper: what prints when the page is printed. Letter and A4, at most two pages, black on white: no painting, no
-   drawing, no header, no tail, nothing only a screen can use. Everything stays in the normal flow, unpositioned (a
-   positioned box paints after the rest, and a résumé parser reads the paint order), so the printed text runs in the
-   document's own order. Lengths are the paper's (mm, pt).
-   ========================================================================== */
+@media screen and (width < 47rem) {
+  .experience > :global(.section-rule) + .entry h3 {
+    scroll-margin-top: 2.5rem;
+  }
+  .experience .entry .award,
+  .experience > :global(.section-rule) + .entry .award {
+    scroll-margin-top: 8.9rem;
+  }
+  .experience .entry {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    column-gap: 0.7rem;
+  }
+  .experience .entry h3 {
+    grid-area: 1/1/2/-1;
+  }
+  .experience .entry .org {
+    grid-area: 2/1;
+    margin-top: 0.5rem;
+  }
+  .experience .entry .date {
+    grid-area: 2/2;
+    margin-bottom: 0;
+  }
+  .experience .entry .points {
+    grid-area: 3/1/4/-1;
+  }
+  .experience .entry + .entry .date {
+    grid-area: 2/1/3/-1;
+    margin-top: 0.4rem;
+  }
+  .experience .entry + .entry .org {
+    grid-area: 3/1/4/-1;
+    margin-top: 0.16rem;
+  }
+  .experience .entry + .entry .points {
+    grid-area: 4/1/5/-1;
+  }
+  .experience .points li {
+    padding-left: 1em;
+    text-indent: -1em;
+  }
+  .experience .points li.award::before {
+    width: 0.35em;
+    margin-right: 0.65em;
+  }
+  .experience .points li:not(.award)::before {
+    width: 0.55em;
+    margin-right: 0.45em;
+  }
+  .cv .summary p {
+    font-size: clamp(1.115rem, 4.8vw, 1.3125rem);
+  }
+}
+/* Print the summary first and keep each employer with its title, even at the top of the next page. */
 @media print {
   @page {
     margin: 12mm 15mm;
   }
-
-  :global(html):has(.page) {
-    background: #fff;
-  }
-  :global(html):has(.page) :global(body) {
-    min-height: 0;
-    color: #000;
-    font-size: 9.3pt;
-    line-height: 1.4;
-    word-spacing: 0.02em; /* helps a PDF's text extraction find every space */
-  }
   .page {
     --rail: 32mm;
     --hair: 0.35pt solid #777;
-    min-height: 0;
-    padding-top: 0;
+    color: #000;
+    font-size: 10.6pt;
+    line-height: 1.47;
+    word-spacing: 0.02em;
   }
-  .page :global(.inscription),
-  .page :global(.page-head),
-  .page :global(.band-anchor),
-  .side,
-  .onScreen {
-    display: none !important;
+  .opening p,
+  .tools button,
+  .tools .pdf,
+  .foot a {
+    display: none;
   }
-  .inPrint {
+  .page .paper {
     display: inline;
   }
-  .page :global(.row) {
-    max-width: none;
-    padding-inline: 0;
-    column-gap: 0;
-  }
-  .page :global(a) {
-    color: inherit;
-    text-decoration: none;
-  }
-  .page :global(:is(.rec, .label, .lead, .small, .soft)) {
-    color: #000;
-  }
-  .page :global(:is(p, li, dd)) {
-    orphans: 2;
-    widows: 2;
-  }
-  /* (the counts print in the line's own type) */
   .page b {
     font: inherit;
-  }
-
-  /* the letterhead: the name, then the record line */
-  .cv .head {
-    display: block;
-    padding: 0 0 3.6mm;
-  }
-  .cv .name {
-    margin-left: -0.02em;
-    font-size: 27pt;
-    line-height: 1;
     color: #000;
-  }
-  .cv .facts {
-    margin: 1.8mm 0 0;
-    padding: 0;
-    overflow: visible;
-    font-size: 8pt;
-    line-height: 1.4;
-    color: #000;
-  }
-  .cv .facts > li:first-child {
-    margin-left: 0;
-    padding-left: 0;
-  }
-  .cv .facts > li:first-child::before {
-    content: none;
-  }
-  .dots > li::before {
-    color: #555;
-  }
-
-  /* a section: a hairline, its name in the rail, what it holds beside it */
-  .sec,
-  .sec:last-of-type {
-    grid-template-columns: var(--rail) minmax(0, 1fr);
-    row-gap: 0;
-    padding-block: 3mm 0;
-    border-top: var(--hair);
-  }
-  .sec::before {
-    content: none;
-  }
-  .secName {
-    grid-column: 1;
-    padding-top: 0.3mm;
-    font: 500 7pt / 1.4 var(--font-text);
-    letter-spacing: 0.06em; /* (wider, and a PDF's text comes out as "S U M M A R Y": a résumé parser misses it) */
-    text-transform: uppercase;
-    color: #000;
-    break-after: avoid;
-  }
-  .body {
-    grid-column: 2;
   }
   .cv .opening {
-    max-width: none;
-    font-size: 9.6pt;
-    line-height: 1.44;
-    letter-spacing: 0;
+    display: block;
+    margin: 0;
   }
-
-  .skill {
-    grid-template-columns: 34mm minmax(0, 1fr);
-    column-gap: 3mm;
-    padding-block: 0.5mm;
-    border: 0 !important;
-    break-inside: avoid;
+  .cv .opening h1 {
+    margin-left: -0.02em;
+    font: 500 27pt/1 var(--font-ink);
+    letter-spacing: -0.025em;
   }
-  .skill dt {
-    font-size: 8pt;
-    color: #000;
-  }
-  .skill dd {
-    font-size: 9.3pt;
+  .tools {
+    display: flex;
+    gap: 0;
+    padding: 0;
+    margin: 1.8mm 0 3.6mm;
+    font-size: 8.5pt;
     line-height: 1.4;
+    border: 0;
   }
-
-  .employer + .employer {
-    margin-top: 2.4mm;
-    padding-top: 2mm;
+  .tools a {
+    display: inline;
+    min-height: 0;
+  }
+  .tools .paper::before {
+    content: '·';
+    display: inline-block;
+    text-align: center;
+    width: 1.9em;
+    color: #555;
+  }
+  .record {
+    display: grid;
+  }
+  .summary {
+    order: -1;
+  }
+  .cv section {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    margin: 0;
+    padding-block: 4mm;
+    align-items: start;
     border-top: var(--hair);
   }
-  .employerName {
-    font-size: 10.6pt;
+  .cv :global(.section-rule) {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .cv :global(.section-rule)::after {
+    content: none;
+  }
+  .cv section > :not(:global(.section-rule), h2) {
+    grid-column: 2;
+  }
+  .cv h2 {
     color: #000;
-  }
-  .cv .right {
-    font-size: 8pt;
-    color: #000;
-  }
-  .roles {
-    margin-top: 1mm;
-  }
-  .role {
-    break-inside: avoid;
-  }
-  .role + .role {
-    margin-top: 2mm;
-  }
-  .position {
-    font-size: 9.8pt;
-    line-height: 1.3;
+    padding-top: 0.3mm;
+    margin: 0;
+    font: 600 8.5pt/1.4 var(--font-text);
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
     break-after: avoid;
   }
-  .points,
-  .pointsTwo {
-    columns: auto;
-    margin-top: 0.8mm;
-    font-size: 9.3pt;
-    line-height: 1.4;
+  .summary p {
+    max-width: none;
+    font: 400 11.2pt/1.5 var(--font-text);
+    letter-spacing: 0;
+  }
+  .cv dl > div,
+  .cv dl > div + div {
+    grid-template-columns: 34mm minmax(0, 1fr);
+    column-gap: 3mm;
+    padding-block: 1mm;
+    margin: 0;
+    border: 0;
+    break-inside: avoid;
+  }
+  .cv dt {
+    font-weight: 550;
+  }
+  .cv dt,
+  .cv .date {
+    font-size: 9pt;
     color: #000;
+    padding: 0;
+  }
+  .entry {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 3mm;
+    break-inside: avoid;
+  }
+  .entry + .entry {
+    padding: 0;
+    margin: 5.5mm 0 0;
+    border: 0;
+  }
+  .org {
+    order: -2;
+    flex-basis: 100%;
+    font-weight: 600;
+    font-size: 13pt;
+    color: #000;
+    line-height: 1.3;
+    margin: 0 0 1mm;
+  }
+  .entry h3 {
+    order: -1;
+    font-size: 11.25pt;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: 0;
+    margin-right: auto;
+  }
+  .points,
+  .cv dd,
+  .certs li,
+  .honours {
+    font-size: 11.2pt;
+    line-height: 1.5;
+    color: #000;
+  }
+  .points,
+  .honours {
+    flex-basis: 100%;
+    margin-top: 0.8mm;
   }
   .points li {
     max-width: none;
@@ -500,29 +631,48 @@
     text-indent: -4mm;
   }
   .points li + li {
-    margin-top: 0.6mm;
+    margin-top: 1.95mm;
   }
-  .points li::before {
+  .points li::before,
+  .points li.award::before {
     width: 2mm;
+    height: 0;
     margin-right: 2mm;
+    vertical-align: 0.3em;
     border-top: 0.5pt solid #555;
+    border-radius: 0;
   }
-  .honours,
-  .certs {
-    margin-top: 0.6mm;
-    font-size: 9.3pt;
-    color: #000;
+  .cv .points a {
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    text-decoration-thickness: 0.5pt;
+  }
+  .certs li {
+    display: block;
+    break-inside: avoid;
+  }
+  .certs time {
+    margin-right: 2mm;
+    font-variant-numeric: tabular-nums;
+    font-size: 10.25pt;
+    color: #222;
+  }
+  .points li.award > b:first-child {
+    font-weight: 600;
+    white-space: normal;
   }
   .certs li + li {
-    margin-top: 0.4mm;
+    margin-top: 1mm;
+    padding: 0;
+    border: 0;
   }
-
-  .cv .foot {
+  .foot {
     display: block;
-    margin-top: 5mm;
+    margin-top: 2mm;
     padding-top: 2mm;
     border-top: var(--hair);
-    font-size: 7pt;
+    font-size: 8.25pt;
     color: #333;
     break-inside: avoid;
   }

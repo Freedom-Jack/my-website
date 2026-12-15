@@ -1,123 +1,77 @@
+import { journal } from '@content/journal';
 import { writing } from '@content/pages/writing';
-import { Inscription } from '@/components/page/Inscription';
+import { reviewing } from '@content/personal';
 import { PageMain } from '@/components/page/PageMain';
-import { Go } from '@/components/ui/Go';
-import { longDate } from '@/lib/dates';
-import { Inline, InlineLink } from '@/lib/inline';
-import { NoteList } from './NoteList';
-import { allNotes, featuredNote, noteIndex, type NoteMeta } from './notes';
-import { ASKS, PAGE_SIZE } from './list';
-import { NotePlate, minutes } from './parts';
+import { monthYear, shortMonthYear, longDate } from '@/lib/dates';
+import { byMonth, continuesDay, entries } from './journal';
+import { PictureView } from './PictureView';
 import styles from './writing.module.css';
 
-/** A post's kind and topic, as words ("Experiment · Evaluation"). */
-function Kicker({ note, className }: { note: NoteMeta; className?: string }) {
-  const parts = [note.kind ? writing.kinds[note.kind] : '', note.topic ? writing.topics[note.topic] : ''];
+export function WritingIndex() {
+  const posts = entries(journal, reviewing);
+  const samples = posts.length > 0 && posts.every((entry) => entry.draft);
+  const months = byMonth(posts);
   return (
-    <p className={className}>
-      {parts.filter(Boolean).map((p) => (
-        <span key={p}>{p}</span>
-      ))}
-    </p>
-  );
-}
-
-/** The featured post: its plate (its picture, or its closing line, signed and sealed) beside its title, its line
- *  and the way to it. */
-function Featured({ note }: { note: NoteMeta }) {
-  return (
-    <section className={`row ${styles.featured}`} aria-labelledby="featured-title">
-      <p className={styles.featuredLabel}>{writing.featured}</p>
-      <NotePlate note={note} className={styles.featuredPlate} />
-      <div className={styles.featuredText}>
-        <Kicker note={note} className={styles.kicker} />
-        <h2 className={styles.featuredTitle} id="featured-title">
-          <InlineLink href={note.href} className={styles.titleLink}>
-            {note.title}
-          </InlineLink>
-        </h2>
-        <p className={styles.featuredLine}>
-          <Inline text={note.description} />
-        </p>
-        <p className={styles.meta}>
-          <time dateTime={note.published}>{longDate(note.published)}</time>
-          <span>{minutes(note)}</span>
-        </p>
-        <p>
-          <Go href={note.href} className={styles.go}>
-            {writing.read}
-          </Go>
-        </p>
+    <PageMain page="writing">
+      <div className="folio">
+        <header className={styles.title}>
+          <h1 className="display-title">{writing.title}</h1>
+          {samples && <small>{writing.samples}</small>}
+        </header>
+        {months.length === 0 && (
+          <div className={styles.blank}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- original vector drawing */}
+            <img src="/images/desk/blank.svg" alt="" width="484" height="208" />
+            <p>{writing.empty}</p>
+          </div>
+        )}
+        {months.map(([month, posts]) => (
+          <section className={styles.month} key={month} aria-labelledby={`month-${month}`}>
+            <h2 id={`month-${month}`}>
+              <time dateTime={month}>
+                <i>{monthYear(month).split(' ')[0]}</i> <span>{month.slice(0, 4)}</span>
+              </time>
+            </h2>
+            <div>
+              {posts.map(({ id, date, paragraphs, picture, draft }, i) => (
+                <article
+                  key={id}
+                  id={`entry-${id}`}
+                  data-illustrated={picture ? true : undefined}
+                  data-same-day={continuesDay(posts[i - 1], { date, draft }) || undefined}
+                >
+                  <div className={styles.date} data-draft={draft ? (samples ? 'target' : 'always') : undefined}>
+                    <time dateTime={date} aria-label={longDate(date)}>
+                      <span>{Number(date.slice(-2))}</span> {shortMonthYear(date).slice(0, 3)}
+                    </time>
+                    {draft && <small>{writing.sample}</small>}
+                  </div>
+                  <div className={styles.words}>
+                    {paragraphs.map((p, i) => (
+                      <p key={i}>{p}</p>
+                    ))}
+                  </div>
+                  {picture && (
+                    <figure className={styles.print}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- locally sized image */}
+                      <img
+                        src={picture.src}
+                        width={picture.width}
+                        height={picture.height}
+                        alt={picture.alt}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <figcaption>{picture.caption}</figcaption>
+                      <PictureView picture={picture} date={date} draft={draft} line={paragraphs[0]} />
+                    </figure>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
-    </section>
-  );
-}
-
-/**
- * The Journal (/writing/, and its numbered pages /writing/page/<n>/ for a reader without a script): the lake
- * pavilion, where he writes.
- *
- * Its head, then one post featured (the newest marked `featured`, else the newest): its plate beside its title, its
- * line, its date and the way to it. Then the list, newest first, a row a post: its title alone, then its type,
- * topic, reading time and date; over it how many there are and the order (./NoteList, the page's only script). No
- * filter: Jack's word (2026-12-02), after three of them. The page draws one page of the list (PAGE_SIZE posts), so it
- * weighs the same however many posts there are; every post is in the build's index (/writing/notes.json), which the
- * list asks for only when the reader turns to the order or "Show more". Without a script the numbered pages lead
- * on. Then the feed. Words: content/pages/writing.ts and content/writing/*.mdx.
- */
-/** Before the first paint: an address that asks for another order hides the list until the list has made it
- *  (NoteList), so a shared address never shows the wrong posts first; and shows it anyway after four seconds, should
- *  the script never come. */
-const BEFORE_PAINT = `(function(){if(new RegExp(${JSON.stringify(ASKS.source)}).test(location.search)){var h=document.documentElement;h.classList.add('notes-pending');setTimeout(function(){h.classList.remove('notes-pending')},4000)}})()`;
-
-/** A numbered page's address: the first is the Journal itself. */
-const pageHref = (n: number) => (n <= 1 ? '/writing/' : `/writing/page/${n}/`);
-
-export async function WritingIndex({ page = 1 }: { page?: number } = {}) {
-  const notes = await allNotes();
-  const featured = featuredNote(notes);
-  const { notes: entries, tag } = await noteIndex();
-  const pages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
-  const offset = (page - 1) * PAGE_SIZE;
-
-  return (
-    <PageMain page="writing" className={styles.page}>
-      <Inscription>
-        <h1 className="title" id="writing-title">
-          {writing.title}
-        </h1>
-        <p className={`title__under ${styles.intro}`}>
-          <Inline text={writing.intro} />
-        </p>
-      </Inscription>
-
-      {featured ? <Featured note={featured} /> : null}
-
-      <section className={`row ${styles.all}`} aria-labelledby="all-title">
-        <h2 className={styles.allTitle} id="all-title">
-          {writing.list.title}
-          <sup>{entries.length}</sup>
-        </h2>
-        <script dangerouslySetInnerHTML={{ __html: BEFORE_PAINT }} />
-        <NoteList
-          first={entries.slice(offset, offset + PAGE_SIZE)}
-          offset={offset}
-          total={entries.length}
-          index={`/writing/notes.json?v=${tag}`}
-        >
-          {pages > 1 ? (
-            <nav className={styles.pages} aria-label={writing.list.pages}>
-              {page > 1 ? <a href={pageHref(page - 1)}>{writing.list.newer}</a> : null}
-              {page < pages ? <a href={pageHref(page + 1)}>{writing.list.older}</a> : null}
-            </nav>
-          ) : null}
-          <p className={styles.feed}>
-            <InlineLink href="/writing/feed.xml" className="rec">
-              {writing.feed.link}
-            </InlineLink>
-          </p>
-        </NoteList>
-      </section>
     </PageMain>
   );
 }

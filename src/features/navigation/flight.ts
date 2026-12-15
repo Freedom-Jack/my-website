@@ -1,7 +1,8 @@
 import manifest from '../../../public/scenes/band/manifest.json';
-import { bandFile } from '@/features/landscape/band-files';
+import { bandFile, phoneFrame } from '@/features/landscape/band-files';
+import { spareTransfers } from '@/features/landscape/probe';
 import { quiet } from '@/features/chrome/still';
-import type { PageId } from '@/features/landscape/places';
+import { PLACES, type PageId } from '@/features/landscape/places';
 
 /**
  * The travel between two pages where the engine does not run (phones, tablets, a laptop without a GPU): the whole
@@ -18,7 +19,6 @@ import type { PageId } from '@/features/landscape/places';
 interface Seat {
   left: number;
   inside: number;
-  travel: number;
 }
 interface Transit {
   file: string;
@@ -33,18 +33,27 @@ interface Look {
 }
 const M = manifest as unknown as { transit?: Transit; stills: Partial<Record<PageId, Look>> };
 const T = M.transit;
-const PHONE = '(max-width: 39.99rem)';
 const TABLET = '(max-width: 74.99rem)';
+
+/** Adjacent places share a reach. Across a longer gap, dissolve directly
+ *  between the two views, without visiting any intervening place. */
+export const skipsPlace = (from: number, to: number) => Math.abs(to - from) > 1;
 
 let box: HTMLDivElement | null = null;
 let ready = false;
-let flying: { cancel(): void } | null = null;
+let flying: { cover(): boolean; cancel(): void; pending(): boolean } | null = null;
+
+export const inFlight = () => !!flying;
+export const cancelFlight = () => flying?.cancel();
+// Never let the destination still flash through an unfinished fade-in.
+export const coverFlight = () => flying?.cover() ?? false;
 
 /** Fetch the strip (once), so the first flight has it: called when a visitor first reaches for an in-site link. */
 export function warmFlight() {
-  if (!T || box || typeof document === 'undefined') return;
+  if (!T || box?.isConnected || typeof document === 'undefined' || quiet() || spareTransfers()) return;
   const clip = document.querySelector('.band__clip');
   if (!clip) return;
+  ready = false;
   box = document.createElement('div');
   box.className = 'band__transit';
   box.style.setProperty('--transit-w', String(T.to - T.from));
@@ -56,79 +65,220 @@ export function warmFlight() {
   box.appendChild(img);
   clip.appendChild(box);
   const done = () => {
-    ready = true;
+    if (img.parentElement === box) ready = img.naturalWidth > 0;
   };
   if (typeof img.decode === 'function') img.decode().then(done, done);
   else img.onload = done;
 }
 
-/** Where a page's band looks (world x at its left edge) and how close it stands, `progress` of the way along its
- *  own travel, for this window's width class. */
-function view(page: PageId, progress: number): { u: number; k: number } | null {
+/** Reading changes the strength of the ink. Each place keeps its opening frame. */
+function view(page: PageId): { u: number; k: number } | null {
   const seat = T?.pages[page];
   const still = M.stills[page];
   if (!seat || !still) return null;
-  const look = matchMedia(PHONE).matches ? still.phone.a.x : matchMedia(TABLET).matches ? still.tabletX : 0;
-  return { u: seat.left + look / seat.inside + seat.travel * progress, k: seat.inside };
+  const look = matchMedia(phoneFrame).matches ? still.phone.a.x : matchMedia(TABLET).matches ? still.tabletX : 0;
+  return { u: seat.left + look / seat.inside, k: seat.inside };
 }
 
-/**
- * Fly from one page's place to another's. `progress`: how far the page being left had been read (0..1: its band
- * has travelled that share of its way). Resolves nothing: the strip lets go by itself once the new page's still is
- * on show (components/layout/BandStill).
- */
+/** Keep a resolved gradient at its original size. The new route changes
+ *  the height of the painting, the title bank and sometimes the side wash. */
+function mistLayer(parent: HTMLElement, source: HTMLElement, pseudo?: string) {
+  const style = getComputedStyle(source, pseudo);
+  if (pseudo && style.content === 'none') return;
+  const layer = document.createElement('div');
+  layer.className = 'band__fog';
+  const { left, top, width, height, translate, backgroundImage } = style;
+  Object.assign(layer.style, { position: 'absolute', left, top, width, height, translate, backgroundImage });
+  parent.append(layer);
+  return layer;
+}
+
+/** Hold the previous view, including the mist and the scale at which it
+ *  was being read. No canvas or page content is copied. */
+function departure(el: HTMLElement, from: PageId, to: PageId, scale: number, start: string) {
+  const clip = el.parentElement!;
+  const band = clip.parentElement!;
+  const host = band.parentElement!;
+  const old = host.querySelector<HTMLElement>('.band__departure');
+  const frame = document.createElement('div');
+  frame.className = 'band__departure';
+  frame.dataset.from = from;
+  const scene = document.createElement('div');
+  scene.className = 'band__snapshot';
+  const { left, top, transform, transformOrigin } = getComputedStyle(band);
+  const { width, height } = getComputedStyle(clip);
+  const veil = document.querySelector('.band-veil');
+  const strength = veil ? 1 - Number(getComputedStyle(veil).opacity) : 1;
+  Object.assign(scene.style, { left, top, width, height, transform, transformOrigin, opacity: String(strength) });
+  const ink = document.createElement('div');
+  ink.className = 'band__print';
+  const still = clip.querySelector<HTMLElement>(
+    `.band__still[data-page="${from}"]:not(.is-waiting, [data-underpaint])`,
+  );
+  const reverse = old?.dataset.from === to ? old : null;
+  const opacity = reverse ? 1 - Number(getComputedStyle(reverse).opacity) : 1;
+  if (still && (!flying || old || el.classList.contains('is-direct'))) {
+    ink.style.setProperty('--band-scale', `${scale}px`);
+    ink.style.translate = getComputedStyle(still).translate;
+    for (const part of still.querySelectorAll('picture')) ink.appendChild(part.cloneNode(true));
+  } else {
+    // Interrupted pan or history without a retained still.
+    const style = getComputedStyle(el);
+    ink.style.width = style.width;
+    ink.style.translate = style.translate;
+    ink.style.transformOrigin = style.transformOrigin;
+    ink.style.transform = start;
+    ink.appendChild(el.firstElementChild!.cloneNode(true));
+  }
+  scene.append(ink);
+  mistLayer(scene, clip, '::after');
+  const mist = band.querySelector<HTMLElement>('.band__mist')!;
+  const foot = mistLayer(scene, mist)!;
+  mistLayer(foot, mist, '::before');
+  frame.append(scene);
+  return { frame, host, opacity, reverse };
+}
+
+/** Adjacent pages pan. A larger jump crossfades at the two endpoints.
+ *  In both cases the strip can hold a destination until its tile decodes. */
 export function fly(
   from: PageId,
   to: PageId,
-  { progress = 0, duration = 600 }: { progress?: number; duration?: number } = {},
+  { history = false, duration = 600 }: { history?: boolean; duration?: number } = {},
 ) {
-  if (!T || quiet()) return;
-  if (!box) warmFlight();
-  const a = view(from, Math.min(1, Math.max(0, progress)));
-  const b = view(to, 0);
+  if (!T || quiet() || spareTransfers()) return cancelFlight();
+  if (!box?.isConnected) warmFlight();
   const el = box;
   const img = el?.firstElementChild as HTMLElement | null;
   // (no strip yet, or a place off the strip: the stills simply change over)
-  if (!el || !img || !ready || !a || !b || typeof el.animate !== 'function') return;
+  if (!el || !img || !ready || typeof el.animate !== 'function') return cancelFlight();
   const span = T.to - T.from;
-  const s = img.offsetWidth / span; // px per stretch, as laid out (before the band's own scale)
-  if (!(s > 0)) return;
-  const reach = innerWidth / s; // the window's width in stretches, at full size
-  if (a.u < T.from || b.u < T.from || a.u + reach / a.k > T.to || b.u + reach / b.k > T.to) return;
-  flying?.cancel();
+  const stripWidth = img.offsetWidth;
+  const frameWidth = innerWidth;
+  const s = stripWidth / span; // px per stretch, as laid out (before the band's own scale)
+  const a = view(from);
+  const b = view(to);
+  if (!(s > 0) || !a || !b) return cancelFlight();
+  const width = parseFloat(getComputedStyle(el).getPropertyValue('--band-span')) || innerWidth;
+  const reach = width / s; // the visible width in stretches, at full size
+  if (a.u < T.from || b.u < T.from || a.u + reach / a.k > T.to || b.u + reach / b.k > T.to) return cancelFlight();
   const at = (v: { u: number; k: number }) =>
-    `translate3d(${(-(v.u - T.from) * s * v.k).toFixed(2)}px, 0, 0) scale(${v.k})`;
-  const move = el.animate([{ transform: at(a) }, { transform: at(b) }], {
-    duration,
+    `translate3d(${((-(v.u - T.from) * v.k * 100) / span).toFixed(6)}%, 0, 0) scale(${v.k})`;
+  // Another press can arrive mid-pan or during the fade. Read both values before cancelling the old
+  // animations. The page underneath may already have changed, so its seat is no longer where we are.
+  // A requested jump has no visible destination until commit. If the
+  // reader changes their mind, resume at the picture still in front of them.
+  const pending = flying?.pending();
+  if (pending && from === to) return cancelFlight();
+  const current = flying && !pending ? getComputedStyle(el) : null;
+  const dissolve = skipsPlace(PLACES[from].stretch, PLACES[to].stretch);
+  const start = current?.transform ?? at(a);
+  const opacity = current ? Number(current.opacity) : 0;
+  const leaving = dissolve ? departure(el, from, to, s, start) : null;
+  cancelFlight();
+  // Reuse the outgoing picture while the reverse request is pending.
+  // Removing it a frame early would briefly show the other place at full strength.
+  if (leaving?.reverse) {
+    leaving.reverse.style.opacity = String(1 - leaving.opacity);
+    leaving.host.append(leaving.reverse);
+  }
+  const target = at(b);
+  el.classList.toggle('is-direct', dissolve);
+  const move = el.animate([{ transform: dissolve ? target : start }, { transform: target }], {
+    duration: dissolve ? 0 : duration,
     easing: 'cubic-bezier(.45, .05, .2, 1)',
     fill: 'forwards',
   });
-  const show = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, easing: 'linear', fill: 'forwards' });
+  const show = el.animate([{ opacity: dissolve ? 0 : opacity }, { opacity: 1 }], {
+    duration: history ? 0 : 110,
+    easing: 'linear',
+    fill: 'forwards',
+  });
+  let fade: Animation | undefined;
+  const cover = () => {
+    if (fade) return true;
+    show.finish();
+    if (!leaving) return false;
+    leaving.reverse?.remove();
+    leaving.host.append(leaving.frame);
+    fade = leaving.frame.animate([{ opacity: leaving.opacity }, { opacity: 0 }], {
+      duration: 310,
+      easing: 'ease-in-out',
+      fill: 'forwards',
+    });
+    void fade.finished.then(
+      () => leaving.frame.remove(),
+      () => {},
+    );
+    return true;
+  };
+  if (dissolve && !history) {
+    // The request can be slow. Do not change the scene until the route commits.
+    show.pause();
+    show.currentTime = 0;
+  }
   el.classList.add('is-flying');
+  if (history) cover();
+  let hide: Animation | undefined;
+  let waiting: MutationObserver | undefined;
   let over = false;
   const end = () => {
     if (over) return;
     over = true;
+    waiting?.disconnect();
+    removeEventListener('resize', resize);
     move.cancel();
     show.cancel();
-    el.classList.remove('is-flying');
+    hide?.cancel();
+    fade?.cancel();
+    leaving?.frame.remove();
+    leaving?.reverse?.remove();
+    el.classList.remove('is-flying', 'is-direct');
     if (flying === me) flying = null;
   };
-  const me = { cancel: end };
+  // A rotation invalidates both endpoints. Fall back to the responsive
+  // still. A mobile address bar moving on its own keeps the same frame.
+  const resize = () => {
+    if (innerWidth !== frameWidth || img.offsetWidth !== stripWidth) end();
+  };
+  addEventListener('resize', resize);
+  const me = { cover, cancel: end, pending: () => dissolve && !fade };
   flying = me;
-  // arrived: wait (briefly) for the new page's still to be the one on show, then let go
-  void move.finished.then(async () => {
-    const until = performance.now() + 1500;
-    const shown = () => !!document.querySelector(`.band__still[data-page="${to}"]:not(.is-waiting)`);
-    while (!over && !shown() && performance.now() < until) await new Promise((r) => requestAnimationFrame(r));
+  // Keep the arrived view until the right sheet is actually visible. A
+  // timer would show the previous page again on a slow connection. While
+  // waiting for a response or decode we need no animation frames at all.
+  const reveal = async () => {
+    if (over || !el.parentElement?.querySelector(`.band__still[data-page="${to}"]:not(.is-waiting)`)) return;
+    waiting?.disconnect();
+    if (fade) {
+      // The strip only fills in for a late tile. Uncover the real picture
+      // under the outgoing view, with no second fade at the water's edge.
+      show.cancel();
+      void fade.finished.then(end, end);
+      return;
+    }
+    // On a slow response, the new waterline may still be settling after
+    // the horizontal trip. Let it meet the still before handing over.
+    const settling = el
+      .getAnimations()
+      .filter((a) => 'transitionProperty' in a && a.transitionProperty === 'translate');
+    if (settling.length) await Promise.allSettled(settling.map((a) => a.finished));
     if (over) return;
-    const hide = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'linear', fill: 'forwards' });
-    void hide.finished.then(
-      () => {
-        hide.cancel();
-        end();
-      },
-      () => end(),
-    );
+    hide = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 220,
+      easing: 'linear',
+      fill: 'forwards',
+    });
+    void hide.finished.then(end, end);
+  };
+  void move.finished.then(() => {
+    if (over || !el.parentElement) return end();
+    waiting = new MutationObserver(() => void reveal());
+    waiting.observe(el.parentElement, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['class', 'data-page'],
+    });
+    void reveal();
   }, end);
 }

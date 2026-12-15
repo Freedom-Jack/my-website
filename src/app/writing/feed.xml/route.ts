@@ -1,3 +1,5 @@
+import { journal } from '@content/journal';
+import { feedEntries } from '@/features/writing/journal';
 import { writing } from '@content/pages/writing';
 import { site } from '@content/site';
 import { allNotes } from '@/features/writing/notes';
@@ -10,7 +12,9 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const rfc822 = (iso: string) => new Date(`${iso}T12:00:00Z`).toUTCString();
 
 export async function GET() {
-  const notes = await allNotes();
+  const notes = [...feedEntries(journal), ...(await allNotes()).filter((n) => !n.draft)].sort((a, b) =>
+    b.published.localeCompare(a.published),
+  );
   const items = notes
     .map(
       (n) => `    <item>

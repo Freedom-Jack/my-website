@@ -16,10 +16,15 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { meta } = await loadNote(slug);
-  return pageMetadata({ title: `${site.searchName} · ${meta.title}`, description: meta.metaDescription }, meta.href, {
-    type: 'article',
-    title: meta.title,
-  });
+  const data = pageMetadata(
+    { title: `${site.searchName} · ${meta.title}`, description: meta.metaDescription },
+    meta.href,
+    {
+      type: 'article',
+      title: meta.title,
+    },
+  );
+  return meta.draft ? { ...data, robots: { index: false, follow: false } } : data;
 }
 
 export default async function Page({ params }: Props) {

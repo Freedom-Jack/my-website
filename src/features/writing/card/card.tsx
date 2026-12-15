@@ -11,7 +11,7 @@ import { commitSealSvg, xuSealSvg } from '../seal-cut';
 
 /**
  * A note's link preview (/writing/<slug>/og.png, 1200 × 630), made from the note alone when the site is built:
- * a piece of its scroll, as on Writing. The silk mount; the lake where he writes (the Writing still, cut from the
+ * a piece of its scroll, as on Writing. The silk mount; the lake in the painting (the Writing still, cut from the
  * engine), a strip of silk with a seal riding it; then the note's sheet: its number, its title in the ink, what it
  * is about and where it came from, his name and the days of the work, and its seals (his own, and one carved from
  * each commit). Nothing is lettered on the painting itself. Its LinkedIn slides are tools/slides.ts's.
@@ -57,14 +57,22 @@ const SILK = svg(
 const W = 1200;
 const H = 630;
 const MOUNT = 22; // the silk above and below
-const LAKE_W = 430;
+const LAKE_W = 350;
 const SEP = 18;
 const END = 18;
 
-/** A title's size: the largest of `sizes` at which it holds `lines` lines across `width` (the face's letters run
- *  about 0.46 em on average, and a line breaks only between words: count 85 % of the width), else the smallest. */
-function titleSize(t: string, sizes: number[], width: number, lines: number) {
-  return sizes.find((px) => Math.ceil((t.length * 0.46 * px) / (width * 0.85)) <= lines) ?? sizes.at(-1)!;
+/** Allow for three lines, keeping the longest word whole where possible. A long identifier
+ *  can wrap at the smallest size. The estimate uses this face's average letter width. */
+function titleStyle(title: string, width: number) {
+  const longest = Math.max(...title.split(/[\s-]+/).map((word) => word.length));
+  const em = Math.max(longest, title.length / (3 * 0.85)) * 0.56;
+  const fontSize = [72, 62, 54, 48, 42].find((px) => em * px <= width) ?? 38;
+  return {
+    width,
+    fontSize,
+    textWrap: 'balance',
+    wordBreak: longest * 0.56 * fontSize > width ? 'break-word' : 'normal',
+  } as const;
 }
 
 /** A window on the lake, `w × h`, the still scaled `s`, centred on the note's own view along the shore. */
@@ -104,6 +112,9 @@ const Label = ({ children, size }: { children: React.ReactNode; size: number }) 
 export function wideCard(n: NoteMeta): ImageResponse {
   const inner = H - MOUNT * 2;
   const sheetW = W - LAKE_W - SEP - END;
+  // Keep the words inside the centre square when a compact preview crops the sides.
+  const inset = 52;
+  const textWidth = (W + H) / 2 - LAKE_W - SEP - inset - 28;
   const record = [
     n.topic ? writing.topics[n.topic] : '',
     n.from ? `${writing.from} ${n.from.repo} ${commitSpan(n)}`.trim() : '',
@@ -148,7 +159,7 @@ export function wideCard(n: NoteMeta): ImageResponse {
             flexDirection: 'column',
             position: 'relative',
             width: sheetW,
-            padding: '44px 48px 40px 52px',
+            padding: `44px 48px 40px ${inset}px`,
             backgroundColor: C.tone,
             backgroundImage: `url(${TOOTH})`,
             backgroundSize: '256px 256px',
@@ -165,7 +176,7 @@ export function wideCard(n: NoteMeta): ImageResponse {
               display: 'flex',
               marginTop: 22,
               fontFamily: 'Ink',
-              fontSize: titleSize(n.title, [58, 52, 46, 40], sheetW - 100, 3),
+              ...titleStyle(n.title, textWidth),
               lineHeight: 1.1,
               letterSpacing: '-0.012em',
               color: C.ink,
@@ -174,7 +185,16 @@ export function wideCard(n: NoteMeta): ImageResponse {
             {n.title}
           </div>
           {record ? (
-            <div style={{ display: 'flex', marginTop: 18, fontFamily: 'Text', fontSize: 18, color: C.ink3 }}>
+            <div
+              style={{
+                display: 'flex',
+                width: textWidth,
+                marginTop: 18,
+                fontFamily: 'Text',
+                fontSize: 18,
+                color: C.ink3,
+              }}
+            >
               {record}
             </div>
           ) : null}
@@ -182,7 +202,7 @@ export function wideCard(n: NoteMeta): ImageResponse {
             style={{
               display: 'flex',
               position: 'absolute',
-              left: 52,
+              left: inset,
               right: 48,
               bottom: 40,
               alignItems: 'flex-end',
@@ -190,16 +210,16 @@ export function wideCard(n: NoteMeta): ImageResponse {
             }}
           >
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', fontFamily: 'Ink', fontSize: 26, color: C.ink }}>{site.name}</div>
+              <div style={{ display: 'flex', fontFamily: 'Ink', fontSize: 30, color: C.ink }}>{site.name}</div>
               <div style={{ display: 'flex', marginTop: 6, fontFamily: 'Text', fontSize: 16, color: C.ink3 }}>
                 {n.from ? `${writing.after} ${workDays(n)}` : workDays(n)}
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
               {seal(svg(xuSealSvg(128)), 56, -2)}
               {(n.from?.commits ?? []).map((c, i) => (
                 <div key={c.sha} style={{ display: 'flex' }}>
-                  {seal(svg(commitSealSvg(c.sha, 160)), 72, i % 2 ? 1.5 : -1)}
+                  {seal(svg(commitSealSvg(c.sha, 160)), 64, i % 2 ? 1.5 : -1)}
                 </div>
               ))}
             </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { motion } from '@content/actions';
 import { isStill, setStill } from '@/features/chrome/still';
 
 const subscribe = (fn: () => void) => {
@@ -8,23 +9,21 @@ const subscribe = (fn: () => void) => {
   return () => document.removeEventListener('ink:still', fn);
 };
 
-/**
- * The tail's "Still the landscape": a toggle (aria-pressed) whose label never changes. Hidden without JS (it does
- * nothing without it).
- */
-export function StillToggle({ hint }: { hint: string }) {
-  const on = useSyncExternalStore(subscribe, isStill, () => false);
+export function StillToggle() {
+  const paused = useSyncExternalStore(subscribe, isStill, () => false);
+  const hint = paused ? motion.paused : motion.hint;
   return (
     <>
       <button
         className="still-toggle"
+        data-js-only
         type="button"
-        aria-pressed={on}
+        data-paused={paused || undefined}
         aria-describedby="still-hint"
         title={hint}
-        onClick={() => setStill(!on)}
+        onClick={() => setStill(!paused)}
       >
-        Still the landscape
+        {paused ? motion.resume : motion.pause}
       </button>
       <span className="visually-hidden" id="still-hint">
         {hint}

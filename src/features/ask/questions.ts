@@ -1,273 +1,41 @@
 /**
- * The questions each line of the site answers ("Ask the painting"; read by tools/build-ask.ts into the index).
+ * The questions each line of the site answers (Work search; read by tools/build-ask.ts into the index).
  *
  * A small embedding model is far better at "are these two the same question?" than at "does this line answer that
  * question?". So every line that answers something is filed under the questions it answers, and a visitor's
  * question is measured against those as well as against the lines themselves. The questions are an index and are
- * never shown: an answer is always the line itself, word for word, as content/ has it.
+ * never shown: answers quote the lines themselves, word for word, as content/ has them.
  *
  * Each entry names its line by its opening words (a whole unit of the corpus, or one sentence inside a unit). The
  * index build fails when an opening no longer matches exactly one line: the words changed, so the entry is read
  * again by a person. Written by the site's builder, not by Jack; nothing here states a fact.
  * (The things a skills or a stack line names are filed by the build itself, "Do you know X?": lines.ts.)
  */
+// File a broad question under each relevant passage, in reading order.
+const banks = 'Which banks have you worked with?';
+const stack = 'What is your tech stack?';
+const certifications = 'What certifications do you have?';
+const university = 'How did you do at university?';
+const honors = ['What academic honors did you receive?', 'What academic honours did you receive?'];
+
 export const QUESTIONS: [opens: string, questions: string[]][] = [
-  // ---------------------------------------------------------------- Home
   [
-    'I build AI for a living.',
-    [
-      'Who are you?',
-      'Who is Qijin Xu?',
-      'Who is Jack Xu?',
-      'What do you do?',
-      'Tell me about yourself',
-      'What do you do for a living?',
-    ],
+    'What did we decide last time, and why?',
+    ['What is Northstar?', 'How do you remember decisions?', 'What does Northstar do?', 'Northstar'],
   ],
+  ['Three of eight steps were complete.', ['What are the three stars?', 'How far along is Northstar?']],
   [
-    'Lead AI/ML Architect, CGI AI Center of Excellence.',
-    [
-      'What is your job?',
-      'What is your job title?',
-      'What is your current role?',
-      'Where do you work?',
-      'Which company do you work for?',
-    ],
+    'If an earthquake strikes near a TSMC chip plant',
+    ['What is Stock Insight?', 'How does Stock Insight work?', 'Stock Insight'],
   ],
+  ['Short ticks mark checks of USGS', ['How often does Stock Insight check its sources?']],
+  ['Does a prompting tip help?', ['What is briefbench?', 'What are you building for prompts?', 'briefbench']],
+  ['Of 59 tips, 12 had results on these tasks.', ['Do prompting tips help?', 'How many tips worked?']],
   [
-    'I’ve spent the last five years',
-    [
-      'How long have you worked in AI?',
-      'How many years of experience do you have?',
-      'What is your background?',
-      'What kind of AI do you build?',
-      'Give me a short bio',
-    ],
+    'A prototype that turns help desk decisions',
+    ['What does Logic Foundry do?', 'What is Logic Foundry?', 'Logic Foundry'],
   ],
-  [
-    'Along the way the work earned two CGI Impact Awards',
-    [
-      'What do you enjoy most about your work?',
-      'What part of the work do you like best?',
-      'Have you won any awards?',
-      'What awards have you won?',
-    ],
-  ],
-  [
-    'I’m optimistic about AI because',
-    [
-      'Are you optimistic about AI?',
-      'Why are you optimistic about AI?',
-      'Is AI overhyped?',
-      'Is AI a bubble?',
-      'What do you think about the AI hype?',
-    ],
-  ],
-  [
-    'I also build for myself.',
-    ['Do you build your own tools?', 'Do you have side projects?', 'What do you build for yourself?'],
-  ],
-  [
-    'Away from the keyboard',
-    [
-      'What do you do outside of work?',
-      'What are your hobbies?',
-      'What do you do for fun?',
-      'Do you play any sports?',
-      'What do you like to read?',
-      'Do you play video games?',
-    ],
-  ],
-  [
-    'The ones I play with others are all on China’s servers.',
-    [
-      'What games do you play?',
-      'Which games are you playing?',
-      'Can we play together?',
-      'Which server do you play on?',
-      'Do you play on Chinese servers?',
-      'Do you play gacha games?',
-    ],
-  ],
-  [
-    'Games: Arknights',
-    [
-      'Do you play Arknights?',
-      'Do you play Wuthering Waves?',
-      'Do you play Azur Promilia?',
-      'What mobile games do you play?',
-    ],
-  ],
-  [
-    'Lately on console:',
-    [
-      'What console games do you play?',
-      'Do you play on PS5 or Steam?',
-      'Have you played GTA 6?',
-      'Have you played Black Myth: Wukong?',
-      'Do you play Monster Hunter?',
-    ],
-  ],
-
-  // ---------------------------------------------------------------- the agent for a proprietary language
-  [
-    'An agent that reads legacy code in a proprietary language, documents it',
-    [
-      'What is the proprietary language agent?',
-      'What are you working on right now?',
-      'What is your current project?',
-      'Tell me about the legacy code project',
-      'What does the code agent do?',
-      'How much manual work will the agent save?',
-      'What does the legacy code agent pull out?',
-    ],
-  ],
-  [
-    'A client’s business rules live in legacy scripts',
-    ['What problem does the agent solve?', 'Why can’t a general model handle the proprietary language?'],
-  ],
-  [
-    'I lead the agent’s design and delivery.',
-    ['What is your part in the agent project?', 'How does the agent work?', 'How is the agent designed?'],
-  ],
-  ['An open-source library for building agents as graphs', ['What is LangGraph?']],
-  ['An open-source engine for serving large language models.', ['What is vLLM?']],
-  [
-    'Extended Backus–Naur form',
-    ['What is EBNF?', 'What is a grammar-constrained output?', 'What are structured outputs?'],
-  ],
-  ['Personally identifiable information', ['What is PII?', 'What does PII mean?']],
-  [
-    'Projected 50% less manual work. In progress.',
-    ['What is the status of the agent project?', 'What result is expected from the agent?'],
-  ],
-  ['Python, LangGraph, vLLM, RAG, EBNF structured outputs', ['What is the agent built with?']],
-
-  // ---------------------------------------------------------------- the RAG assistant
-  [
-    'An LLM-powered assistant that answers routine insurance questions',
-    // (the page's own example, "What did you build for insurers?", is left out on purpose: the model has to find it)
-    ['What is the insurance assistant?', 'Tell me about the RAG assistant', 'Have you built a chatbot?'],
-  ],
-  [
-    'Insurance support teams spend much of their day',
-    ['What problem did the assistant solve?', 'Why was the insurance assistant built?'],
-  ],
-  [
-    'I architected and shipped the system: retrieval-augmented generation',
-    ['What was your part in the RAG assistant?', 'How was the insurance assistant built?'],
-  ],
-  [
-    'Retrieval-augmented generation. The model answers from passages',
-    ['What is RAG?', 'What does retrieval-augmented generation mean?', 'How does RAG work?'],
-  ],
-  ['An open-source framework for building applications on language models.', ['What is LangChain?']],
-  [
-    'About 90% of questions resolved without a person, across a user base',
-    [
-      'What were the results of the assistant?',
-      'What was the return on investment?',
-      'What was the ROI of the chatbot?',
-      'Did the assistant win an award?',
-      'How many users did the insurance assistant serve?',
-      'How well did the support assistant work?',
-      'What share of questions did the assistant resolve on its own?',
-    ],
-  ],
-  ['The system runs across Azure, AWS and GCP.', ['Which clouds does the assistant run on?']],
-  ['Python, LangChain, LLMs, RAG, Azure, AWS, GCP', ['What is the assistant built with?']],
-
-  // ---------------------------------------------------------------- lineage and rule automation
-  [
-    'Two tools that put language models to work on data operations',
-    ['Have you used language models for data operations?', 'What are the lineage and rule tools?'],
-  ],
-  ['When a report breaks, someone has to trace', ['What problem did the lineage tool solve?']],
-  [
-    'I built an OpenLineage-based lineage tool that documents',
-    ['What did you build for RBC?', 'What was your part in the lineage project?', 'Have you worked with AxiomSL?'],
-  ],
-  ['80% less manual work on AxiomSL rule updates. Shorter', ['What were the results of the rule automation?']],
-
-  // ---------------------------------------------------------------- the fraud model
-  [
-    'A loss-ratio model that recovers more fraud losses',
-    ['Have you worked on fraud detection?', 'What is the fraud model?'],
-  ],
-  [
-    'I built and shipped a gradient-boosting plus',
-    [
-      'How was the fraud model built?',
-      'Which algorithms did the fraud model use?',
-      'Have you done classic machine learning?',
-    ],
-  ],
-  [
-    '321% lift in recovered fraud losses versus',
-    ['What were the results of the fraud model?', 'How much more fraud did the model recover?'],
-  ],
-
-  // ---------------------------------------------------------------- the insurance data platform
-  [
-    'Kept Canada’s largest auto-insurance policy-history database fast',
-    [
-      'What is the insurance data platform?',
-      'Have you managed large databases?',
-      'Do you have data engineering experience?',
-    ],
-  ],
-  [
-    'I managed the database and built production ETL/ELT pipelines',
-    ['What was your part in the data platform?', 'Have you built ETL pipelines?', 'What data marts did you build?'],
-  ],
-  [
-    '99.9% uptime. Median queries under 200 ms.',
-    ['How fast were the queries?', 'What were the results of the data platform?'],
-  ],
-
-  // ---------------------------------------------------------------- hockey vision
-  [
-    'Models that watch a hockey broadcast',
-    [
-      'What is the hockey project?',
-      'Have you worked in computer vision?',
-      'Tell me about the hockey video work',
-      'What was the uptime of the database?',
-      'How big was the policy-history database?',
-    ],
-  ],
-  ['AttentiveVision, a startup co-founded', ['What is AttentiveVision?', 'Who was the hockey project for?']],
-  [
-    'I trained a CNN-LSTM stack for event detection',
-    [
-      'What was your part in the hockey project?',
-      'How did you track the players?',
-      'Which models did you train for hockey video?',
-      'Have you used active learning?',
-      'How did you label the hockey data?',
-    ],
-  ],
-  [
-    'mAP ≥ 70% on event detection across 18 hours of game video. Tracking',
-    ['How accurate was the hockey model?', 'What were the results of the hockey project?'],
-  ],
-
-  // ---------------------------------------------------------------- the note
-  [
-    'AI agents are software systems that use AI to pursue goals',
-    ['What is an AI agent?', 'How do you define an AI agent?'],
-  ],
-  [
-    'So AI agents are something that should be capable',
-    ['What is an AI agent in your own words?', 'How is an agent different from traditional AI?'],
-  ],
-  ['Perceive: Gathers input', ['What are the components of an AI agent?', 'What are the parts of an agent?']],
-  [
-    'An AI agent is capable of completing tasks on your behalf',
-    ['What is the difference between an AI agent and an AI assistant?', 'Agent versus assistant?'],
-  ],
-  ['An AI assistant, on the other hand', ['What is an AI assistant?']],
-
+  ['Fifty synthetic records yielded', ['How did Logic Foundry perform?']],
   // ---------------------------------------------------------------- the Résumé
   [
     'CGI Impact Award 2026: Led development of an LLM-powered Email Agent',
@@ -284,61 +52,32 @@ export const QUESTIONS: [opens: string, questions: string[]][] = [
   ],
   [
     'Drive technical direction across 13+ AI initiatives for TD Bank',
-    [
-      'What do you do for TD Bank?',
-      'Do you lead a team?',
-      'How big is your team?',
-      'Which banks have you worked with?',
-    ],
+    ['What do you do for TD Bank?', 'Do you lead a team?', 'How big is your team?', banks],
   ],
   ['CGI Impact Award 2024: Architected and shipped', ['What was the 2024 Impact Award for?']],
-  ['Automated AxiomSL regulatory rule updates at RBC', ['Have you worked with RBC?']],
+  ['Automated AxiomSL regulatory rule updates at RBC', ['Have you worked with RBC?', banks]],
   [
     'Lead AI/ML Architect and Tech Lead at CGI’s AI Center of Excellence with 5+ years',
     ['Summarize your career', 'What is your professional summary?', 'What are your strengths?'],
   ],
-  ['Python, Java, Go, SQL', ['What programming languages do you know?', 'Which languages do you code in?']],
+  ['Python, Java, Go, SQL', ['What programming languages do you know?', 'Which languages do you code in?', stack]],
   [
     'PyTorch, LangGraph, Retrieval-Augmented Generation (RAG), AI agents',
-    ['What is your tech stack?', 'What AI frameworks do you use?', 'Do you use the Model Context Protocol?'],
+    ['What AI frameworks do you use?', 'Do you use the Model Context Protocol?', stack],
   ],
-  ['Apache Spark, Kafka, Airflow', ['What data tools do you use?', 'Do you know Spark?', 'Do you use Airflow?']],
+  ['Apache Spark, Kafka, Airflow', ['What data tools do you use?', 'Do you know Spark?', 'Do you use Airflow?', stack]],
   [
     'Azure, GCP, AWS, Docker, Kubernetes',
-    ['Which cloud platforms have you used?', 'What infrastructure tools do you use?'],
+    ['Which cloud platforms have you used?', 'What infrastructure tools do you use?', stack],
   ],
   [
     'Bachelor of Science in Computer Science, Specialized Honours',
     ['What degree do you have?', 'What did you study?', 'What is your education?'],
   ],
   ['York University', ['Where did you study?', 'Which university did you attend?', 'Where did you go to school?']],
-  ['First in Class', ['How did you do at university?', 'What were your grades like?']],
-  [
-    'Microsoft Certified: Azure Solutions Architect Expert',
-    ['What certifications do you have?', 'Are you Azure certified?'],
-  ],
-  ['Google Cloud Professional Cloud Developer', ['Are you Google Cloud certified?']],
-  ['For architecting and shipping an LLM-powered enterprise RAG assistant.', ['What were your awards for?']],
-
-  // ---------------------------------------------------------------- Contact
-  [
-    'Work, an idea, a question, or just to say hello',
-    [
-      'What would you like to hear about?',
-      'How can I contact you?',
-      'What is your email address?',
-      'How do I reach you?',
-      'Are you on LinkedIn?',
-      'Are you on GitHub?',
-      'Can I invite you to speak?',
-      'Can we work together?',
-      'Are you open to collaborations?',
-      'Are you open to new opportunities?',
-      'Can I hire you?',
-      'Most of what I build runs inside client systems',
-      'Can I see your code?',
-      'Is your work open source?',
-      'Why is the code not public?',
-    ],
-  ],
+  ['GPA: ', ['What were your grades like?', 'What was your GPA?', 'What is your GPA?', 'GPA', university]],
+  ['First in Class', [university, ...honors]],
+  ['Dean’s List (all semesters)', [university, ...honors, 'Did you make the Dean’s List?']],
+  ['Microsoft Certified: Azure Solutions Architect Expert', ['Are you Azure certified?', certifications]],
+  ['Google Cloud Professional Cloud Developer', ['Are you Google Cloud certified?', certifications]],
 ];

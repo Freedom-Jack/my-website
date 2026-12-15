@@ -6,7 +6,7 @@ import { Arrow } from '@/components/ui/Arrow';
 import { repoUrl } from '@/features/github/rules';
 import { longDate } from '@/lib/dates';
 import { breadcrumbLd } from '@/lib/jsonld';
-import { CopyLink } from './CopyLink';
+import { CopyAddress } from '@/components/ui/CopyAddress';
 import { blogPostingLd } from './jsonld';
 import { componentsFor } from './mdx';
 import type { Note } from './notes';
@@ -52,19 +52,24 @@ export function NotePage({ note }: { note: Note }) {
     <PageMain
       page="article"
       className={styles.page}
-      ld={[
-        blogPostingLd(meta),
-        breadcrumbLd([
-          { name: writing.title, path: '/writing/' },
-          { name: meta.title, path: meta.href },
-        ]),
-      ]}
+      ld={
+        meta.draft
+          ? []
+          : [
+              blogPostingLd(meta),
+              breadcrumbLd([
+                { name: 'Work', path: '/work/' },
+                { name: meta.title, path: meta.href },
+              ]),
+            ]
+      }
     >
       <div className={styles.progress} aria-hidden="true" />
       <article aria-labelledby="note-title">
         <header className={`row page-head ${styles.head}`}>
-          {meta.kind || meta.topic ? (
+          {meta.kind || meta.topic || meta.draft ? (
             <p className={styles.kicker}>
+              {meta.draft && <span>{writing.draft}</span>}
               {meta.kind ? <span>{writing.kinds[meta.kind]}</span> : null}
               {meta.topic ? <span>{writing.topics[meta.topic]}</span> : null}
             </p>
@@ -81,19 +86,20 @@ export function NotePage({ note }: { note: Note }) {
               <time dateTime={meta.published}>{longDate(meta.published)}</time>
               <span>{minutes(meta)}</span>
             </p>
-            <p className={styles.share}>
-              <CopyLink
-                url={`${site.url}${meta.href}`}
-                label={writing.share.copy}
-                done={writing.share.copied}
-                className={styles.shareButton}
-              />
-              {meta.linkedin ? (
-                <a href={meta.linkedin} rel="noopener" className={styles.shareButton}>
-                  {writing.share.linkedin} <Arrow className="arrow arrow--out" />
-                </a>
-              ) : null}
-            </p>
+            {!meta.draft && (
+              <div className={styles.share}>
+                <CopyAddress
+                  value={`${site.url}${meta.href}`}
+                  label={writing.share.copy}
+                  copiedLabel={writing.share.copied}
+                />
+                {meta.linkedin ? (
+                  <a href={meta.linkedin} rel="noopener" className={styles.shareButton}>
+                    {writing.share.linkedin} <Arrow className="arrow arrow--out" />
+                  </a>
+                ) : null}
+              </div>
+            )}
           </div>
 
           {contents.length ? (
@@ -127,7 +133,7 @@ export function NotePage({ note }: { note: Note }) {
               {f.label}
             </p>
             <dl>
-              <Fact name={f.published}>
+              <Fact name={meta.draft ? f.draftDate : f.published}>
                 <time dateTime={meta.published}>{longDate(meta.published)}</time>
               </Fact>
               {updated ? (

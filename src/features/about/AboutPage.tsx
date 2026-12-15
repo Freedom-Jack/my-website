@@ -1,79 +1,138 @@
 import { about } from '@content/pages/about';
 import { home } from '@content/pages/home';
-import resume from '@content/resume.json' with { type: 'json' };
-import { site } from '@content/site';
-import { Inscription } from '@/components/page/Inscription';
+import { ArtworkDetail } from '@/features/home/ArtworkDetail';
+import art from '@/features/home/game-art.json';
+import { inscriptions } from '@content/inscriptions';
+import { Surname } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
-import { Inline } from '@/lib/inline';
+import { Seal } from '@/components/ui/Seal';
+import { LaunchCover } from './LaunchCover';
 import styles from './about.module.css';
 
-/**
- * About (/about/): inside his mountain, at the hut on the ridge. Everything about him that is not a project or a
- * date (those are Work and the Résumé).
- *
- * On the paper: the page's head (the title, his title line); his own account of himself, its first paragraph as the
- * page's large line and the rest beside it; and 01, In brief: a handful of facts, each on a small leaf.
- * Words: content/pages/home.ts `about` (his approved paragraphs), content/pages/about.ts, content/resume.json.
- */
+const { signature, outside } = about;
+const marks = ['seal', 'xu', 'xing'] as const;
+
+function Name({ line }: { line: string }) {
+  const surname = signature.seal.reading;
+  const start = line.indexOf(surname);
+  if (start < 0) return line;
+  return (
+    <>
+      {line.slice(0, start)}
+      <span className={styles.family}>{surname}</span>
+      {line.slice(start + surname.length)}
+    </>
+  );
+}
+
+/** The two brush details come from adjacent squares on the original sheet. */
+function Detail({ mark }: { mark: (typeof marks)[number] }) {
+  if (mark === 'seal') return <Seal />;
+  if (mark === 'xu') return <Surname />;
+  return (
+    <svg viewBox="10 643 108 108" focusable="false">
+      <image href={inscriptions.lines.home.src} width="244" height="870" />
+    </svg>
+  );
+}
+
+/** Native radios work before hydration and with scripts off. Each description
+ * gives the location that the red circle shows to a sighted reader. */
+function Signature() {
+  return (
+    <figure className={styles.plate}>
+      <div className={styles.study}>
+        <fieldset className={styles.choices}>
+          <legend>{signature.guide}</legend>
+          {marks.map((mark) => (
+            <label key={mark} className={styles.choice}>
+              <input
+                type="radio"
+                name="inscription"
+                data-reading-mark={mark}
+                value={mark}
+                defaultChecked={mark === 'xu'}
+                aria-describedby={`location-${mark}`}
+              />
+              <span className={styles.sample} aria-hidden="true">
+                <Detail mark={mark} />
+              </span>
+              <span className={styles.reading} lang={mark === 'seal' ? undefined : 'zh-Latn'}>
+                {signature[mark].reading}
+              </span>
+              <span className={styles.meaning}>{signature[mark].meaning}</span>
+              <span id={`location-${mark}`} hidden>
+                {signature[mark].location}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <svg className={styles.origin} viewBox="-44 0 300 870" aria-hidden="true" focusable="false">
+          <image href={inscriptions.lines.home.src} width="244" height="870" />
+          <path d="M-26 593q4-17 18-10t-2 20Q-26 605-26 593Z" fill="var(--cinnabar)" />
+          <path className={styles.circle} d="M72 545C124 545 125 633 72 641C14 650-9 571 43 546Q65 536 91 549" />
+        </svg>
+      </div>
+      <figcaption>
+        {signature.line[0]}
+        <i lang="zh-Latn">
+          <span className={styles.xu}>{signature.xu.reading}</span>{' '}
+          <span className={styles.xing}>{signature.xing.reading}</span>
+        </i>
+        {signature.line[1]}
+      </figcaption>
+    </figure>
+  );
+}
+
+function ChosenArtwork() {
+  const game = home.games.together.find((game) => game.slug === 'wuthering-waves');
+  if (!game) return null;
+  const poster = art['wuthering-waves'];
+  return (
+    <LaunchCover>
+      <summary>
+        <span>{outside.show}</span>
+        <span>{outside.hide}</span>
+      </summary>
+      <div className={styles.poster}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the same sized, local editions as the game shelf. */}
+        <img
+          src={poster.a}
+          srcSet={`${poster.a} 680w, ${poster.a2} 1360w`}
+          sizes="(max-width: 42rem) 89vw, min(40vw, 31rem)"
+          loading="lazy"
+          width="680"
+          height="383"
+          alt={outside.alt}
+        />
+        <ArtworkDetail slug={game.slug} name={game.name} credit={game.credit} src={poster.a} large={poster.a2} />
+      </div>
+      <p>{game.credit}</p>
+    </LaunchCover>
+  );
+}
+
 export function AboutPage() {
-  const { paragraphs, title } = home.about;
-  const school = resume.education[0]!;
-  const facts: [string, string][] = [
-    [about.brief.goesBy, site.goesBy],
-    [about.brief.studied, `${school.degree}, ${school.institution}`],
-    [about.brief.awards, resume.awards.map((a) => `${a.title} ${a.date}`).join(' · ')],
-    [about.brief.certified, resume.certificates.map((c) => c.name).join(' · ')],
-  ];
   return (
     <PageMain page="about">
-      <Inscription>
-        <h1 className="title" id="about-title">
-          {title}
-        </h1>
-        <p className="title__under">{home.first.title}</p>
-      </Inscription>
-
-      <section className={`row sec ${styles.story}`} aria-labelledby="about-title">
-        <p className={`brush ${styles.lead}`}>
-          <Inline text={paragraphs[0]!} />
-        </p>
-        <div className={styles.rest}>
-          {paragraphs.slice(1).map((p) => (
-            <p key={p} className="say">
-              <Inline text={p} />
-            </p>
-          ))}
-        </div>
-      </section>
-
-      <section className={`row sec ${styles.brief}`} aria-labelledby="brief-title">
-        <header className="sec-head">
-          <span className="sec-head__n">01</span>
-          <h2 className="sec-head__title" id="brief-title">
-            {about.brief.title}
-          </h2>
+      <div className={`folio ${styles.intro}`}>
+        <header className={styles.head}>
+          <h1 className="folio-label" id="about-title">
+            {about.title}
+          </h1>
+          <p>
+            <Name line={about.hello[0]!} /> <i>{about.hello[1]}</i>
+          </p>
         </header>
-        <dl className={styles.facts}>
-          {facts.map(([k, v]) => (
-            <div className={`leaf reveal ${styles.fact}`} key={k}>
-              <dt className="label">{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-          {process.env.NEXT_PUBLIC_INK_QA === '1' ? (
-            <div className={`leaf ${styles.fact} ${styles.waiting}`}>
-              <dt className="label">{about.waiting.title}</dt>
-              <dd>
-                <ul role="list">
-                  {about.waiting.lines.map((l) => (
-                    <li key={l}>{l}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      </section>
+        <Signature />
+        <div className={styles.copy}>
+          <p>
+            {outside.line} {outside.game}
+          </p>
+          <ChosenArtwork />
+        </div>
+      </div>
     </PageMain>
   );
 }

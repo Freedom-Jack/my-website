@@ -21,6 +21,9 @@ for (const piece of PIECES) {
     const data = `/craft/${piece.kind}.json`;
     await page.goto(piece.path);
     await settle(page);
+    await expect(page.getByText('Archived draft', { exact: true })).toBeVisible();
+    await expect(page.locator('main details').first()).not.toHaveAttribute('open');
+    await page.getByText('Read the archived draft', { exact: true }).click();
     const section = page.locator(`#hood-${piece.kind}`);
     await expect(section.getByRole('heading', { name: piece.title })).toHaveCount(1);
     expect(

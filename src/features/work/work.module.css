@@ -379,3 +379,19 @@
     content-visibility: visible;
   }
 }
+
+.archive > summary,
+.by {
+  width: var(--folio);
+  margin-inline: auto;
+}
+.archive > summary {
+  min-height: 2.75rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--line);
+  cursor: pointer;
+  color: var(--indigo);
+}
+.by {
+  margin-block: 2rem;
+}

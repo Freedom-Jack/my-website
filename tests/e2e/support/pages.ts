@@ -1,17 +1,18 @@
 import type { Page } from '@playwright/test';
+import type { mountWash } from '../../../src/features/landscape/wash';
 
 /**
  * Every kind of page the site serves, and what each must be. `page` is its place on the scroll (<main data-page>, the
  * band's still for it: public/scenes/band/<page>-*.webp); `current` is the header's word marked "you are here".
  */
 export const ROUTES = [
-  { id: 'home', path: '/', title: 'Qijin (Jack) Xu · Lead AI/ML Architect', page: 'home', current: '/' },
+  { id: 'home', path: '/', title: 'Qijin (Jack) Xu · Personal site', page: 'home', current: '/' },
   { id: 'about', path: '/about/', title: 'Qijin (Jack) Xu · About', page: 'about', current: '/about/' },
-  { id: 'work', path: '/work/', title: 'Qijin (Jack) Xu · Projects', page: 'work', current: '/work/' },
+  { id: 'work', path: '/work/', title: 'Qijin (Jack) Xu · Work', page: 'work', current: '/work/' },
   {
     id: 'case',
     path: '/work/rag-assistant/',
-    title: 'Qijin (Jack) Xu · Enterprise RAG assistant for insurance support',
+    title: 'Qijin (Jack) Xu · Archived draft · Enterprise RAG assistant for insurance support',
     page: 'case',
     current: '/work/',
   },
@@ -21,7 +22,7 @@ export const ROUTES = [
     path: '/writing/what-is-an-ai-agent/',
     title: 'Qijin (Jack) Xu · What is an AI agent?',
     page: 'article',
-    current: '/writing/',
+    current: '/work/',
   },
   { id: 'resume', path: '/resume/', title: 'Qijin (Jack) Xu · Résumé', page: 'resume', current: '/resume/' },
   { id: 'contact', path: '/contact/', title: 'Qijin (Jack) Xu · Contact', page: 'contact', current: '/contact/' },
@@ -41,30 +42,28 @@ export const SMALL_PHONE = {
 /** A tablet, upright. */
 export const TABLET = { viewport: { width: 768, height: 1024 } };
 
-/** The engine's presenting shader names this uniform (its first window slot), and nothing else on the site holds it:
- *  a script whose body has it is the engine's chunk (band.spec.ts proves it on a GPU, so the mark cannot go stale
- *  unseen). Not the GLSL version line, which any other WebGL program on the site would hold too. */
-export const ENGINE_MARK = 'uWin0';
-
-/**
- * Whether this browser paints with a software rasteriser (SwiftShader, llvmpipe...), probed on the blank page before
- * the app loads. The site's own probe keeps such a browser on the band's still (features/landscape/probe.ts), so a
- * test about the live engine skips here; every other test must pass both ways.
- */
-export async function isSoftware(page: Page): Promise<boolean> {
+/** Identify the adapter independently on the blank page. A WebGL1-only browser cannot paint either stage. */
+export async function renderer(page: Page) {
   return page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2', {
+      failIfMajorPerformanceCaveat: true,
+      antialias: false,
+      depth: false,
+    });
+    if (!gl) return null;
     try {
-      const canvas = document.createElement('canvas');
-      const gl = (canvas.getContext('webgl2') || canvas.getContext('webgl')) as WebGLRenderingContext | null;
-      if (!gl) return true;
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-      return /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen|warp/i.test(name);
-    } catch {
-      return true;
+      return String(gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? '');
+    } finally {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   });
 }
+
+export const software = (name: string | null) =>
+  name === null || /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen|\bwarp\b/i.test(name);
+
+export const isSoftware = async (page: Page) => software(await renderer(page));
 
 /** Wait until the fonts are loaded and the document complete: for the tests that read the page's words and boxes. */
 export async function fontsReady(page: Page, timeout = 30_000) {
@@ -77,8 +76,8 @@ export async function fontsReady(page: Page, timeout = 30_000) {
 
 /**
  * Wait until the page and its painting have settled: the document complete, the fonts loaded, the probe decided
- * (html[data-live] is "still" or "on") and, where the engine is live (the QA build's window.__ink), nothing arriving,
- * pending or panning. Never a fixed wait.
+ * (html[data-live] is "still" or "on") and, where the engine is live, the current scene has landed. The wash can
+ * have another frame pending throughout its animation and sleeps while the reader is further down the page.
  */
 export async function settle(page: Page, timeout = 30_000) {
   await page.waitForFunction(
@@ -88,6 +87,17 @@ export async function settle(page: Page, timeout = 30_000) {
       const live = document.documentElement.getAttribute('data-live');
       if (live === 'still') return true;
       if (live !== 'on') return false;
+      const wash = (window as Window & { __inkWash?: ReturnType<typeof mountWash> }).__inkWash?.stats();
+      if (wash) {
+        if (document.querySelector('.band__transit.is-flying')) return false;
+        return (
+          !wash.visible ||
+          (wash.active &&
+            wash.drawn > 0 &&
+            wash.drawn === wash.changes &&
+            wash.page === document.querySelector('main')?.dataset.page)
+        );
+      }
       const L = (window as unknown as { __ink?: { stats(): Record<string, unknown> } }).__ink;
       if (!L) return true;
       const s = L.stats();

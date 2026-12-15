@@ -1,62 +1,108 @@
 import { describe, expect, it } from 'vitest';
 import { ask } from '@content/pages/ask';
+import { resumePage } from '@content/pages/resume';
+import resume from '@content/resume.json';
 import { fileQuestions, filedKey } from '@/features/ask/filed';
 import { isPrivate } from '@/features/ask/guard';
 import { linesOf, type AskChunk } from '@/features/ask/lines';
 import { first, type Words } from '@/features/ask/mind';
 import { QUESTIONS } from '@/features/ask/questions';
-import { buildCraft, publicChunk } from '@/features/craft/build';
+import { publicChunk } from '@/features/craft/build';
+import { buildCorpus } from '@/features/craft/corpus';
 
-/**
- * "Ask the painting", the steps that need no model (features/ask/mind.ts), over the site's own words as the build
- * serves them (/craft/corpus.json):
- *   step 0  a filed question is answered at once with his own line: every example the sheet and the tail offer is
- *           one, so a tap on an example never needs the 38 MB model;
- *   the guard turns a private matter away before anything is searched;
- *   step 1  anything else typed is a search by word, shown as places.
- */
-const chunks = buildCraft().corpus.chunks.map(publicChunk) as unknown as AskChunk[];
+const corpus = buildCorpus('work');
+const chunks = corpus.chunks.map(publicChunk) as unknown as AskChunk[];
 const lines = linesOf(chunks);
-const words: Words = { chunks, lines, bytes: 0 };
+const words: Words = { hash: corpus.hash, chunks, lines, bytes: 0 };
 const everyLine = new Set(lines.map((l) => l.text));
 
+function answersFor(question: string) {
+  const found = first(question, words);
+  expect(found.kind, question).toBe('filed');
+  return found.kind === 'filed' ? found.answers : [];
+}
+
 describe('step 0: the examples are filed questions', () => {
-  const examples = [...new Set(ask.tries)];
-  it('offers three examples', () => {
-    expect(ask.tries.length).toBe(3);
+  const examples = [...new Set(ask.examples)];
+  it('offers three distinct examples', () => {
+    expect(ask.examples.length).toBe(3);
+    expect(new Set(ask.examples.map(filedKey)).size).toBe(3);
   });
   for (const q of examples) {
     it(`"${q}" is answered at once, with his own line and where it stands`, () => {
-      const f = first(q, words);
-      expect(f.kind).toBe('filed');
-      if (f.kind !== 'filed') return;
+      const answers = answersFor(q);
+      expect(answers).toHaveLength(1);
+      const answer = answers[0]!;
       // his words, word for word: a line of the site, or one sentence of one
-      expect(f.answer.said.trim()).not.toBe('');
+      expect(answer.said.trim()).not.toBe('');
       expect(
-        [...everyLine].some((l) => l.includes(f.answer.said)),
-        `"${f.answer.said.slice(0, 60)}…" is not a line of the site`,
+        [...everyLine].some((l) => l.includes(answer.said)),
+        `"${answer.said.slice(0, 60)}…" is not a line of the site`,
       ).toBe(true);
-      for (const beside of [...f.answer.before, ...f.answer.after]) expect(everyLine.has(beside)).toBe(true);
+      for (const beside of [...answer.before, ...answer.after]) expect(everyLine.has(beside)).toBe(true);
       // its source: "Page · Section", a link into the site, a place on the scroll
-      expect(f.answer.source).toMatch(/\S · \S/);
-      expect(f.answer.href).toMatch(/^\/(?:[a-z-]+\/)*(?:#[\w-]+)?$/);
-      expect(f.answer.stretch).toBeGreaterThanOrEqual(0);
-      expect(f.answer.stretch).toBeLessThanOrEqual(4);
-      expect(f.answer.place).not.toBe('');
+      expect(answer.source).toMatch(/\S · \S/);
+      expect(answer.href).toMatch(/^\/(?:[a-z-]+\/)*(?:#[\w-]+)?$/);
+      expect(answer.stretch).toBeGreaterThanOrEqual(0);
+      expect(answer.stretch).toBeLessThanOrEqual(4);
+      expect(answer.place).not.toBe('');
     });
   }
   it('reads a filed question whatever its case, spacing or final punctuation', () => {
-    const q = ask.tries[1]!;
+    const q = ask.examples[1]!;
     for (const typed of [q.toUpperCase(), `  ${q.replace(/\s+/g, '   ')}  `, q.replace(/\?$/, ''), `${q}!!`])
       expect(first(typed, words).kind, typed).toBe('filed');
     expect(filedKey('  What’s  NEW?! ')).toBe("what's new");
   });
-  it('files every question under exactly one line of the site (else the index build stops)', () => {
+  it('files every question under all its designated passages', () => {
     const filed = fileQuestions(lines);
-    const unfiled = QUESTIONS.flatMap(([, qs]) => qs).filter((q) => !filed.has(filedKey(q)));
-    expect(unfiled).toEqual([]);
-    // and each of them is answered by a line that may stand as an answer
-    for (const f of filed.values()) expect(f.l.answers).toBe(true);
+    for (const [opens, qs] of QUESTIONS) {
+      for (const q of qs) {
+        const entries = filed.get(filedKey(q));
+        expect(
+          entries?.some(({ l }) => l.text.includes(opens)),
+          q,
+        ).toBe(true);
+      }
+    }
+    for (const entries of filed.values()) for (const { l } of entries) expect(l.answers).toBe(true);
+  });
+});
+
+describe('broad and specific résumé questions', () => {
+  const skills = resume.skills.map((s) => ({ said: s.keywords.join(', '), source: 'Résumé · Skills' }));
+  const certificates = resume.certificates.map((c) => ({ said: c.name, source: 'Résumé · Certifications' }));
+  const banks = resume.work.flatMap((role) =>
+    role.highlights
+      .filter((line) => /\b(TD Bank|RBC)\b/.test(line))
+      .map((said) => ({ said, source: `Résumé · Experience: ${role.position}` })),
+  );
+  it('quotes every relevant passage in résumé order with its original source', () => {
+    expect(answersFor('What is your tech stack?')).toMatchObject(skills);
+    expect(answersFor('What certifications do you have?')).toMatchObject(certificates);
+    expect(answersFor('Which banks have you worked with?')).toMatchObject(banks);
+    expect(answersFor('  WHICH BANKS   have you worked with?! ')).toMatchObject(banks);
+  });
+  it('limits a specific question to the matching passage', () => {
+    expect(ask.examples).toContain('Which languages do you code in?');
+    expect(answersFor('Which languages do you code in?')).toMatchObject([skills[0]]);
+    expect(answersFor('What AI frameworks do you use?')).toMatchObject([skills[1]]);
+    expect(answersFor('Do you know Python?')).toMatchObject([skills[0]]);
+    expect(answersFor('Are you Azure certified?')).toMatchObject([certificates[0]]);
+    expect(answersFor('Are you Google Cloud certified?')).toMatchObject([certificates[1]]);
+    expect(answersFor('What do you do for TD Bank?')).toMatchObject([banks[0]]);
+    expect(answersFor('Have you worked with RBC?')).toMatchObject([banks[1]]);
+  });
+  it('distinguishes grades, academic honors and the full university record', () => {
+    const education = resume.education[0]!;
+    const quote = (said: string) => ({ said, source: 'Résumé · Education', href: '/resume/#cv-edu-title' });
+    const gpa = quote(resumePage.gpa.replace('{score}', education.score));
+    const honors = education.honors.map(quote);
+    for (const q of ['What were your grades like?', 'What was your GPA?', 'What is your GPA?', 'GPA'])
+      expect(answersFor(q)).toMatchObject([gpa]);
+    expect(answersFor('How did you do at university?')).toMatchObject([gpa, ...honors]);
+    expect(answersFor('What academic honors did you receive?')).toMatchObject(honors);
+    expect(answersFor("Did you make the Dean's List?")).toMatchObject([honors[1]]);
   });
 });
 
@@ -70,16 +116,22 @@ describe('the guard, and step 1', () => {
       // (where he lives is not on the site, not even the city: his word, 2026-12-01)
       'Where do you live?',
       'What city are you in?',
-      'Are you in Toronto?',
+      'Are you in Madrid?',
+      'Is Qijin Xu based in Kyoto?',
+      'Where does Jack live?',
+      'Does he reside near Paris?',
+      'Which province is that?',
+      'What time zone are you in?',
     ]) {
       expect(isPrivate(q), q).toBe(true);
       expect(first(q, words).kind, q).toBe('private');
     }
     expect(isPrivate('What did you build for insurers?')).toBe(false);
+    expect(isPrivate('Where can I read the project summary?')).toBe(false);
   });
   it('answers anything else typed with places, never with a line as his answer', () => {
     // (the sheet's own placeholder: not a filed question)
-    const f = first(ask.placeholder, words);
+    const f = first('Kubernetes', words);
     expect(f.kind).toBe('places');
     if (f.kind !== 'places') return;
     expect(f.passages).toBe(chunks.length);

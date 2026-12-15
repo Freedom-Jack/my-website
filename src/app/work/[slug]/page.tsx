@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { site } from '@content/site';
+import { work } from '@content/pages/work';
 import { CasePage } from '@/features/work/CasePage';
 import { caseSlugs, loadCase } from '@/features/work/cases';
 import { plain } from '@/lib/markup';
@@ -17,10 +18,13 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { meta } = await loadCase(slug);
-  return pageMetadata(
-    { title: `${site.searchName} · ${plain(meta.title)}`, description: plain(meta.metaDescription ?? meta.summary) },
-    meta.href,
-  );
+  return {
+    ...pageMetadata(
+      { title: `${site.searchName} · ${work.archive.label} · ${plain(meta.title)}`, description: work.archive.note },
+      meta.href,
+    ),
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function Page({ params }: Props) {

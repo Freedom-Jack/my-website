@@ -1,6 +1,8 @@
 import 'server-only';
 import snapshot from '@content/projects/snapshot.json';
+import { selection } from '@content/projects/selection';
 import { site } from '@content/site';
+import { matchesEdition } from './edition';
 import { type Get, readFromGitHub } from './github';
 import { never, type RepoFacts, type Showcase, type State, stillName } from './showcase';
 
@@ -54,6 +56,29 @@ export interface Open {
   projects: Project[];
 }
 
+/** These labels and the paired layout belong to one set of drawings.
+ * A different file, crop, order or live feed gets the regular project rows. */
+export function selectionNotes({ live, read, projects }: Open) {
+  if (live || read !== selection.date) return;
+  const entries = Object.entries(selection.projects);
+  if (projects.length !== entries.length) return;
+  for (const [index, item] of projects.entries()) {
+    const [repo, { at }] = entries[index];
+    const art = item.figure;
+    const base = `/showcase/${repo}/${at}/`;
+    if (
+      item.repo !== repo ||
+      art?.kind !== 'drawing' ||
+      art.width !== 960 ||
+      art.height !== 540 ||
+      art.still !== base + 'figure.still.svg?paper=1' ||
+      art.moving !== base + 'figure.svg'
+    )
+      return;
+  }
+  return entries.map(([, entry]) => entry.notes);
+}
+
 const REVALIDATE = 3600;
 const TYPES: Record<string, string> = { webm: 'video/webm', mp4: 'video/mp4' };
 
@@ -83,7 +108,7 @@ function project(
           kind: g.film ? 'film' : drawn ? 'drawing' : 'picture',
           alt: g.alt,
           caption: g.caption ?? null,
-          still: at(drawn ? stillName(g.file) : g.file),
+          still: drawn ? `${at(stillName(g.file))}?paper=1` : at(g.file),
           moving: drawn ? at(g.file) : null,
           films: (g.film ?? []).map((f) => ({ src: at(f), type: TYPES[f.slice(f.lastIndexOf('.') + 1)] ?? '' })),
           width: picture?.width ?? 960,
@@ -107,6 +132,17 @@ function fromSnapshot(): Open {
     .map((p) =>
       project(p.facts, p.showcase, p.plain ?? null, p.picture, (file) => `/showcase/${p.facts.repo}/${p.at}/${file}`),
     );
+  if (matchesEdition(snapshot)) {
+    const order = Object.keys(selection.projects);
+    const rank = (repo: string) => (order.includes(repo) ? order.indexOf(repo) : order.length);
+    projects.sort((a, b) => rank(a.repo) - rank(b.repo));
+    for (const p of projects) {
+      const entry = selection.projects[p.repo];
+      if (!entry) continue;
+      p.line = entry.line;
+      if (p.figure) p.figure.caption = entry.caption;
+    }
+  }
   return { read: snapshot.read, live: false, projects };
 }
 

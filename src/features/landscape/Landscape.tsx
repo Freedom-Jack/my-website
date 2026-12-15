@@ -5,7 +5,17 @@ import { isStill } from '@/features/chrome/still';
 import { warmFlight } from '@/features/navigation/flight';
 import { warmFigureSource } from './engine/figure-source';
 import type { PlateStage } from './plates/sink';
-import { cadence, gpuOK, limitFor as limitForState, quietNow, saveData, setLive, watchFrames } from './probe';
+import {
+  cadence,
+  connection,
+  painter,
+  limitFor as limitForState,
+  quietNow,
+  saveData,
+  setLive,
+  watchFrames,
+  workerPainter,
+} from './probe';
 import { canPan, landscape } from './store';
 import { currentMain, placeOf, targetsOf } from './targets';
 import type { EngineModule, LandscapeHandle } from './types';
@@ -17,9 +27,12 @@ import type { EngineModule, LandscapeHandle } from './types';
  * Every device opens on the band's still (the same stage, cut ahead), so the first screen is complete before any
  * script. The engine itself is for wide screens with a hardware GPU: it is asked for only at 1200 px and up and only
  * after the probe (./probe.ts), so a phone, a tablet and a page that will not paint fetch 0 engine bytes and run no
- * frame; there the still is the painting, moved by the page's own scroll timeline. Once live the stage lands finished
- * over the still, and its layers (the plates) move with the scroll on the compositor. A window narrowed under 1200 px
- * rests the engine; widened again, it resumes. Strict-Mode safe: mountLandscape() replaces any earlier mount.
+ * frame; there the still is the painting. A live stage shares the opening frame with the still.
+ * The band and the veil control the reading transition for both. A window narrowed under 1200 px
+ * rests the engine. On Direct3D 11 we keep that exact cut and draw a single
+ * transparent live detail pass into the active still. The same handscroll
+ * then owns travel, with neither a second full-size scene nor a GPU readback.
+ * Widened again, the active painter resumes. Strict-Mode safe: mountLandscape() replaces any earlier mount.
  */
 const afterFirstPaint = () =>
   new Promise<void>((resolve) => {
@@ -51,9 +64,12 @@ export function Landscape() {
     if (!canvas) return;
     let dead = false;
     let started = false;
+    let probe: AbortController | undefined;
+    let checked: ReturnType<typeof painter> | undefined;
     let handle: LandscapeHandle | null = null;
     let stopWatch: (() => void) | null = null;
     let plates: PlateStage | null = null;
+    let wash: ReturnType<typeof import('./wash').mountWash> | null = null;
     const wide = matchMedia(WIDE);
     // QA builds only: the probe's marks (why the still stands)
     const mark = (name: string) => {
@@ -66,27 +82,48 @@ export function Landscape() {
       html.classList.add('no-landscape');
       landscape.set(null);
     };
+    const resting = () => !wide.matches || quietNow() || saveData();
+    const clearWash = () => {
+      wash?.destroy();
+      wash = null;
+      if (QA) delete (window as unknown as { __inkWash?: unknown }).__inkWash;
+      delete html.dataset.painter;
+    };
+    const updateWash = () => {
+      if (!wash) return;
+      const paused = resting();
+      if (wash.stats().active !== paused) return;
+      wash.setPaused(paused);
+      setLive(paused ? 'still' : 'probing');
+    };
     const boot = async () => {
       if (started || dead) return;
       started = true;
       try {
         setLive('probing');
         const forced = qaForced();
-        // the checks that need no frame: the width, the quiet forms, Save-Data (never a byte of the engine without them)
-        if (!wide.matches) {
-          started = false; // (a window widened later asks again, onWide below)
-          return stillHere('narrow');
-        }
-        if (!forced && quietNow()) {
-          started = false; // ("Still the landscape" switched off later asks again, onStill below)
-          return stillHere('quiet');
-        }
-        if (!forced && saveData()) return stillHere('save-data');
+        // The window or motion preference can change during the probe, download or idle wait.
+        const eligible = () => {
+          if (dead) return false;
+          if (wide.matches && (forced || (!quietNow() && !saveData()))) return true;
+          started = false;
+          stillHere(!wide.matches ? 'narrow' : quietNow() ? 'quiet' : 'save-data');
+          return false;
+        };
+        if (!eligible()) return;
         // the engine's module is asked for after the first paint and an idle moment: never on the words' critical path
         await afterFirstPaint();
         await whenIdle(1500);
-        if (dead) return;
-        if (!forced && !gpuOK()) return stillHere('gpu');
+        if (!eligible()) return;
+        if (!forced && checked === undefined) {
+          probe = new AbortController();
+          checked = await workerPainter(probe.signal);
+          probe = undefined;
+          if (!eligible()) return;
+          if (checked === undefined) checked = painter();
+        }
+        const mode = forced ? 'plates' : checked;
+        if (!mode) return stillHere('gpu');
         mark('gpu:ok');
         // the cadence: 1.5 s of frames with nothing else due (one retry: a one-off hiccup is not a slow machine)
         if (!forced) {
@@ -94,10 +131,34 @@ export function Landscape() {
           if (!ok && !dead) {
             mark('probe:retry');
             await wait(1000);
+            if (!eligible()) return;
             ok = await cadence();
           }
-          if (dead) return;
+          if (!eligible()) return;
           if (!ok) return stillHere('cadence');
+        }
+        if (mode === 'wash') {
+          const { mountWash } = await import('./wash');
+          if (!eligible()) return;
+          const box = canvas.closest<HTMLElement>('.band__clip');
+          if (!box) return stillHere('clip');
+          html.classList.remove('no-landscape');
+          html.dataset.painter = 'wash';
+          wash = mountWash(
+            box,
+            () => {
+              if (dead || resting()) return;
+              setLive('on');
+            },
+            () => {
+              if (dead) return;
+              clearWash();
+              stillHere('lost');
+            },
+          );
+          if (QA) Object.assign(window, { __inkWash: wash });
+          if (document.visibilityState === 'visible') warmFlight();
+          return;
         }
         // the figure worker is spawned with the engine's request, so its chunk downloads beside the engine's
         warmFigureSource();
@@ -113,7 +174,9 @@ export function Landscape() {
         // boxes find the layout clean
         await whenIdle(500);
         await afterFirstPaint();
-        if (dead) return;
+        if (!eligible()) return;
+        // A page that opened narrow kept the canvas at display:none. Measure it at its actual size.
+        html.classList.remove('no-landscape');
         const main = currentMain();
         const place = main ? placeOf(main) : null;
         // the band's still is the first screen's painting: the engine's first frame waits for the page's figures and
@@ -130,6 +193,12 @@ export function Landscape() {
           arrival: still ? 'none' : 'bloom',
           firstFrame: still ? 'complete' : 'now',
         });
+        // The QA software renderer draws only the anchor window. The live hardware stage extends its
+        // framing over the whole canvas, even when a shallow window uses a smaller scale.
+        const windowOnly = handle.mode !== 'webgl' || !!handle.stats().software;
+        html.classList.toggle('ink-window', windowOnly);
+        // The camera is pinned by the band. A software window needs no separate front-layer drift.
+        if (windowOnly && main) handle.rebind(targetsOf(main));
         html.classList.toggle('no-landscape', handle.mode === 'static');
         landscape.set(handle);
         if (QA)
@@ -139,10 +208,8 @@ export function Landscape() {
           });
         if (handle.mode !== 'webgl' && !forced) {
           // no WebGL after all (a context refused at the mount): the still is the painting
-          setLive('still');
-          html.classList.add('no-landscape');
           if (handle.mode === 'canvas2d') handle.pause();
-          return;
+          return stillHere('context');
         }
         setLive('on');
         // A cold driver can link long after the engine's first ten seconds of polling. Keep the usual strip
@@ -181,15 +248,16 @@ export function Landscape() {
             if ((h.stats() as { plates?: { on?: boolean } }).plates?.on) return;
             stopWatch = watchFrames(
               () => {
-                setLive('still');
-                html.classList.add('no-landscape');
                 handle?.pause();
+                stillHere('slow');
               },
               { limitFor },
             );
           })();
         }
       } catch (err) {
+        if (dead) return;
+        clearWash();
         console.warn('landscape unavailable', err);
         html.classList.add('no-landscape');
         setLive('still');
@@ -199,14 +267,22 @@ export function Landscape() {
     void boot();
     // "Still the landscape" switched off later on a page that opened still: the painting may come now (the same probe)
     const onStill = (e: Event) => {
+      if (wash) return updateWash();
       if (!(e as CustomEvent<{ on: boolean }>).detail?.on && !started) void boot();
     };
     document.addEventListener('ink:still', onStill);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotion = () => {
+      if (wash) return updateWash();
+      if (!motion.matches && !started) void boot();
+    };
+    motion.addEventListener('change', onMotion);
     // the window crosses 1200 px: under it the engine rests and the still is the painting; over it the engine comes
     // (or comes back)
     const onWide = () => {
       if (dead) return;
-      if (!wide.matches) {
+      if (wash) return updateWash();
+      if (!wide.matches || saveData()) {
         if (handle && handle.mode === 'webgl') {
           handle.pause();
           html.classList.add('no-landscape');
@@ -218,22 +294,43 @@ export function Landscape() {
       if (handle && handle.mode === 'webgl') {
         html.classList.remove('no-landscape');
         landscape.set(handle);
-        handle.resume();
+        // The still can have visited several pages while the engine slept. Point the resting camera
+        // at the current page and its new strip before letting it draw again.
         handle.refresh();
+        const main = currentMain();
+        if (main) {
+          const { stretch, distance, presence } = placeOf(main);
+          void handle.panTo(stretch, { duration: 0, distance, presence });
+          handle.rebind(targetsOf(main));
+        }
+        handle.setStill(isStill());
+        handle.resume();
         setLive('on');
       } else if (!started) void boot();
     };
+    const net = connection();
+    let saving = saveData();
+    const onConnection = () => {
+      if (saving === saveData()) return;
+      saving = saveData();
+      onWide();
+    };
+    net?.addEventListener?.('change', onConnection);
     wide.addEventListener('change', onWide);
     return () => {
       dead = true;
+      probe?.abort();
       stopWatch?.();
+      net?.removeEventListener?.('change', onConnection);
       document.removeEventListener('ink:still', onStill);
+      motion.removeEventListener('change', onMotion);
       wide.removeEventListener('change', onWide);
+      clearWash();
       handle?.destroy();
       plates?.destroy();
       plates = null;
       landscape.reset();
-      html.classList.remove('no-landscape');
+      html.classList.remove('no-landscape', 'ink-window');
       html.removeAttribute('data-live');
     };
   }, []);

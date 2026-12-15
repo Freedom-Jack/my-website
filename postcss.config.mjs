@@ -1,5 +1,4 @@
-// No PostCSS plugins: the CSS is written for current browsers, and Next.js (Lightning CSS) handles the rest.
-// This file also stops PostCSS from searching parent folders for someone else's config.
-const config = { plugins: {} };
-
+import path from 'node:path';
+// These are the only transforms in addition to Next's own CSS processing.
+const config = { plugins: { [path.resolve('tools/font-sheet.cjs')]: {} } };
 export default config;

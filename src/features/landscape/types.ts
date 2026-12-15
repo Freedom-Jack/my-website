@@ -47,17 +47,17 @@ export type PlateBox = [left: number, top: number, width: number, height: number
 export interface PlateGeometry {
   /** Each plate's box (a kind with no box holds nothing). */
   boxes: Partial<Record<PlateKind, PlateBox>>;
-  /** The unroll: how far west the plates travel over the whole page (CSS px), linearly with the page's scroll. */
+  /** The engine’s available horizontal overscan in CSS pixels. Reading keeps the initial crop. */
   travel: number;
   /** The page's whole scroll (CSS px). */
   maxY: number;
-  /** Reduced motion or "Still the landscape": the plates hold the hero pose. */
+  /** Reduced motion or Pause motion keeps the opening pose. */
   still: boolean;
 }
 export interface PlateSink {
   /** The canvas of a plate (the engine sizes its buffer and draws into it). */
   canvas(kind: PlateKind): HTMLCanvasElement | null;
-  /** The plates' geometry changed: lay them out and set their motion. */
+  /** Place the plates at the updated camera frame. */
   layout(g: PlateGeometry): void;
   /** The plates show (the engine's own canvas rests), or the engine's canvas does (a page change, a narrow window). */
   show(on: boolean): void;

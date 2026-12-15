@@ -53,6 +53,8 @@ jobs:
         run: npm run build:pdf -- --check
       - name: Hard rules (the sources, the built pages and route outputs, the PDF)
         run: npm run check:compliance
+      - name: Personal pages, review copy, archives and search sources
+        run: npm run check:public -- --qa
       - name: Links
         run: npm run check:links
       - name: The link-preview cards match the pages' titles

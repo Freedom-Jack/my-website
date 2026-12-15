@@ -1,85 +1,101 @@
 import type { CSSProperties } from 'react';
+import { resumePage } from '@content/pages/resume';
+import { shortMonthYear } from '@/lib/dates';
 import { resume } from './resume';
-import { drawTerraces, H, NARROW, WIDE } from './terraces-drawing';
+import { AXIS, drawTerraces, H } from './terraces-drawing';
+import { terraceImage } from './terraces-svg';
 import styles from './terraces.module.css';
 
-/**
- * The record as terraced fields (terraces-drawing.ts draws it from content/resume.json): the hill's drawing, and
- * over it its labels, the page's own words (each role's first clause, the degree, the years), set in the page's type
- * so they stay legible at any width. A phone has its own narrower sheet, its terraces standing taller, with the years
- * only: the names are in the rows right under it. It draws itself in once, then rests; where nothing may move it is
- * simply there.
- *
- * A picture of what the rows under it say, so it is hidden from assistive technology (the rows are the record)
- * and from paper (the PDF stays the plain document).
- */
+const position = ({ x, y }: { x: number; y: number }) =>
+  ({ '--x': `${x.toFixed(3)}%`, '--rise': (1 - y / 100).toFixed(4) }) as CSSProperties;
+
+const date = (iso: string) => (iso.length === 4 ? iso : shortMonthYear(iso));
+
+/** The hill is also a same-document index. Keep each step available to touch and keyboard,
+ * including before hydration. On paper the dated record carries all the information. */
 export function Terraces() {
+  const drawing = drawTerraces(resume);
+  const { dots, labels, width } = drawing;
+  const { version } = terraceImage(drawing);
+  const t = resumePage;
+  const today = dots.find((dot) => dot.current);
   return (
-    <div className={`row ${styles.terraces}`} aria-hidden="true">
-      <Sheet width={WIDE} className={styles.wide} />
-      <Sheet width={NARROW} className={styles.narrow} names={false} />
-    </div>
-  );
-}
-
-const time = (at: number, t?: number) => ({ '--at': `${at}ms`, ...(t ? { '--t': `${t}ms` } : {}) }) as CSSProperties;
-
-function Sheet({ width, className, names = true }: { width: number; className: string; names?: boolean }) {
-  const { marks, labels, top, ground, mist } = drawTerraces(resume, width);
-  const id = (name: string) => `terraces-${name}-${width}`;
-  return (
-    <div className={`${styles.figure} ${className}`}>
-      <svg className={styles.hill} viewBox={`0 0 ${width} ${H}`} focusable="false">
-        <defs>
-          <linearGradient id={id('wash')} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={ground}>
-            <stop offset="0" stopColor="#2e79b0" stopOpacity="0.2" />
-            <stop offset="0.55" stopColor="#2e79b0" stopOpacity="0.09" />
-            <stop offset="1" stopColor="#2e79b0" stopOpacity="0.03" />
-          </linearGradient>
-          <linearGradient id={id('mist')} x1="0" y1="0" x2="1" y2="0">
-            <stop offset={`${(mist - 1) / 100}`} stopColor="#fff" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-          <mask id={id('mask')} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={H}>
-            <rect width={width} height={H} fill={`url(#${id('mist')})`} />
-          </mask>
-        </defs>
-        <g mask={`url(#${id('mask')})`}>
-          {marks.map((m, i) => (
-            <path
-              key={i}
-              className={styles[m.kind]}
-              style={time(m.at, m.t)}
-              d={m.d}
-              fill={m.fill ?? 'none'}
-              stroke={m.stroke}
-              strokeWidth={m.width}
-              strokeLinecap={m.stroke ? 'round' : undefined}
-              strokeLinejoin={m.stroke ? 'round' : undefined}
-              opacity={m.opacity}
-              pathLength={m.kind === 'draw' ? 1 : undefined}
-            />
-          ))}
-        </g>
-      </svg>
-      {labels
-        .filter((l) => names || l.kind === 'year')
-        .map((l) => (
-          <span
-            key={`${l.kind}-${l.text}`}
-            className={[
-              styles.label,
-              styles[l.kind],
-              l.back ? styles.back : '',
-              l.kind === 'year' && Number(l.text) % 2 ? styles.alt : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            style={{ left: `${l.x}%`, top: `${l.y}%`, ...time(l.at) }}
-          >
-            {l.text}
-          </span>
-        ))}
-    </div>
+    <figure className={styles.figure} aria-labelledby="cv-timeline">
+      <figcaption className="section-rule">
+        <h2 className="section-name" id="cv-timeline" tabIndex={-1}>
+          {t.timeline}
+        </h2>
+        {today && <span className={styles.now}>{t.present}</span>}
+      </figcaption>
+      <div className={styles.plot} style={{ '--axis': (1 - AXIS / H).toFixed(4) } as CSSProperties}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- static vector with its own viewBox and version */}
+        <img
+          className={styles.hill}
+          src={`/resume/terraces.svg?v=${version}`}
+          width={width}
+          height={H}
+          fetchPriority="low"
+          alt=""
+        />
+        {today && <span aria-hidden className={styles.today} style={position(today)} />}
+        {resume.awards.length > 0 && (
+          <div className={styles.key}>
+            <span>{t.award}</span>
+            {resume.awards.map(({ date, title, note }, i) => {
+              const year = date.slice(0, 4);
+              const dot = dots[i];
+              return (
+                <a key={date} href={`#cv-award-${year}`}>
+                  {dot && <span aria-hidden className={styles.dot} style={position(dot)} />}
+                  <span className="visually-hidden">{title} </span>
+                  <time dateTime={date}>{year}</time> {note && <span>{note}</span>}
+                </a>
+              );
+            })}
+          </div>
+        )}
+        {labels.toReversed().map((l) => {
+          if (l.kind === 'year')
+            return (
+              <span
+                aria-hidden
+                key={l.text}
+                className={l.minor ? `${styles.year} ${styles.minor}` : styles.year}
+                style={position(l)}
+              >
+                {l.text}
+              </span>
+            );
+          const study = l.kind === 'study';
+          const id = study ? 'study' : l.startDate;
+          return (
+            <span
+              key={id}
+              style={
+                {
+                  ...position(l),
+                  '--from': `${l.from.toFixed(3)}%`,
+                  '--to': `${l.to.toFixed(3)}%`,
+                } as CSSProperties
+              }
+            >
+              <a
+                id={`step-${id}`}
+                href={study ? '#cv-edu-title' : `#cv-role-${l.startDate}`}
+                aria-describedby={`period-${id}`}
+                className={`${styles.step} ${styles[l.kind]} ${l.back ? styles.back : ''}`}
+              >
+                {l.text}
+              </a>
+              <span className={styles.period} id={`period-${id}`}>
+                <span>
+                  {date(l.startDate)} – {l.endDate ? date(l.endDate) : t.present}
+                </span>
+              </span>
+            </span>
+          );
+        })}
+      </div>
+    </figure>
   );
 }

@@ -1,34 +1,10 @@
 import { work } from '@content/pages/work';
-import { plain } from '@/lib/markup';
-import { personRef, websiteRef } from '@/lib/jsonld';
-import { absolute, card } from '@/lib/seo';
-import type { CaseMeta } from './cases';
+import type { Project } from '@/features/projects/source';
+import { personRef } from '@/lib/jsonld';
+import { absolute } from '@/lib/seo';
 
-/** A case as schema.org CreativeWork: the same claims as its page (no figure that is not visible there). */
-function creativeWork(c: CaseMeta) {
-  const url = absolute(c.href);
-  const image = card(c.href);
-  // "2023 – 2024" → "2023/2024"; "2025 – present" → "2025/.." (an ISO 8601 interval)
-  const [from, to] = c.years.split(' – ');
-  return {
-    '@type': 'CreativeWork',
-    '@id': `${url}#work`,
-    url,
-    name: plain(c.title),
-    description: plain(c.summary),
-    creator: personRef,
-    publisher: personRef,
-    temporalCoverage: `${from}/${to === 'present' ? '..' : to}`,
-    keywords: c.role,
-    ...(image
-      ? { image: { '@type': 'ImageObject', url: absolute(image.url), width: image.width, height: image.height } }
-      : {}),
-    ...(c.evidence.length ? { citation: c.evidence.map((e) => e.url) } : {}),
-  };
-}
-
-/** /work/: the index as a CollectionPage of the cases. */
-export function collectionLd(cases: CaseMeta[]) {
+/** Only the projects in the visible selection. The archived drafts have no claim metadata. */
+export function collectionLd(projects: Project[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -38,17 +14,13 @@ export function collectionLd(cases: CaseMeta[]) {
     description: work.meta.description,
     inLanguage: 'en-CA',
     author: personRef,
-    about: personRef,
-    hasPart: cases.map(creativeWork),
-  };
-}
-
-/** A case page. */
-export function caseLd(c: CaseMeta) {
-  return {
-    '@context': 'https://schema.org',
-    ...creativeWork(c),
-    isPartOf: [{ '@id': `${absolute('/work/')}#page` }, websiteRef],
-    inLanguage: 'en-CA',
+    hasPart: projects.map((p) => ({
+      '@type': 'SoftwareSourceCode',
+      name: p.title,
+      description: p.line,
+      codeRepository: p.url,
+      programmingLanguage: p.language ?? undefined,
+      creator: personRef,
+    })),
   };
 }

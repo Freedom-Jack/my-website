@@ -22,7 +22,7 @@ export function card(path: string, title?: string): { url: string; width: number
       url: `/writing/${slug}/og.png`,
       width: 1200,
       height: 630,
-      alt: `${title ? `${/[?!]$/.test(title) ? `“${title}”,` : `${title}:`} ` : ''}a note by ${site.name}, beside the still lake where he writes.`,
+      alt: `${title ? `${/[?!]$/.test(title) ? `“${title}”,` : `${title}:`} ` : ''}a note by ${site.name}, beside an ink painting of a lake.`,
     };
   const ids = !section ? ['home'] : slug ? [`${section}-${slug}`, section] : [section];
   for (const id of ids) {

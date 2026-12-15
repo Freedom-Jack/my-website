@@ -1,255 +1,707 @@
-/* Home (/) shows his introduction and the games he plays. Now stays hidden while it has no lines. */
-
-/* ---------- 1: who he is ----------
-   (his name stands where every page's title does: styles/shell.css .page-head) */
-.who {
-  align-items: center;
-  row-gap: clamp(2rem, 5vw, 3rem);
-  padding-block: var(--band-lead) clamp(2.5rem, 5vw, 4.5rem);
+.front {
+  position: relative;
+  --measure: clamp(1rem, 1.19vw, 1.125rem);
 }
-.words {
-  grid-column: 1 / span 9;
+.opening {
+  min-height: max(8rem, 25svh);
+}
+.opening h1 {
+  font: italic 500 var(--signature-size)/1.15 var(--font-ink);
+  letter-spacing: -0.027em;
+  margin-inline-start: -0.025em;
+}
+.interests {
+  font-size: var(--measure);
+  line-height: 1.55;
+  margin-top: 0.75rem;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.collection {
   display: grid;
-  row-gap: var(--s-4);
+  grid-template-columns: 34% minmax(0, 52%);
+  align-items: center;
+  justify-content: space-between;
 }
-/* the name, signed: the seal stands after it, low, as a painter's does */
-.name {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 0.14em;
+.choice {
+  max-width: 29ch;
+  color: var(--ink-2);
+  font: 500 clamp(1.125rem, 1.38vw, 1.375rem)/1.55 var(--font-ink);
+  letter-spacing: -0.012em;
 }
-.name :global(.seal) {
-  width: 0.3em;
-  margin-bottom: 0.2em;
+@media screen and (min-width: 68.01rem) and (min-height: 40.01rem) {
+  .opening {
+    position: sticky;
+    width: fit-content;
+    top: calc(var(--header-h) + 10svh);
+    min-height: 0;
+    margin-block-end: max(1.75rem, calc(25svh - 5.5rem));
+  }
+  .collection .choice {
+    /* Keep both lines in place as the list opens and grows alongside them. */
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-h) + 10svh + 8.5rem);
+    margin-top: clamp(2.5rem, 5svh, 4rem);
+  }
 }
-.verb {
-  margin-top: clamp(0.75rem, 2vw, 1.75rem);
-  font-size: clamp(1.375rem, 2.2vw, 2rem);
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
+.choice button {
+  display: inline;
+  color: var(--indigo);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.19em;
+  text-decoration-thickness: 1px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
 }
-
-/* ---------- Now (off for now: no lines) ---------- */
-.now {
-  padding-top: 0;
+.choice button:is(:hover, :focus-visible) {
+  color: var(--cinnabar);
+  text-decoration-color: currentColor;
 }
-.nowLine {
-  grid-column: 1 / span 8;
-  margin-bottom: clamp(1.25rem, 2.4vw, 2rem);
+.shelf {
+  min-width: 0;
+  overflow-anchor: none;
+}
+.shelf > header {
+  font-size: clamp(0.8125rem, 1vw, 0.9375rem);
+  gap: clamp(0.65rem, 1.14vw, 1.375rem);
+  margin-block-end: clamp(0.9375rem, 1.2vw, 1.375rem);
+}
+.tap,
+.when {
+  display: none;
+}
+.shelf > header time {
   color: var(--ink-2);
 }
-.leaves {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1rem, 1.8vw, 1.75rem);
+.shelf > header h2 {
+  font-size: clamp(1.5rem, 1.95vw, 1.875rem);
+  letter-spacing: -0.023em;
+}
+.shelf summary {
+  list-style: none;
+  cursor: pointer;
+}
+.index > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  margin-top: 0.1875rem;
+  font-size: clamp(0.8125rem, 1vw, 1rem);
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.shelf summary::-webkit-details-marker {
+  display: none;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  margin-left: auto;
+  flex-shrink: 0;
+  font-weight: 550;
+  color: var(--ink);
+}
+.index[open] .count > :first-child,
+.index:not([open]) .count > :last-child {
+  display: none;
+}
+.count::after {
+  content: '';
+  width: 0.875em;
+  height: 0.875em;
+  background:
+    linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat,
+    linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat;
+}
+.index[open] .count::after {
+  background-size:
+    100% 1.5px,
+    0 0;
+}
+.index summary:hover .count,
+.index summary:focus-visible .count {
+  color: var(--cinnabar);
+}
+.list {
+  margin-top: 1.25rem;
+}
+.list h3 {
+  font: 550 clamp(0.75rem, 0.98vw, 0.9375rem)/1.4 var(--font-text);
+  color: var(--ink-3);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin-bottom: 0.4375rem;
+}
+.list > div + div {
+  margin-top: 1.75rem;
+}
+.pick {
+  width: 100%;
+  min-height: 2.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font: 500 clamp(1.125rem, 1.48vw, 1.5rem)/1.32 var(--font-ink);
+  letter-spacing: -0.022em;
+  padding-block: 0.5625rem;
+}
+.row .pick::after {
+  content: '';
+  flex: none;
+  width: 0.8125rem;
+  height: 0.5rem;
+  margin-right: 0.25rem;
+  color: var(--ink-3);
+  background: currentColor;
+  clip-path: polygon(0 7%, 7% 0, 50% 68%, 96% 1%, 100% 6%, 51% 100%, 40% 90%);
+  transition: color var(--dur-hover) var(--ease-ink);
+}
+.pick[data-accent],
+.row[open] .pick {
+  color: var(--indigo);
+}
+.row .pick:is([data-accent], :focus-visible)::after {
+  color: var(--cinnabar);
+}
+.row[open] .pick {
+  padding-block: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+}
+.row[open] .pick::after,
+.row:not([open]) .close,
+.panel:not([open]) .caption,
+.panel[open] .slat :global(.visually-hidden) {
+  display: none;
 }
 
-/* ---------- 2: the games he plays ----------
-   One leaf across the page. At rest it holds a folding screen of his games, standing on the leaf's paper: a panel a
-   game, each a narrow cut of the publisher's own art (tools/build-games.ts) washed in the painting's ink, the panels
-   catching the light by turns as a screen folded in zigzag does. The games he plays with others are ruled lines, each
-   a way to Contact; under them the console games he has played lately, named.
-   With a mouse or a keyboard the game pointed at opens its whole picture over the screen: it comes in washed in ink,
-   then takes its own colour; it goes when the pointer goes, and the screen is there again. The rule that picks it is
-   one per game (HomePage pickCss). On a touch screen, where nothing is pointed at, each game carries a small picture
-   at its head as well. */
-.games {
-  padding-top: 0;
-}
-.card {
-  /* (ink: grey only, so the way back to colour passes through no other hue) */
-  --wash: grayscale(1) contrast(0.88) brightness(1.06);
-  --screen-inset: clamp(0.75rem, 1.4vw, 1.125rem);
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-}
-.stage {
-  position: relative;
+.dock {
   min-width: 0;
-  min-height: 17rem;
+  container-type: inline-size;
 }
-/* The stage and each thumbnail keep their size while the pictures wait. Keyboard focus releases both. */
+.opened {
+  margin-inline: auto;
+  width: min(100%, max(8rem, (100svh - var(--header-h) - 10.375rem) * 16 / 9));
+  margin-block: 0.8125rem 1.0625rem;
+}
+.folds,
+.cover,
+.missing {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.folds {
+  position: relative;
+  /* Reserve every panel before the streamed markup has finished arriving. */
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  --wide-open: 2.2fr;
+  --panel-open: 1.85fr;
+  transition: grid-template-columns 0.38s var(--ease-ink);
+  gap: clamp(2px, 0.2vw, 4px);
+  isolation: isolate;
+}
+/* Fold only the print. The native controls keep their full rectangle
+   and the same outline when the brush moves or the artwork is delayed. */
+@media screen and (forced-colors: none) {
+  .folds:not(:has(.panel[open])) {
+    --fold: clamp(7px, 2.6cqw, 14px);
+    gap: 1px;
+  }
+  .folds:not(:has(.panel[open])) .slat {
+    --left: var(--fold);
+    --right: 0px;
+    --light: linear-gradient(93deg, #10466552, #80adc422 56%, #cbeaf230 98%, #e6f8ff6e);
+    background: transparent;
+  }
+  .folds:not(:has(.panel[open])) .panel:nth-child(even) .slat {
+    --left: 0px;
+    --right: var(--fold);
+    --light: linear-gradient(90deg, #bddce532, #325e7938 25%, #12395261 92%, #0b253566);
+  }
+  .folds:not(:has(.panel[open])) .slat img,
+  .folds:not(:has(.panel[open])) .slat::after {
+    clip-path: polygon(0 var(--left), 100% var(--right), 100% calc(100% - var(--right)), 0 calc(100% - var(--left)));
+  }
+  .folds:not(:has(.panel[open])) .slat::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--light);
+    pointer-events: none;
+  }
+  .folds:not(:has(.panel[open], .slat[data-accent])) .slat[data-panel='wuthering-waves'] img {
+    opacity: 0.94;
+    filter: saturate(0.8);
+  }
+  .folds:not(:has(.panel[open])) .slat[data-accent]::after {
+    opacity: 0.12;
+  }
+}
+.panel {
+  min-width: 0;
+  min-height: 0;
+}
+/* Leave the focused summary at the top, within reach even before the script loads.
+   The selected title takes the header's place, except on the two-column tablet. */
+.shelf:has(.panel[open]) > header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Keep the same eight native controls. The open leaf spans the first row,
+   with its own sliver of the picture still in its original column below. */
+.folds:has(.panel[open]) {
+  --wide-open: 1.4fr;
+  --panel-open: 1fr;
+  grid-template-rows: auto clamp(2.75rem, min(15.5cqw, 9svh), 4.625rem);
+  row-gap: 0.75rem;
+  aspect-ratio: auto;
+  overflow: visible;
+  transition: none;
+}
+.dock:has(.panel[open]) + .index {
+  display: none;
+}
+.folds:has(.panel[open]) .panel:not([open]),
+.panel[open] .slat img,
+.panel[open] .slat::after {
+  grid-column: var(--lane) / span 1;
+  grid-row: 2 / span 1;
+}
+.panel[open] {
+  grid-area: 1 / 1 / 2 / -1;
+  --origin: calc((var(--lane) - 0.5) / var(--lanes) * 100%);
+  --cut: 0 max(0%, 90% - var(--origin)) 0 max(0%, var(--origin) - 10%);
+}
+.panel[open] .window,
+.panel[open] .missing {
+  margin-inline: auto;
+  width: min(100%, max(8rem, (100svh - var(--header-h) - 12rem) * 16 / 9));
+}
+.panel[open] .slat {
+  position: static;
+  height: auto;
+  background: none;
+  overflow: visible;
+}
+.panel[open] .slat img {
+  position: absolute;
+  inset: -0.3125rem 0 0;
+  height: calc(100% + 0.3125rem);
+  opacity: 1;
+  filter: none;
+  z-index: 1;
+}
+.panel[open] .slat::after {
+  content: '';
+  position: absolute;
+  inset: calc(100% + 5px) 0 auto;
+  height: 3px;
+  background: var(--cinnabar);
+  transform: rotate(-1deg);
+  clip-path: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
+}
+.folds:has(.panel[open]) .panel:not([open]) .slat {
+  background: #cfe0e7;
+}
+.folds:has(.panel[open]) .panel:not([open]) .slat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#acd0dd, #5a879c);
+  opacity: 0.36;
+  mix-blend-mode: color;
+}
+@media (hover: hover) and (pointer: fine) {
+  .folds:has(.panel[open]) .panel:not([open]) .slat:hover img {
+    opacity: 1;
+    filter: none;
+  }
+}
+.panel[open] .slat:focus-visible {
+  outline: none;
+  box-shadow: none;
+  z-index: auto;
+}
+.panel[open] .slat:focus-visible .close {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+.slat {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  height: 100%;
+  background: #eef2f4;
+}
+.slat img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+  filter: grayscale(1);
+  transition:
+    filter 0.32s ease,
+    opacity 0.32s ease;
+}
+/* A readable spine occupies the same fold until its image arrives. */
+.spine {
+  display: none;
+}
+.folds[role='toolbar']:not(:has(.panel[open])) .slat:not(:has(img[data-painted])) .spine {
+  position: absolute;
+  inset: var(--fold, 0px) 0;
+  display: grid;
+  place-items: center;
+  writing-mode: vertical-rl;
+  font: 500 clamp(0.75rem, 4cqw, 1.25rem)/1.15 var(--font-ink);
+  color: var(--ink);
+  pointer-events: none;
+  text-align: center;
+}
+.folds[role='toolbar'] .slat img:not([data-painted]) {
+  visibility: hidden;
+}
+.folds[role='toolbar']:not(:has(.panel[open])) {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+@media (pointer: coarse) {
+  .folds {
+    --wide-open: 1.4fr;
+    --panel-open: 1fr;
+  }
+}
+.help[data-preview] {
+  color: var(--indigo);
+  font-weight: 550;
+  text-wrap: balance;
+}
+/* Keep the subjects in view as the selected strip widens. */
+.slat[data-panel='arknights'] img {
+  object-position: 50% 32%;
+}
+.slat[data-panel='wuthering-waves'] img {
+  object-position: 50% 24%;
+}
+.slat[data-panel='grand-theft-auto-vi'] img {
+  object-position: 50% 56%;
+}
+.slat[data-panel='black-myth-wukong'] img {
+  object-position: 50% 14%;
+}
+.slat[data-panel='phantom-blade-zero'] img {
+  object-position: 50% 53%;
+}
+.folds:has(.panel[open]) .slat[data-panel='azur-promilia'] img {
+  object-position: 50% 42%;
+}
+.folds:has(.panel[open]) .slat[data-panel='brotato'] img {
+  object-position: 50% 35%;
+}
+.folds:has(.panel[open]) .slat[data-panel='monster-hunter-world'] img {
+  object-position: 50% 30%;
+}
+.slat[data-accent] img {
+  filter: none;
+  opacity: 1;
+}
+.slat:focus-visible {
+  --frame: 7px;
+  z-index: 1;
+  outline: 3px solid var(--paper);
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 var(--frame) var(--ink);
+}
+.slat:focus-visible img {
+  position: relative;
+  z-index: -1;
+}
+.panel:not([open]) .slat[data-panel='phantom-blade-zero']:focus-visible img {
+  box-sizing: border-box;
+  padding: var(--frame);
+}
+.window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.panel[open] .window[role='img'],
+.row[open] .window[role='img'] {
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  background: var(--mist);
+}
+/* A legible title stays behind the native cover, even when images are blocked. */
+.window[role='img']::before {
+  content: attr(aria-label);
+  padding-inline: 1rem;
+  text-align: center;
+}
+.panel[open] .window[role='img']::after,
+.row[open] .window[role='img']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--art, none) center / cover no-repeat;
+}
+@media (min-resolution: 2dppx) {
+  .panel[open] .window[role='img']::after,
+  .row[open] .window[role='img']::after {
+    background-image: var(--large, var(--art, none));
+  }
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 500 1rem/1.2 var(--font-ink);
+  color: var(--ink-3);
+  background: linear-gradient(165deg, var(--mist), var(--wash));
+}
+.cover {
+  display: block;
+  position: relative;
+  object-fit: contain;
+}
+.window[aria-busy='true'] .cover {
+  visibility: hidden;
+}
+.missing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  background: var(--mist);
+}
+.missing button {
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  color: var(--indigo);
+  text-underline-offset: 0.24em;
+  text-decoration: underline;
+}
+.missing button:hover {
+  color: var(--cinnabar);
+}
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  margin-bottom: 0.5rem;
+  min-height: 2.75rem;
+}
+.caption strong {
+  font: 500 clamp(1.1875rem, (100cqw - 6.5rem) / 10.75, 1.8125rem)/1.22 var(--font-ink);
+  letter-spacing: -0.028em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.credit {
+  display: block;
+  color: var(--ink-3);
+  font-size: clamp(0.8125rem, 1vw, 0.9375rem);
+  line-height: 1.4;
+  padding-block: 0.375rem;
+  text-wrap: pretty;
+}
+.panel .credit {
+  padding-top: 0.5rem;
+  font-size: clamp(0.8125rem, 3.55cqw, 0.9375rem);
+}
+.byline {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  margin-bottom: 0.1875rem;
+}
+.byline::after {
+  content: '';
+  flex: 1;
+  order: 1;
+  border-top: 1px solid var(--line);
+}
+.byline > span {
+  order: 2;
+  color: var(--ink-3);
+}
+/* Reserve a second line for the longest captions on small phones. */
+@container (max-width: 19.5rem) {
+  .caption {
+    min-height: 2.9375rem;
+  }
+  .panel .credit {
+    min-height: calc(3lh + 1.0625rem);
+  }
+}
+.close {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font: 500 0.875rem/1.3 var(--font-text);
+  letter-spacing: normal;
+  flex-shrink: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+  color: var(--ink);
+}
+.close:hover {
+  color: var(--cinnabar);
+}
 @media screen {
-  :global(html.games-wait) .card:not(:focus-within) .screen,
-  :global(html.thumbs-wait) .card:not(:focus-within) :is(.thumb img, .chipThumb img) {
+  :global(html.games-wait) .shelf:not(:focus-within) .slat img {
     display: none;
   }
 }
-.screen {
-  position: absolute;
-  inset: var(--screen-inset) 0 var(--screen-inset) var(--screen-inset);
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: 3px;
-}
-.panel {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  max-width: none;
-  object-fit: cover;
-  border-radius: 2px;
-  background: #dfe5e8;
-  box-shadow: 0 1px 2px rgb(12 21 28 / 0.14);
-  filter: var(--wash);
-}
-.panel:nth-child(even) {
-  filter: var(--wash) brightness(0.9);
-}
-.art {
-  position: absolute;
-  inset: var(--screen-inset) 0 var(--screen-inset) var(--screen-inset);
-  display: none;
-  width: calc(100% - var(--screen-inset));
-  height: calc(100% - 2 * var(--screen-inset));
-  max-width: none;
-  object-fit: cover;
-  border-radius: 2px;
-  opacity: 0;
-  filter: var(--wash);
-  transition:
-    opacity 450ms var(--ease-out),
-    filter 1200ms var(--ease-ink) 250ms,
-    display 450ms allow-discrete;
-}
-:global(html.is-still) .art {
-  transition: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .art {
-    transition: none;
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not(.is-still)) .window[aria-busy='false'] .cover {
+    animation: open-cover 0.33s var(--ease-ink);
   }
 }
-.together {
-  display: grid;
-  margin-top: var(--s-2);
-  border-bottom: 1px solid var(--line);
-}
-.game {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--s-4);
-  min-height: 3.25rem;
-  padding-block: var(--s-2);
-  border-top: 1px solid var(--line);
-  color: var(--ink);
-  text-decoration: none;
-}
-.gameName {
-  font: 500 clamp(1.125rem, 1.4vw, 1.3125rem) / 1.25 var(--font-ink);
-  letter-spacing: -0.005em;
-  transition: color var(--dur-hover) var(--ease-out);
-}
-.gameGo {
-  flex: none;
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  font-size: var(--t-small);
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--ink-2);
-  transition: color var(--dur-hover) var(--ease-out);
-}
-.game:is(:hover, :focus-visible) :is(.gameName, .gameGo) {
-  color: var(--indigo);
-}
-.lately {
-  display: grid;
-  row-gap: var(--s-2);
-  margin-top: var(--s-3);
-}
-.chip {
-  cursor: default;
-  transition:
-    border-color var(--dur-hover) var(--ease-out),
-    color var(--dur-hover) var(--ease-out);
-}
-.chip:hover {
-  border-color: var(--ink-3);
-  color: var(--ink);
-}
-/* (the touch screen's small pictures: a game's line opens on one, a chip carries a smaller one) */
-.thumb,
-.chipThumb {
-  display: none;
-}
-@media (hover: none) {
-  .thumb {
-    display: block;
-    flex: none;
-    width: 4rem;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    border-radius: 4px;
-    background: #dbe8f0;
-    box-shadow: 0 0 0 1px var(--line);
+@keyframes open-cover {
+  from {
+    clip-path: inset(var(--cut, 0 18%));
+    opacity: 0.7;
   }
-  .chipThumb {
-    display: block;
-    flex: none;
-    width: 1.75rem;
-    aspect-ratio: 16 / 9;
-    margin: 0 0.45rem 0 -0.4rem;
-    overflow: hidden;
-    border-radius: 3px;
-  }
-  .thumb img,
-  .chipThumb img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .chip {
-    min-height: 1.875rem;
+  to {
+    clip-path: inset(0);
+    opacity: 1;
   }
 }
 
-@media (max-width: 61.99rem) {
-  .nowLine,
-  .words {
-    grid-column: 1 / -1;
+@media screen and (max-width: 68rem) {
+  .collection {
+    grid-template-columns: 35% minmax(0, 58%);
   }
-  .leaves {
-    grid-template-columns: minmax(0, 1fr);
+}
+@media screen and (max-width: 42rem), screen and (max-width: 74.99rem) and (max-aspect-ratio: 9/10) {
+  .front {
+    max-width: 36rem;
   }
-  /* (the screen stands at the leaf's head, the words under it) */
-  .card {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .stage {
+  .opening {
     min-height: 0;
-    aspect-ratio: 16 / 7;
+    margin-bottom: clamp(2rem, 7svh, 5rem);
   }
-  .screen,
-  .art {
-    inset: var(--screen-inset) var(--screen-inset) 0;
+  .interests {
+    max-width: 31ch;
+    margin-top: 0.5rem;
   }
-  .art {
-    width: calc(100% - 2 * var(--screen-inset));
-    height: calc(100% - var(--screen-inset));
+  .collection {
+    grid-template-columns: 100%;
+    row-gap: clamp(1.5rem, 4.5svh, 3rem);
+  }
+  .shelf {
+    grid-row: 1;
+  }
+  .choice {
+    max-width: 32ch;
+    font-size: 1.1875rem;
+  }
+  .shelf > header {
+    margin-bottom: 1rem;
+  }
+  .folds {
+    --wide-open: 1.4fr;
+    --panel-open: 1fr;
+  }
+  .index > summary {
+    font-size: 0.875rem;
+  }
+  .slat:focus-visible {
+    --frame: 4px;
+    outline-width: 2px;
+    outline-offset: -3px;
   }
 }
-
-@media (max-width: 39.99rem) {
-  .gameGoWords {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+/* Make the action visible on the first phone screen, even if the panels extend below it. */
+@media screen and (max-width: 40rem) and (pointer: coarse) {
+  .shelf:not(:has(.panel[open], .index[open] .row[open])) > header time,
+  .shelf:not(:has(.panel[open], .index[open] .row[open])) .help:not([data-preview]) {
+    display: none;
   }
-  /* (the words gone, the arrow alone is the way: a little larger) */
-  .gameGo {
-    font-size: 1.0625rem;
+  .shelf:not(:has(.panel[open], .index[open] .row[open])) .tap,
+  .shelf:not(:has(.panel[open], .index[open] .row[open])) .help:not([data-preview]) + .when {
+    display: inline;
+  }
+  .shelf:not(:has(.panel[open], .index[open] .row[open])) .tap {
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 22.5rem) {
+  .index > summary {
+    gap: 0.4375rem;
+    font-size: 0.8125rem;
+  }
+}
+@media (forced-colors: active) {
+  .panel[open] .slat img {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  .panel[open] .slat:focus-visible .close {
+    outline-color: Highlight;
+  }
+  .index > summary {
+    display: list-item;
+    list-style: revert;
+  }
+  .count {
+    display: inline;
+    margin-left: 1em;
+  }
+}
+@media print {
+  .collection {
+    display: block;
+  }
+  .opening {
+    min-height: 0;
+    margin-bottom: 20pt;
+  }
+  .choice,
+  .interests {
+    font-size: 13pt;
+    margin-top: 0.5rem;
+  }
+  .pick {
+    font-size: 12pt;
+    min-height: 0;
+    padding-block: 4pt;
+  }
+  .index,
+  .shelf {
+    break-inside: avoid;
+  }
+  .row .pick::after,
+  .count::after,
+  .close,
+  .index > summary {
+    display: none;
+  }
+  .folds {
+    print-color-adjust: exact;
   }
 }

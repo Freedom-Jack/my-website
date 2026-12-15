@@ -41,7 +41,7 @@ export function targetsOf(main: HTMLElement): LandscapeTargets {
     veil: main.querySelectorAll('[data-veil]'),
     wake: main.querySelectorAll('[data-wake]'),
     horizon: place.horizon,
-    ground: place.ground,
+    ground: document.documentElement.classList.contains('ink-window') ? '' : place.ground,
     inside: place.inside,
   };
 }

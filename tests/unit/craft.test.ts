@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { selection } from '@content/projects/selection';
 import { home } from '@content/pages/home';
 import { work } from '@content/pages/work';
 import { writing } from '@content/pages/writing';
@@ -7,7 +8,7 @@ import { contact } from '@content/pages/contact';
 import raw from '@content/resume.json';
 import { buildCraft, publicChunk } from '@/features/craft/build';
 import { decodeBytes } from '@/features/craft/bpe';
-import { bodyUnits, MIN_WORDS, passages } from '@/features/craft/corpus';
+import { bodyUnits, buildCorpus, MIN_WORDS, passages } from '@/features/craft/corpus';
 import { accepts, compile, isDone, mask, record, STATUSES, stepToken } from '@/features/craft/grammar';
 import { buildIndex, closeHits, search } from '@/features/craft/text';
 import { findBreaches } from '@/lib/compliance';
@@ -32,7 +33,7 @@ function strings(v: unknown, out: string[] = []): string[] {
 
 describe('the corpus (features/craft/corpus)', () => {
   const pool = [
-    ...strings([home, work, writing, contact, raw]),
+    ...strings([home, work, writing, contact, raw, selection]),
     ...raw.skills.map((s) => s.keywords.join(', ')),
     ...[...mdxFiles('content/work'), ...mdxFiles('content/writing')].flatMap((f) => strings(f.data)),
     ...[...mdxFiles('content/work'), ...mdxFiles('content/writing')].map((f) =>
@@ -89,12 +90,15 @@ describe('the corpus (features/craft/corpus)', () => {
     const caseU = new Set(craft.corpus.chunks.filter((c) => /^\/work\/.+\//.test(c.href)).map((c) => c.u));
     expect(caseU.size).toBe(6);
   });
-  it('keeps the index "Ask the painting" answers from as new as the words (npm run build:ask)', () => {
-    const index = JSON.parse(readFileSync('public/ask/index.json', 'utf8')) as { corpusHash: string; lines: unknown[] };
-    expect(index.corpusHash, 'the words changed: run npm run build:ask against a served build').toBe(
-      craft.meta.corpusHash,
+  it('indexes only the approved project selection and résumé in Work (npm run build:ask)', () => {
+    const corpus = buildCorpus('work');
+    expect(new Set(corpus.chunks.map((c) => c.href))).toEqual(new Set(['/work/', '/resume/']));
+    expect(new Set(corpus.files.map((f) => f.file))).toEqual(
+      new Set(['content/projects/selection.ts', 'content/resume.json']),
     );
-    expect(index.lines.length).toBe(craft.corpus.chunks.reduce((n, c) => n + c.units.length, 0));
+    const index = JSON.parse(readFileSync('public/ask/index.json', 'utf8')) as { corpusHash: string; lines: unknown[] };
+    expect(index.corpusHash, 'the words changed: run npm run build:ask against a served build').toBe(corpus.hash);
+    expect(index.lines.length).toBe(corpus.chunks.reduce((n, c) => n + c.units.length, 0));
   });
   it('reads MDX bodies as units under their headings', () => {
     const units = bodyUnits('## Context\n\nOne.\n\n<Note term="RAG">Retrieval.</Note>\n\n## Stack\n\nA, B');

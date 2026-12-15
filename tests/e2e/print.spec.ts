@@ -10,14 +10,16 @@ test('the résumé prints on two pages at most, without the painting, the header
   await page.goto('/resume/');
   await fontsReady(page);
   await page.emulateMedia({ media: 'print' });
-  for (const sel of ['.band', '.site-header', '.tail', '.ask-door'])
+  for (const sel of ['.band', '.site-header', '.tail'])
     expect(
       await page.locator(sel).evaluateAll((els) => els.every((el) => getComputedStyle(el).display === 'none')),
       sel,
     ).toBe(true);
   // (a PDF's pages are counted from its page objects)
-  const pdf = await page.pdf({ format: 'Letter', printBackground: false });
-  const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
-  expect(pages).toBeGreaterThan(0);
-  expect(pages).toBeLessThanOrEqual(2);
+  for (const format of ['Letter', 'A4'] as const) {
+    const pdf = await page.pdf({ format, printBackground: false });
+    const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+    expect(pages).toBeGreaterThan(0);
+    expect(pages).toBeLessThanOrEqual(2);
+  }
 });

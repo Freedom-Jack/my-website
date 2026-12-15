@@ -5,15 +5,14 @@ import { absolute } from './seo';
 
 /**
  * Structured data: honest, the same claims as the visible text, built from content/ only.
- * Person on every page (root layout); WebSite and ProfilePage on Home; CollectionPage on Work; CreativeWork on a
- * case; BlogPosting on a note.
+ * Home has a WebSite and ProfilePage. Work and Résumé carry professional details.
+ * Published notes can supply BlogPosting metadata. Archived drafts carry no claim metadata.
  */
 
 const PERSON = `${site.url}/#person`;
 const WEBSITE = `${site.url}/#website`;
 
 export function personLd() {
-  const edu = resume.education[0];
   return {
     '@context': 'https://schema.org',
     '@type': 'Person',
@@ -22,9 +21,18 @@ export function personLd() {
     givenName: site.givenName,
     familyName: site.familyName,
     alternateName: site.alternateNames,
-    description: site.seo.description,
+    description: home.meta.description,
     url: `${site.url}/`,
     email: `mailto:${site.email}`,
+    sameAs: [site.links.github.url, site.links.linkedin.url],
+  };
+}
+
+export function professionalLd() {
+  const edu = resume.education[0];
+  return {
+    ...personLd(),
+    description: site.seo.description,
     jobTitle: site.jobTitle,
     worksFor: { '@type': 'Organization', ...site.seo.employer },
     // (no address and no occupation location: his city is not on the site; his word, 2026-12-01)
@@ -62,7 +70,6 @@ export function personLd() {
     ],
     award: resume.awards.map((a) => `${a.title} ${a.date.slice(0, 4)}`),
     knowsAbout: site.seo.knowsAbout,
-    sameAs: [site.links.github.url, site.links.linkedin.url],
   };
 }
 

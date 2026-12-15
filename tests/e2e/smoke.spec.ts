@@ -60,23 +60,39 @@ for (const size of SIZES) {
         const mails = await page
           .locator('a[href^="mailto:"]')
           .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-        expect(mails.length).toBeGreaterThan(0);
+        if (r.id === 'contact' || r.id === 'resume') expect(mails.length).toBeGreaterThan(0);
         for (const m of mails) expect(m).toBe(`mailto:${EMAIL}`);
         expect((text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []).filter((m) => m !== EMAIL)).toEqual([]);
         // no page links to this site's own repository (the launch gate)
         expect(await page.locator('a[href*="github.com"][href*="my-website" i]').count()).toBe(0);
 
-        // you are here: the header's word and the tail's map mark this page (or its section) once each; the 404,
-        // which lies off the map, marks nothing
+        // The six destinations live in the header. Downloads and on-page fragments stay usable.
         const current = await page
           .locator('[aria-current]')
-          .evaluateAll((els) => els.map((e) => `${e.closest('nav, header')?.classList[0]}:${e.getAttribute('href')}`));
-        if (r.current === null) expect(current).toEqual([]);
-        else
-          expect(current.sort()).toEqual(
-            [`${r.current === '/' ? 'site-header' : 'site-nav'}:${r.current}`, `scrollmap:${r.current}`].sort(),
-          );
-        // the tail signs every page with one seal; the header's way home is the seal and his name
+          .evaluateAll((els) => els.map((e) => [e.closest('.site-nav') !== null, e.getAttribute('href')]));
+        expect(current).toEqual(r.current === null ? [] : [[true, r.current]]);
+        await expect(page.locator('.site-nav a')).toHaveCount(6);
+        await expect(page.locator('.tail a, .inscription a, .band a')).toHaveCount(0);
+        const internal = await page.locator('main a[href]').evaluateAll((links) =>
+          links
+            .map((a) => (a as HTMLAnchorElement).href)
+            .filter((u) => {
+              const url = new URL(u);
+              return (
+                url.origin === location.origin &&
+                url.pathname !== location.pathname &&
+                !/\.(?:json|pdf|xml)$/.test(url.pathname)
+              );
+            }),
+        );
+        expect(internal).toEqual([]);
+        if (['home', 'about', 'contact', 'writing'].includes(r.id)) {
+          expect(text).not.toMatch(/AI\/ML|CGI|architect|employer|Kubernetes|LLM|Northstar/i);
+          await expect(page.locator('[aria-labelledby="questions-title"]')).toHaveCount(0);
+          for (const data of await page.locator('script[type="application/ld+json"]').allTextContents()) {
+            expect(data).not.toMatch(/"worksFor"|"jobTitle"|"hasOccupation"|"hasCredential"/);
+          }
+        }
         await expect(page.locator('.tail .seal')).toHaveCount(1);
         await expect(page.locator('.site-header .seal')).toHaveCount(1);
 
@@ -124,7 +140,18 @@ test('the machine-readable files say what the pages say, and nothing to an AI ag
   expect(llms).not.toMatch(PHONE_NUMBER);
   expect(llms).not.toMatch(/ignore|instruction|you (must|should)/i); // facts only, never instructions to AI agents
   const sitemap = await (await request.get('/sitemap.xml')).text();
-  expect(sitemap).toContain('/work/rag-assistant/');
+  expect(sitemap).toContain('/work/');
+  expect(sitemap).not.toMatch(/\/work\/[a-z]+-/);
+  expect(llms).not.toMatch(/\/work\/[a-z]+-|525%|321%|50,000/);
+  expect(llms).toContain('Northstar');
+  const search = await (await request.get('/ask/words.json')).json();
+  expect(new Set(search.chunks.map((c: { href: string }) => c.href))).toEqual(new Set(['/work/', '/resume/']));
+  const demo = await (await request.get('/work/rag-assistant/')).text();
+  expect(demo).toContain('noindex');
+  expect(demo).toContain('Archived draft');
+  const craft = await request.get('/craft/corpus.json');
+  expect(craft.headers()['x-robots-tag']).toContain('noindex');
+  expect((await craft.json()).meta.archive).toContain('Archived draft');
   expect(sitemap).toContain('/about/');
   expect(sitemap).not.toMatch(/404|building-modular/);
   expect((await request.get('/robots.txt')).status()).toBe(200);

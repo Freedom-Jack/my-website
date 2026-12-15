@@ -2,9 +2,10 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { home } from '@content/pages/home';
-import { work } from '@content/pages/work';
-import { contact } from '@content/pages/contact';
+import { resumePage } from '@content/pages/resume';
+import { selection } from '@content/projects/selection';
+import snapshot from '@content/projects/snapshot.json';
+import { matchesEdition } from '@/features/projects/edition';
 import { resume } from '@/features/resume/resume';
 import { placeForPath } from '@/features/landscape/places';
 import { plain } from '@/lib/markup';
@@ -291,7 +292,8 @@ export function passages(units: Unit[], min = MIN_WORDS): Passage[] {
 const spread = (i: number, n: number, a: number, b: number) =>
   Math.round((n <= 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1)) * 1000) / 1000;
 
-export function buildCorpus(): Corpus {
+/** The legacy demonstrations keep their MDX examples. The public Work search only includes reviewed sources. */
+export function buildCorpus(scope: 'demo' | 'work' = 'demo'): Corpus {
   const chunks: BuiltChunk[] = [];
   const files = new Map<string, SourceFile>();
   const fileOf = (rel: string) => {
@@ -338,67 +340,47 @@ export function buildCorpus(): Corpus {
     });
   };
 
-  // Home: who he is, Now (when it has lines) and the games, across the mountain, in the page's order (Now's own lead
-  // is About's line, filed there)
-  const h = home;
-  const hf = 'content/pages/home.ts';
-  const mountain = (i: number) => spread(i, 5, 0.3, 0.9);
-  emit('home', '/', 'Home', [
-    unit(hf, 'First screen', h.first.me, mountain(0)),
-    ...h.now.lines.map((l) => unit(hf, 'Now', `${l.label}: ${l.text}`, mountain(3), 'now-title')),
-    unit(hf, 'Games', h.games.line, mountain(3), 'games-title'),
-    unit(
-      hf,
-      'Games',
-      `${h.games.title}: ${h.games.together.map((g) => g.name).join(', ')}.`,
-      mountain(3),
-      'games-title',
-    ),
-    unit(
-      hf,
-      'Games',
-      `${h.games.lately}: ${h.games.console.map((g) => g.name).join(', ')}.`,
-      mountain(3),
-      'games-title',
-    ),
-  ]);
-  // About: his title line under the page's title, then his own paragraphs, on the same mountain
-  emit('about', '/about/', 'About', [
-    unit(hf, 'About', h.first.title, mountain(1)),
-    ...h.about.paragraphs.map((t) => unit(hf, 'About me', t, mountain(1), 'about-title')),
-  ]);
+  if (matchesEdition(snapshot)) {
+    const file = 'content/projects/selection.ts';
+    for (const [repo, entry] of Object.entries(selection.projects)) {
+      const title = snapshot.projects.find((p) => p.facts.repo === repo)?.showcase?.title;
+      if (!title) continue;
+      const row = (line: string) => unit(file, title, line, null, `row-${repo}`);
+      emit(`project.${repo}`, '/work/', 'Work', [row(entry.line), row(entry.caption)]);
+    }
+  }
 
-  // Projects: the page's own words, at the town's own view
-  const wf = 'content/pages/work.ts';
-  emit('work', '/work/', work.title, [
-    unit(wf, work.title, work.intro, null),
-    unit(wf, work.index.section, work.index.intro, null, 'six-title'),
-  ]);
+  if (scope === 'demo') {
+    // the six cases: each its own quay along the town, by its order in the index
+    const cases = mdxFiles('content/work')
+      .map((c) => ({ ...c, fm: c.data as unknown as CaseFM & { order: number } }))
+      .sort((a, b) => a.fm.order - b.fm.order);
+    cases.forEach((c, i) => {
+      const u = spread(i, cases.length, 0.4, 0.9);
+      const fm = c.fm;
+      emit(`case.${c.slug}`, `/work/${c.slug}/`, text(fm.title), [
+        unit(c.rel, 'Summary', fm.summary, u),
+        unit(
+          c.rel,
+          'The figure',
+          `${fm.figure.lead ? `${fm.figure.lead} ` : ''}${fm.figure.value} ${fm.figure.note}`,
+          u,
+        ),
+        ...(fm.diagram ? fm.diagram.steps.map((t) => unit(c.rel, 'The diagram, as steps', t, u)) : []),
+        ...bodyUnits(c.body).map((b) => unit(c.rel, b.section || 'Summary', b.text, u, b.anchor || undefined)),
+      ]);
+    });
 
-  // the six cases: each its own quay along the town, by its order in the index
-  const cases = mdxFiles('content/work')
-    .map((c) => ({ ...c, fm: c.data as unknown as CaseFM & { order: number } }))
-    .sort((a, b) => a.fm.order - b.fm.order);
-  cases.forEach((c, i) => {
-    const u = spread(i, cases.length, 0.4, 0.9);
-    const fm = c.fm;
-    emit(`case.${c.slug}`, `/work/${c.slug}/`, text(fm.title), [
-      unit(c.rel, 'Summary', fm.summary, u),
-      unit(c.rel, 'The figure', `${fm.figure.lead ? `${fm.figure.lead} ` : ''}${fm.figure.value} ${fm.figure.note}`, u),
-      ...(fm.diagram ? fm.diagram.steps.map((t) => unit(c.rel, 'The diagram, as steps', t, u)) : []),
-      ...bodyUnits(c.body).map((b) => unit(c.rel, b.section || 'Summary', b.text, u, b.anchor || undefined)),
-    ]);
-  });
-
-  // each note on the lake (Writing's own intro is one short sentence, so it is not a passage); never a draft, which
-  // the live site does not carry (frontMatter reads every scalar as text: `draft: true` is "true")
-  for (const n of mdxFiles('content/writing').filter((f) => String(f.data.draft) !== 'true'))
-    emit(
-      `note.${n.slug}`,
-      `/writing/${n.slug}/`,
-      String(n.data.title ?? n.slug),
-      bodyUnits(n.body).map((b) => unit(n.rel, b.section || 'The note', b.text, 0.84, b.anchor || undefined)),
-    );
+    // each note on the lake (Writing's own intro is one short sentence, so it is not a passage); never a draft, which
+    // the live site does not carry (frontMatter reads every scalar as text: `draft: true` is "true")
+    for (const n of mdxFiles('content/writing').filter((f) => String(f.data.draft) !== 'true'))
+      emit(
+        `note.${n.slug}`,
+        `/writing/${n.slug}/`,
+        String(n.data.title ?? n.slug),
+        bodyUnits(n.body).map((b) => unit(n.rel, b.section || 'The note', b.text, 0.84, b.anchor || undefined)),
+      );
+  }
 
   // the Résumé (content/resume.json, the single source): each role its own terrace, in the page's order
   const r = resume;
@@ -418,19 +400,15 @@ export function buildCorpus(): Corpus {
     unit(rf, 'Summary', r.basics.summary, null, 'cv-summary-title'),
     ...r.skills.map((s) => unit(rf, 'Skills', s.keywords.join(', '), null, 'cv-skills-title')),
     ...r.education.flatMap((e) =>
-      [e.degree, e.institution, ...(e.honors ?? [])].map((t) => unit(rf, 'Education', t, null, 'cv-edu-title')),
+      [
+        e.degree,
+        e.institution,
+        ...(scope === 'work' && e.score ? [resumePage.gpa.replace('{score}', e.score)] : []),
+        ...(e.honors ?? []),
+      ].map((t) => unit(rf, 'Education', t, null, 'cv-edu-title')),
     ),
-    ...[...r.awards.map((a) => a.summary ?? a.title), ...r.certificates.map((c) => c.name)].map((t) =>
-      unit(rf, 'Awards and certifications', t, null, 'cv-certs-title'),
-    ),
-  ]);
-
-  // Contact, at the ferry (the crossing's own view)
-  const cf = 'content/pages/contact.ts';
-  // (the invitation and the line about answering under it: one passage, as the page sets them)
-  emit('contact', '/contact/', 'Contact', [
-    unit(cf, 'Contact', contact.intro, null),
-    unit(cf, 'Contact', contact.response, null),
+    // Awards already appear in Experience. Only certificates are listed in the final section.
+    ...r.certificates.map((c) => unit(rf, 'Certifications', c.name, null, 'cv-certs-title')),
   ]);
 
   const hash = sha8(chunks.map((c) => c.text).join('\n'));

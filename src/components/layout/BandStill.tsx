@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import manifest from '../../../public/scenes/band/manifest.json';
-import { bandFile } from '@/features/landscape/band-files';
+import { bandFile, phoneFrame } from '@/features/landscape/band-files';
 import { type PageId, placeForPath } from '@/features/landscape/places';
 
 /**
@@ -27,16 +27,34 @@ interface Part {
 interface Still {
   water: number;
   h: number;
-  travel: number;
   inside: number;
   wide: { a: Part; b: Part };
   phone: { a: Part; b: Part };
   tabletX: number;
 }
 const STILLS = (manifest as unknown as { stills: Partial<Record<PageId, Still>> }).stills;
-const PHONE = '(max-width: 39.99rem)';
 const src = bandFile;
 const set = (p: Part) => (p.files.length > 1 ? `${src(p.files[0]!)} 1x, ${src(p.files[1]!)} 2x` : src(p.files[0]!));
+
+/** The panorama is a smaller cut of exactly the same sky. A damaged
+ * tile uncovers its own place in the scroll, even on the first visit.
+ * Keep the fallback on the still so it follows scroll, zoom and resize. */
+function missingTile(img: HTMLImageElement) {
+  img.style.visibility = 'hidden';
+  const view = img.closest<HTMLElement>('.band__still');
+  const page = view?.dataset.page as PageId;
+  const strip = manifest.transit;
+  const seat = strip?.pages[page];
+  const still = STILLS[page];
+  if (!view || !seat || !still || view.hasAttribute('data-underpaint')) return;
+  const units = (n: number) => `calc(var(--band-scale) * ${n})`;
+  view.style.setProperty('--strip-image', `url("${src(strip.file)}")`);
+  view.style.setProperty('--strip-left', units((strip.from - seat.left) * seat.inside));
+  view.style.setProperty('--strip-top', units(still.water - strip.water * seat.inside));
+  view.style.setProperty('--strip-width', units((strip.to - strip.from) * seat.inside));
+  view.style.setProperty('--strip-height', units(strip.h * seat.inside));
+  view.setAttribute('data-underpaint', '');
+}
 
 function PartImg({ wide, phone, first, onLoad }: { wide: Part; phone: Part; first: boolean; onLoad?: () => void }) {
   return (
@@ -44,7 +62,7 @@ function PartImg({ wide, phone, first, onLoad }: { wide: Part; phone: Part; firs
       className="band__part"
       style={{ '--px': wide.x, '--pw': wide.w, '--px-phone': phone.x, '--pw-phone': phone.w } as CSSProperties}
     >
-      <source media={PHONE} srcSet={set(phone)} width={phone.size[0]} height={phone.size[1]} />
+      <source media={phoneFrame} srcSet={set(phone)} width={phone.size[0]} height={phone.size[1]} />
       {/* (a plain <img>: a static WebP the band tool cut, in its own <picture>) */}
       <img
         src={src(wide.files[0]!)}
@@ -54,9 +72,12 @@ function PartImg({ wide, phone, first, onLoad }: { wide: Part; phone: Part; firs
         alt=""
         decoding="async"
         fetchPriority={first ? 'high' : 'low'}
-        onLoad={onLoad}
+        onLoad={(e) => {
+          e.currentTarget.style.removeProperty('visibility');
+          onLoad?.();
+        }}
         onError={(e) => {
-          e.currentTarget.style.visibility = 'hidden';
+          missingTile(e.currentTarget);
           onLoad?.();
         }}
       />
@@ -69,8 +90,10 @@ function StillOf({ page, waiting, onReady }: { page: PageId; waiting?: boolean; 
   const ref = useRef<HTMLDivElement>(null);
   // (an image already in the cache has loaded before React could listen)
   useEffect(() => {
-    const img = ref.current?.querySelector('img');
-    if (img?.complete) onReady?.();
+    const images = ref.current?.querySelectorAll('img');
+    if (!images) return;
+    for (const image of images) if (image.complete && !image.naturalWidth) missingTile(image);
+    if (images[0]?.complete) onReady?.();
   }, [onReady]);
   if (!s) return null;
   return (
@@ -81,7 +104,6 @@ function StillOf({ page, waiting, onReady }: { page: PageId; waiting?: boolean; 
       style={
         {
           '--still-water': s.water,
-          '--still-travel': s.travel,
           '--still-tablet-x': s.tabletX,
           '--still-phone-x': s.phone.a.x,
         } as CSSProperties

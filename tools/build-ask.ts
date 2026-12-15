@@ -1,14 +1,14 @@
 /**
- * The index "Ask the painting" answers from (public/ask/index.json), built with the same model the browser runs
+ * The index "Work search" answers from (public/ask/index.json), built with the same model the browser runs
  * (public/models/minilm, all-MiniLM-L6-v2 with 8-bit weights, through the ONNX runtime's WebAssembly build) and the
  * same tokenizer and encoder (src/features/ask), so a visitor's words and a line are measured the same way:
- *   - every line of the site's own words that may stand as an answer (the corpus's units, /craft/corpus.json from a
+ *   - every line of the site's own words that may stand as an answer (the corpus's units, /ask/words.json from a
  *     running server; src/features/ask/lines.ts): its vector, the vector of each of its sentences, and the vector
  *     of every question it is filed under (src/features/ask/questions.ts; the things a skills or stack line names).
  * Vectors are stored as 8-bit numbers (384 each). Run again whenever the words or the questions change (a unit test
  * fails while the index is older than the words):
  *
- *   npm run build:ask -- [--base http://127.0.0.1:3100] [--test "What did you build for insurers?"]
+ *   npm run build:ask -- [--base http://127.0.0.1:3100] [--check] [--test "What did you build for insurers?"]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ import {
 } from '../src/features/ask/lines.ts';
 import { QUESTIONS } from '../src/features/ask/questions.ts';
 import { createTokenizer } from '../src/features/ask/tokenizer.ts';
-import { opt } from './lib.ts';
+import { flag, opt } from './lib.ts';
 
 const BASE = opt('--base', 'http://127.0.0.1:3100');
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -43,9 +43,8 @@ const packed = async (t: string) => packVector(await embed(t));
 
 const test = opt('--test', '');
 
-const res = await fetch(new URL('/craft/corpus.json', BASE));
-if (!res.ok)
-  throw new Error(`build-ask: ${BASE}/craft/corpus.json answered ${res.status} (is the build being served?)`);
+const res = await fetch(new URL('/ask/words.json', BASE));
+if (!res.ok) throw new Error(`build-ask: ${BASE}/ask/words.json answered ${res.status} (is the build being served?)`);
 const corpus = (await res.json()) as { meta: { corpusHash: string }; chunks: AskChunk[] };
 const lines = linesOf(corpus.chunks);
 const answers = lines.filter((l) => l.answers);
@@ -129,8 +128,15 @@ if (test) {
 }
 
 const target = path.join(ROOT, 'public/ask/index.json');
-fs.mkdirSync(path.dirname(target), { recursive: true });
-fs.writeFileSync(target, JSON.stringify(out));
+const serialised = JSON.stringify(out);
+if (flag('--check')) {
+  if (fs.readFileSync(target, 'utf8') !== serialised) {
+    throw new Error('The question index differs from the served words and questions. Run npm run build:ask.');
+  }
+} else {
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, serialised);
+}
 console.log(
   `build-ask: ${answers.length} lines of ${lines.length} (${filed.size} filed under ${nq} questions), corpus ${corpus.meta.corpusHash}, in ${Math.round(performance.now() - t0)} ms -> public/ask/index.json (${Math.round(fs.statSync(target).size / 1024)} KB)`,
 );

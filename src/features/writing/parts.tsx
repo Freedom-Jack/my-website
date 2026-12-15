@@ -7,18 +7,17 @@ import { longDate } from '@/lib/dates';
 import type { NoteCommit, NoteMeta, NoteTally } from './notes';
 import { workDays } from './record';
 import { CommitSeal } from './seals';
-import styles from './writing.module.css';
+import styles from './parts.module.css';
 
 /**
- * A note's parts, the same on Writing and on the note's own page.
+ * Long-form article figures and signature.
  *
  * Its reading time. The signature, at its end: his name,
  * "after the work," and the days of its commits, and its seals: his own, then one carved with each commit's hash;
  * a commit's seal opens its slip (the commit as git has it) under the pointer or the keyboard, and leads to the
  * commit itself where the repository may be linked.
  *
- * Its figure: a number made visible (the tally, drawn on the paper) or its own picture of the work. Its plate, on
- * Writing when it is featured: that figure, or else its closing line, on a mounted sheet with its seals.
+ * Its figure: a number made visible (the tally, drawn on the paper) or its own picture of the work.
  */
 
 const short = (c: NoteCommit) => c.sha.slice(0, 7);
@@ -154,45 +153,5 @@ export function NoteFigure({
       </span>
       {f.caption ? <figcaption className="rec">{f.caption}</figcaption> : null}
     </figure>
-  );
-}
-
-/**
- * The note's plate, on Writing when it is featured: a sheet on its silk mount, holding the note's own figure (the
- * tally drawn, or its picture), or else its closing line in the ink; his seal and its commits' at its foot. A picture
- * of the note: the way to it is its title, so the plate is a second, quiet way for the pointer alone.
- */
-export function NotePlate({ note, className }: { note: NoteMeta; className?: string }) {
-  const line = note.closing && note.closing.length <= 200 ? note.closing : note.description;
-  return (
-    <a className={`${styles.plate} ${className ?? ''}`} href={note.href} tabIndex={-1} aria-hidden="true">
-      <span className={styles.plateSheet}>
-        {note.tally ? (
-          <TallyFigure tally={note.tally} className={styles.plateTally} />
-        ) : note.figure ? (
-          // eslint-disable-next-line @next/next/no-img-element -- prepared at its size when it is added
-          <img
-            className={styles.plateImage}
-            src={note.figure.src}
-            alt=""
-            width={note.figure.width}
-            height={note.figure.height}
-          />
-        ) : (
-          <span className={styles.plateLine}>{line}</span>
-        )}
-        <span className={styles.plateSeals}>
-          <Seal id={`plate-${note.slug}`} className={styles.xuSeal} />
-          {(note.from?.commits ?? []).map((c) => (
-            <CommitSeal
-              key={c.sha}
-              sha={c.sha}
-              id={`plate-${note.slug}-${c.sha.slice(0, 8)}`}
-              className={styles.commitSeal}
-            />
-          ))}
-        </span>
-      </span>
-    </a>
   );
 }

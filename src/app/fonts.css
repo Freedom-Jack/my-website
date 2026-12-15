@@ -1,0 +1,37 @@
+/* Shippori Mincho B1 for display and Hanken Grotesk for reading are both in the first screen.
+   The build puts their exact local WOFF2 files
+   into the cached stylesheet. Licences and sources are in fonts/NOTICE.md.
+   The fallback metrics match the existing next/font/local output for these files. */
+@font-face {
+  font-family: ink;
+  src: url('./fonts/shippori-mincho-b1-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'ink Fallback';
+  src: local('Times New Roman');
+  ascent-override: 97.65%;
+  descent-override: 24.24%;
+  line-gap-override: 0%;
+  size-adjust: 118.79%;
+}
+@font-face {
+  font-family: text;
+  src: url('./fonts/hanken-grotesk.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'text Fallback';
+  src: local('Arial');
+  ascent-override: 98.46%;
+  descent-override: 29.83%;
+  line-gap-override: 0%;
+  size-adjust: 101.56%;
+}
+:root {
+  --font-ink-face: 'ink', 'ink Fallback';
+  --font-text-face: 'text', 'text Fallback';
+}

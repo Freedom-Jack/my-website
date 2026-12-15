@@ -5,23 +5,23 @@
 
 :root {
   /* ---- Paper and ink (engine/shaders.ts PAPER, MIST, INK_N, INK_F) ---- */
-  --paper: #eff1ee;
+  --paper: #f8f8f3;
   --mist: #f1f6f8;
-  --ink: #0c151c; /* burnt ink: text */
+  --ink: #10232c; /* burnt ink: text */
   --ink-2: #2b3941; /* second ink: running text beside a lead */
   /* third ink: labels, measures, notes. 6.4:1 on paper, and 4.5:1 or more on the darkest of the painting where it
      lies under the page's veil (--band-veil): the two are set together */
-  --ink-3: #4b5b64;
+  --ink-3: #415660;
   --ink-4: #8a9aa3; /* marks only: never text */
-  --line: rgb(12 21 28 / 0.14); /* the one rule: a hairline */
+  --line: rgb(38 72 86 / 0.22); /* the one rule: a hairline */
   --line-2: rgb(12 21 28 / 0.3);
   --indigo: #244a63; /* the deep wash: links under the pointer, the record's emphasis */
   --azure: #2e79b0; /* azurite: marks only */
   --jade: #1c7d82; /* malachite: marks only (what is live) */
-  --cinnabar: #b1362b; /* the seal, and nothing else */
+  --cinnabar: #a83323; /* the seal, and nothing else */
   --wash: rgb(46 121 176 / 0.07); /* a pale azurite wash under what the pointer rests on */
 
-  /* ---- The two voices (src/app/fonts.ts). --font-brush and --font-record are the names the pieces were written
+  /* ---- The two voices (src/app/fonts.css). --font-brush and --font-record are the names the pieces were written
           with: the ink, and the text set small ---- */
   --font-ink: var(--font-ink-face), 'Iowan Old Style', Palatino, Georgia, serif;
   --font-text: var(--font-text-face), ui-sans-serif, system-ui, sans-serif;
@@ -60,37 +60,57 @@
   --gutter: clamp(1.25rem, 5vw, 4.5rem);
   --gap: clamp(1rem, 1.7vw, 1.5rem);
   --max: 90rem;
-  --header-h: 3.5rem;
+  --header-h: 3.125rem;
+  --folio: min(86vw, 77.5rem);
+  --space: clamp(3.625rem, 5.55vw, 6.25rem);
+  --display-size: clamp(2.4375rem, 3.52vw, 3.5rem);
+  --signature-size: clamp(2.25rem, 3vw, 2.875rem);
+  --tail-space: clamp(4.375rem, 7.5vw, 9rem);
+  --reading: clamp(1.0625rem, 1.23vw, 1.125rem);
+  --caption: clamp(0.875rem, 1.03vw, 1rem);
   /* where the page's words begin from the window's left edge */
-  --edge: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
+  --edge: calc((100vw - var(--folio)) / 2);
 
-  /* ---- THE BAND (styles/band.css, features/landscape/band.ts). The root layout sets --band-zoom and
-          --band-zoom-narrow from band.ts; the rest follows from the window. ---- */
+  /* ---- THE BAND (styles/band.css, features/landscape/band.ts). The root layout sets --band-zoom from band.ts; the rest follows from the window. ---- */
   --band-zoom: 0.64;
-  --band-scale: min(100vw, 1700px); /* one stretch of the scroll, as a length (the engine's wide rule) */
-  /* the strip's box at the page's top: the engine's anchor (its last term: never taller than the still has sky
-     for, on a window wider than the painting's widest scale) */
-  --band-h: min(41.667vw, 62svh, var(--band-scale) * 0.66);
+  --band-scale: min(
+    1700px,
+    clamp(72vw, 185svh, 100vw)
+  ); /* one stretch of the scroll, as a length (the engine's wide rule) */
+  /* the strip's box at the page's top: the engine's anchor */
+  --band-target: min(41.667vw, 62svh);
+  /* Every cut has .44 of a stretch above the water and .2669 below. Clamp even
+     at extreme page zoom, while keeping room for the overscan under the mist. */
+  --band-above: 0.438;
+  --band-below: 0.264;
+  --band-extra: 0.06;
+  --band-h: min(
+    var(--band-target),
+    var(--band-scale) * var(--band-above) / var(--band-water),
+    var(--band-scale) * var(--band-below) / (1 + var(--band-extra) - var(--band-water))
+  );
   --band-water: 0.66; /* the waterline's place down that box (engine/compose.ts HERO.at) */
   /* the painting's foot. Over the last --band-mist of the box it goes into the mist, and by the box's foot it is the
      paper; --band-sea more of the paper lies under the box, still inside the band (the band's own edge is in it) */
   --band-mist: calc(var(--band-h) * 0.18);
-  --band-sea: calc(var(--band-h) * 0.06);
+  --band-sea: calc(var(--band-h) * var(--band-extra));
   --band-clip: calc(var(--band-h) + var(--band-sea)); /* the band's whole height at the page's top */
   /* the page begins in that mist, where the painting has just gone into the paper: its title stands at the
      painting's foot, one picture with it, and the page's opening is whole in the first window (wider windows lift
      it into the painting's foot: below). Over the first --band-run of the page's scroll (until the page's first line
-     reaches the header) the painting sinks into the paper and becomes the page's background: it grows a little
-     (--band-grow) and the paper comes up over it (--band-veil: how much of the paper, 0 to 1) */
-  --band-flow: calc(var(--band-h) * 0.975);
+     reaches the header) the painting sinks into the paper and becomes the page's background: the scene settles at
+     --band-settle of its size and the paper comes up over it (--band-veil, from 0 to 1) */
+  --band-flow: calc(var(--band-h) * 0.9);
   /* the mist that gathers where a lifted opening stands (styles/band.css .band__mist::before): how far above the
      opening's first line it begins */
   --open-mist: calc(var(--band-h) * 0.14);
   --band-lead: clamp(0.25rem, 0.8vw, 0.75rem); /* the page's first line under that */
   --band-rest: var(--header-h); /* what stays over the page while it is read: the header */
   --band-run: calc(var(--band-flow) - var(--header-h));
-  --band-grow: 1.16;
-  --band-veil: 0.87;
+  /* Keep the header clear of the first line even on a tall, narrow window. */
+  --header-run: min(var(--band-run), var(--band-flow) - var(--header-h));
+  --band-settle: 1.16;
+  --band-veil: 0.889;
 
   /* ---- Motion ---- */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -98,52 +118,191 @@
   --dur-hover: 200ms;
   --dur-draw: 520ms; /* one stroke drawing in */
   --draw-step: 90ms;
-  /* Route changes (features/navigation): the painting's travel under a plain crossfade of the words */
-  --dur-route-exit: 160ms;
-  --dur-route-enter: 260ms;
+  /* Only the painting moves between pages. */
   --dur-route-pan: 600ms;
   --dur-route-back-pan: 400ms;
 
   /* ---- Layers ---- */
-  --z-ask: 9; /* the Ask's panel: over the page and the band, under the header's bar */
   --z-band: 0; /* the painting, behind the page */
   --z-title: 2; /* what is inscribed in its sky (inside <main>) */
   --z-header: 10;
   --z-skip: 50;
 }
 
-/* From a small laptop's width up (where a page's title keeps to the left columns: styles/shell.css .page-head) the
-   page's opening is lifted into the painting's foot: its words begin --band-flow down the painting's box, in the
-   mist gathered at the painting's lower left, a little under the middle of the window and no longer at its foot
-   (Jack, of the title under the painting: "the text is too bottom"). Narrower, the band is lower in the window and
-   the title runs the page's width: it stays under the painting, as it does in a window too short to hold both
-   Home's inscription and his name in the painting's height. The same two conditions: styles/band.css. */
-@media (min-width: 62rem) and (min-height: 34rem) {
-  :root {
-    --band-flow: calc(var(--band-h) * 0.84);
-  }
-}
-/* Tablets: the band is the still alone; one stretch stands a little wider than the window. */
+/* Narrow devices use the equivalent cut from the same painting. */
 @media (max-width: 74.99rem) {
   :root {
     --band-zoom: 0.62;
-    --band-scale: 115vw;
-    --band-h: min(56vw, 58svh);
+    --band-scale: clamp(72vw, 164svh, 115vw);
+    --band-target: min(50vw, 58svh);
     --band-water: 0.64;
+    --band-flow: calc(var(--band-h) * 0.93);
   }
 }
-/* Phones: the place fills the width, low in a tall band (the sky above it holds the title); the band settles to a
-   quarter of the screen. */
-@media (max-width: 39.99rem) {
+@media (max-width: 62.5rem) {
+  :root {
+    --folio: 88vw;
+    --header-h: 2.875rem;
+    --space: 3.625rem;
+  }
+}
+@media (max-width: 52rem) {
+  :root {
+    --folio: 90vw;
+  }
+}
+@media (max-width: 40rem) {
+  :root {
+    --folio: 88.6vw;
+    --header-h: 2.875rem;
+    --display-size: clamp(2rem, 8.65vw, 2.4375rem);
+    --signature-size: clamp(1.8125rem, 8.25vw, 2.125rem);
+    --band-target: min(58vw, 53svh);
+    --band-flow: calc(var(--band-h) * 0.96);
+    --space: 2.9375rem;
+  }
+}
+@media (max-width: 32.5rem) {
+  :root:has(main[data-page='home']) {
+    --band-scale: 115vw;
+    --band-water: 0.66;
+    --band-target: clamp(14.25rem, 54svh, 68vw);
+  }
+}
+@media (max-width: 32.5rem) and (max-aspect-ratio: 8/13) {
   :root {
     --band-zoom: 0.56;
     --band-scale: 195vw;
-    --band-h: min(50svh, 118vw); /* (never taller than the still has sky for: tools/build-band.ts TALL) */
-    --band-water: 0.72;
-    /* (the place stands low in a phone's band, down to the box's foot: the mist begins late and the page under it) */
-    --band-mist: calc(var(--band-h) * 0.1);
-    --band-sea: calc(var(--band-h) * 0.1);
-    --band-flow: calc(var(--band-h) * 1.05);
-    --header-h: 3.25rem;
+    --band-target: clamp(19.25rem, min(108vw, 49svh), 30rem);
+    --band-water: 0.705;
+    --band-mist: calc(var(--band-h) * 0.15);
+    --band-extra: 0.08;
+  }
+  /* Leave enough sky for the last line of the inscription, even on a small phone. */
+  :root:has(main[data-page='home']) {
+    --band-scale: 195vw;
+    --band-target: max(clamp(19.25rem, min(108vw, 49svh), 30rem), calc(9rem + 65vw));
+    --band-water: 0.73;
+  }
+}
+@media (max-height: 35rem) {
+  :root {
+    --header-h: 2.875rem;
+    --display-size: clamp(2rem, 5.65vw, 2.375rem);
+    --band-target: clamp(12.875rem, 57svh, 19.625rem);
+    --space: 2.5rem;
+  }
+}
+@media (max-height: 31.875rem) and (max-width: 32.5rem) {
+  /* The portrait Home override keeps enough sky for the English and the seal. */
+  :root {
+    --band-target: min(16.125rem, 64svh);
+    --header-h: 2.875rem;
+  }
+}
+/* Keep the folded shelf heading below the bar at the foot of a short phone. */
+@media screen and (max-width: 25rem) and (max-height: 38rem) {
+  :root:has(> body > main[data-page='home']) {
+    --tail-space: 2.5rem;
+  }
+}
+/* A common horizon along the river. Give the lake and ferry more sky
+   than the bridge. Detail pages keep their closer framing. */
+@media screen and (min-height: 35.01rem) {
+  :root:has(
+    > body
+      > main:is(
+        [data-page='about'],
+        [data-page='work'],
+        [data-page='writing'],
+        [data-page='resume'],
+        [data-page='contact']
+      )
+  ) {
+    --band-flow: calc(var(--band-h) * 0.942);
+    --band-mist: calc(var(--band-h) * 0.19);
+    --open-mist: calc(var(--band-h) * 0.1);
+  }
+  :root:has(> body > main[data-page='about']) {
+    --band-target: min(53vw, 77svh);
+  }
+  :root:has(> body > main[data-page='work']) {
+    --band-target: min(48vw, 72svh);
+  }
+  :root:has(> body > main[data-page='writing']) {
+    --band-target: min(56vw, 79svh);
+  }
+  :root:has(> body > main[data-page='resume']) {
+    --band-target: min(49vw, 74svh);
+  }
+  :root:has(> body > main[data-page='contact']) {
+    --band-target: min(53vw, 80svh);
+  }
+  /* The signature sits in the mist. The distance to the paper is
+     independent of both the height of the painting and the collection. */
+  :root:has(> body > main[data-page='home']) {
+    --band-target: 84svh;
+    --band-flow: calc(var(--band-h) * 0.925);
+    --band-mist: calc(var(--band-h) * 0.215);
+    --open-mist: calc(var(--band-h) * 0.075);
+    --band-run: 76svh;
+    --band-veil: 0.87;
+  }
+}
+@media screen and (min-width: 68.01rem) and (min-height: 40.01rem) {
+  :root:has(> body > main[data-page='home']) {
+    --tail-space: max(4rem, 8svh);
+  }
+}
+@media screen and (max-width: 74.99rem) and (min-height: 35.01rem) {
+  :root:has(> body > main[data-page='home']) {
+    --band-target: min(75vw, 81svh);
+    --band-flow: calc(var(--band-h) * 0.955);
+    --band-run: min(68svh, 78vw);
+  }
+}
+@media screen and (max-width: 59.99rem) and (min-height: 35.01rem) {
+  :root:has(
+    > body
+      > main:is(
+        [data-page='about'],
+        [data-page='work'],
+        [data-page='writing'],
+        [data-page='resume'],
+        [data-page='contact']
+      )
+  ) {
+    --band-target: min(68vw, 68svh);
+  }
+}
+@media screen and (max-width: 32.5rem) and (max-aspect-ratio: 8/13) and (min-height: 35.01rem) {
+  :root:has(
+    > body
+      > main:is(
+        [data-page='about'],
+        [data-page='work'],
+        [data-page='writing'],
+        [data-page='resume'],
+        [data-page='contact']
+      )
+  ) {
+    --band-scale: 217vw;
+    --band-water: 0.682;
+    --band-target: min(110vw, 49svh);
+  }
+  :root:has(> body > main:is([data-page='writing'], [data-page='about'], [data-page='contact'])) {
+    --band-target: min(116vw, 53svh);
+  }
+  :root:has(> body > main[data-page='home']) {
+    --band-scale: 217vw;
+    --band-target: min(139vw, 65svh);
+    --band-water: 0.695;
+    --band-run: min(55svh, 117vw);
+  }
+}
+@media (forced-colors: active) {
+  :root,
+  :root:has(> body > main[data-page]) {
+    --band-flow: calc(var(--header-h) + 1.5rem);
   }
 }

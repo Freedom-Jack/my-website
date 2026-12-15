@@ -16,13 +16,13 @@
  *      first load's bytes and requests are guides;
  *   3. the phone profile (Playwright and CDP: 390 × 844 at DPR 2, CPU 4× slower, slow 4G; the still is the painting
  *      and no engine byte is fetched), one visit per route: the load and six seconds after it (LCP, CLS, every long
- *      task), a scripted scroll from top to bottom in four seconds (the gaps between frames), then two real
- *      interactions with their INP: the Ask sheet opened from its door, and a tap on a nav word, which is also the
- *      travel to another place (its frames and long tasks until the new page has settled), then a second, longer
- *      travel with the strip already fetched (the flight);
+ *      task), a scripted scroll from top to bottom in four seconds (the gaps between frames), then real interactions
+ *      with their INP: open a game cover on Home, submit a local keyword query on Work, and on every page use the
+ *      header twice to travel (frames and long tasks until the new page has settled). The second trip covers the
+ *      longest distance the painting offers from the new place, with the strip already fetched;
  *   4. the laptop profile (1440 × 900 at DPR 2, nothing throttled, the page's own probe deciding: the live painting):
- *      the same visit: the load and eight seconds after it, the scroll with the live painting, the door, and the two
- *      travels, which are the engine's pans;
+ *      the same visit: the load and eight seconds after it, the scroll with the live painting, the interactions
+ *      and the two travels. Verify the active renderer after each trip;
  *   5. the idle page, phone and laptop: every route opened and left alone; from IDLE_AFTER seconds after its load
  *      (the plates' small life sleeps a minute after the last input), ten seconds in which it must ask for no frame
  *      (requestAnimationFrame calls are counted), run no long task and have no time-driven animation running.
@@ -31,6 +31,7 @@
  *   npm run check:budgets                                         everything (about 25 minutes)
  *   npm run check:budgets -- --routes /,/work/ --runs 1           some routes, one Lighthouse run each
  *   npm run check:budgets -- --only phone,laptop                  some parts: html, lighthouse, phone, laptop, idle
+ *   npm run check:budgets -- --only laptop --force-legacy         separate QA diagnostic for the original engine
  *   npm run check:budgets -- --forms mobile                       one Lighthouse preset
  *   npm run check:budgets -- --idle-after 70                      seconds an idle page is left before it is counted
  *   npm run check:budgets -- --base <url>                         another server (default http://127.0.0.1:3100)
@@ -38,14 +39,17 @@
  *   npm run check:budgets -- --write                              when the whole check ran, the bar holds and
  *                                                                 Home's Lighthouse mobile LCP is within 2.5 s,
  *                                                                 write Home's numbers into content/measured.json
- *                                                                 (the tail's build stamp prints them)
+ *   CHROME_PATH=<path>                                            override the full browser for all measurements
+ *
+ * Exit 2 means a laptop sample lacks proof of the selected hardware rendering path. A missed budget or a lost
+ * rendering context takes precedence (exit 1). A forced legacy run never certifies the default painting.
  *
  * How to read it. The scripted scroll and the travel record the gaps between requestAnimationFrame callbacks: the
  * main thread's cadence, not the compositor's. A Lighthouse run whose TBT is over 1 s is re-run once and reported as
  * an outlier. Lighthouse runs first: the profile runs can disturb a run that follows them. The warm-up (one request
  * per route, then two seconds) keeps a cold route's first render out of the runs. Every Lighthouse trace is kept for
- * a route and preset that misses, and for every outlier. An interaction that does not happen (the door does not
- * open, the page does not change) is a miss, never a silent pass.
+ * a route and preset that misses, and for every outlier. An interaction that does not happen (a missing result,
+ * a failed cover or a page that does not change) is a miss, never a silent pass.
  */
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -55,6 +59,7 @@ import { chromium, type Browser, type Page } from '@playwright/test';
 import * as chromeLauncher from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 import desktopConfig from 'lighthouse/core/config/desktop-config.js';
+import { placeForPath } from '../src/features/landscape/places.ts';
 import { flag, opt } from './lib.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -64,13 +69,14 @@ const ROOT = process.cwd();
 const BASE = opt('--base', 'http://127.0.0.1:3100').replace(/\/$/, '');
 const RUNS = Number(opt('--runs', '5'));
 const OUT = path.resolve(ROOT, opt('--out', 'budgets-report'));
-/** Every kind of page: Home, Work, a case (one with a live piece), Writing, the note, the Résumé, Contact, the 404. */
+/** Every kind of page, including bookmarked case and article URLs and the 404. */
 const ALL_ROUTES =
   '/,/about/,/work/,/work/rag-assistant/,/writing/,/writing/what-is-an-ai-agent/,/resume/,/contact/,/no-such-page/';
 const ROUTES = opt('--routes', ALL_ROUTES).split(',');
 const PARTS = ['html', 'lighthouse', 'phone', 'laptop', 'idle'] as const;
 type Part = (typeof PARTS)[number];
-const ONLY = opt('--only', PARTS.join(','))
+const FORCE_LEGACY = flag('--force-legacy');
+const ONLY = opt('--only', FORCE_LEGACY ? 'laptop' : PARTS.join(','))
   .split(',')
   .filter((p): p is Part => (PARTS as readonly string[]).includes(p));
 const runs = (p: Part) => ONLY.includes(p);
@@ -82,7 +88,20 @@ const IDLE_WINDOW = 10_000;
 const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 // On Windows the headless shell uses a software rasteriser even when the full Chromium build has a GPU.
 // Measure the same browser as Lighthouse, leaving the site's own capability checks in charge.
-const PROFILE_CHANNEL = existsSync(MAC_CHROME) ? 'chrome' : process.platform === 'win32' ? 'chromium' : undefined;
+function browserPath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  if (existsSync(MAC_CHROME)) return MAC_CHROME;
+  const bundled = chromium.executablePath();
+  if (existsSync(bundled)) return bundled;
+  if (process.platform === 'win32') {
+    for (const root of [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]) {
+      if (!root) continue;
+      const edge = path.join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe');
+      if (existsSync(edge)) return edge;
+    }
+  }
+  throw new Error('Install the full Playwright Chromium browser or set CHROME_PATH.');
+}
 const GPU_ARGS = process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [];
 const OUTLIER_TBT = 1000;
 const KB = 1024;
@@ -280,6 +299,8 @@ const worstOf = (all: LhRun[], k: Exclude<keyof LhRun, 'lcpEl'>) =>
 interface LhRow {
   form: 'mobile' | 'desktop';
   route: string;
+  /** First actual sample, including a slow first run that triggered the usual TBT retry. */
+  first: LhRun;
   median: LhRun;
   worst: Partial<LhRun>;
   /** LCP's spread over the runs: both of Lantern's modes, when there are two, beside the median. */
@@ -290,9 +311,8 @@ interface LhRow {
 }
 
 async function lighthouseAll(routes: string[]): Promise<LhRow[]> {
-  const chromePath = process.env.CHROME_PATH || (existsSync(MAC_CHROME) ? MAC_CHROME : chromium.executablePath());
   const chrome = await chromeLauncher.launch({
-    chromePath,
+    chromePath: browserPath(),
     chromeFlags: ['--headless=new', '--no-first-run', ...GPU_ARGS],
   });
   const rows: LhRow[] = [];
@@ -300,6 +320,7 @@ async function lighthouseAll(routes: string[]): Promise<LhRow[]> {
     for (const form of FORMS)
       for (const route of routes) {
         const all: LhRun[] = [];
+        let first: LhRun | undefined;
         const outliers: LhRun[] = [];
         const traces: Array<[string, unknown]> = [];
         const reports = new Map<LhRun, string>();
@@ -319,6 +340,7 @@ async function lighthouseAll(routes: string[]): Promise<LhRow[]> {
         };
         for (let i = 0; i < RUNS; i++) {
           let m = await once(i, '');
+          first ??= m;
           if (m.tbt > OUTLIER_TBT) {
             outliers.push(m);
             m = await once(i, '-rerun');
@@ -369,6 +391,7 @@ async function lighthouseAll(routes: string[]): Promise<LhRow[]> {
         rows.push({
           form,
           route,
+          first: first!,
           median: med,
           worst,
           lcpMin: Math.min(...lcps),
@@ -403,7 +426,7 @@ const PROFILE = {
     stagger: 5000,
   },
   laptop: {
-    title: 'Laptop profile (1440 × 900 @2, nothing throttled: the live painting, by the page’s own probe)',
+    title: `Laptop profile (1440 × 900 @2, unthrottled, ${FORCE_LEGACY ? 'forced legacy QA' : 'natural GPU path'})`,
     context: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
     cpu: 1,
     slow4g: false,
@@ -413,13 +436,170 @@ const PROFILE = {
   },
 } as const;
 
+/** Read the page's counters alongside the operations on its own rendering context. Neither a context probe
+ * nor cached counters from a replaced canvas prove that the current scene made it through the GPU. */
+interface Painting {
+  mode: 'legacy' | 'wash' | 'still';
+  expectedMode: 'legacy' | 'wash';
+  page: string | null;
+  mountedMs: number | null;
+  presentedMs: number | null;
+  hardware: boolean;
+  presents: number;
+  pending: boolean;
+  renderer: string;
+  drawCalls: number;
+  completions: number;
+  changes: number | null;
+  drawn: number | null;
+  visible: boolean;
+  losses: number[];
+  restores: number[];
+  failures: string[];
+  marks: Array<[string, number]>;
+}
+const PAINTING = String.raw`(() => {
+  let mountedMs = null, presentedMs = null;
+  const forced = ${FORCE_LEGACY};
+  const target = 'canvas.landscape, canvas.wash';
+  const contexts = new WeakMap();
+  const losses = [], restores = [], failures = [];
+  const time = () => Math.round(performance.now() * 10) / 10;
+  // Attach directly, even before the wash is inserted. A detached canvas can still receive context loss.
+  // Ignore the probe's intentionally discarded temporary canvas. No extra GL work, polling or frames.
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+    const gl = getContext.call(this, type, ...args);
+    if (type !== 'webgl2' || !gl || !this.matches(target) || contexts.has(gl.canvas)) return gl;
+    const canvas = this;
+    mountedMs ??= time();
+    const c = { gl, draws: 0, completed: 0, last: null, renderer: '' };
+    contexts.set(canvas, c);
+    canvas.addEventListener('webglcontextlost', () => losses.push(time()));
+    canvas.addEventListener('webglcontextrestored', () => restores.push(time()));
+    const observe = (method, record) => {
+      const original = gl[method];
+      gl[method] = function(...args) {
+        const result = Reflect.apply(original, this, args);
+        record(args, result);
+        return result;
+      };
+    };
+    observe('drawArrays', ([mode, , count]) => {
+      if (mode === gl.TRIANGLES && count >= 3) c.draws++;
+    });
+    if (!canvas.matches('canvas.wash')) return gl;
+    const fences = new WeakMap();
+    let lastDraw = 0;
+    observe('fenceSync', (_, fence) => {
+      if (!fence) { failures.push('fenceSync returned null'); return; }
+      if (c.draws <= lastDraw) return;
+      lastDraw = c.draws;
+      fences.set(fence, {
+        page: canvas.closest('.band__still')?.dataset.page,
+        generation: window.__inkWash?.stats().changes,
+      });
+    });
+    const complete = (fence) => {
+      const scene = fences.get(fence);
+      if (!scene || gl.isContextLost()) return;
+      fences.delete(fence);
+      c.completed++;
+      c.last = scene;
+      presentedMs ??= time();
+    };
+    observe('clientWaitSync', ([fence], result) => {
+      if (result === gl.WAIT_FAILED) failures.push('GPU wait failed');
+      if (result === gl.CONDITION_SATISFIED || result === gl.ALREADY_SIGNALED) complete(fence);
+    });
+    observe('getSyncParameter', ([fence, key], result) => {
+      if (key === gl.SYNC_STATUS && result === gl.SIGNALED) complete(fence);
+    });
+    return gl;
+  };
+  const watch = () => {
+    const root = document.documentElement;
+    const record = () => {
+      if (root.classList.contains('ink-live')) presentedMs ??= time();
+      if (mountedMs !== null && presentedMs !== null) observer.disconnect();
+    };
+    const observer = new MutationObserver(record);
+    observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-live'] });
+    record();
+  };
+  if (document.documentElement) watch();
+  else document.addEventListener('DOMContentLoaded', watch, { once: true });
+  window.__painting = (expected, reading = false) => {
+    const root = document.documentElement;
+    const page = document.querySelector('main[data-page]')?.dataset.page ?? null;
+    const isWash = !!window.__inkWash;
+    const s = (isWash ? window.__inkWash : window.__ink)?.stats();
+    const presents = (isWash ? s?.complete : s?.presents) ?? 0;
+    const canvas = document.querySelector(isWash ? '.band__still:not(.is-waiting) canvas.wash' : 'canvas.landscape');
+    const c = canvas && contexts.get(canvas);
+    const gl = c?.gl;
+    const presented = isWash ? !!c?.completed : root.classList.contains('ink-live');
+    // Read the renderer only after the first completed draw. Do not synchronously query a linking driver.
+    if (gl && presented && !c.renderer && !gl.isContextLost()) {
+      const debug = gl.getExtension('WEBGL_debug_renderer_info');
+      c.renderer = String(gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? '');
+    }
+    const renderer = c?.renderer ?? '';
+    const expectedMode = !forced && /Direct3D\s*11|\bD3D11\b/i.test(renderer) ? 'wash' : 'legacy';
+    const software = /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen|\bwarp\b|^webkit webgl$|^mozilla$/i;
+    const top = !reading || scrollY === 0;
+    const plate = canvas?.closest('.band__still:not(.is-waiting)');
+    const image = plate?.querySelector('img');
+    const visible = !!canvas && !canvas.hidden && canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const legacy = expectedMode === 'legacy' && forced === !!window.__inkLive && s?.software === false && !isWash
+      && (!top || (s.running && !s.pending)) && (visible || !!s.plates?.on);
+    // The wash stops while reading. It need not draw during the scroll or during the idle window.
+    const wash = expectedMode === 'wash' && isWash && !window.__inkLive && !window.__ink && !!s?.active
+      && s.page === expected && s.drawn === s.changes && s.changes > 0 && s.frames >= presents
+      && c?.last?.generation === s.changes && c.last.page === expected && c.completed >= presents
+      && plate?.dataset.page === expected && image?.complete && image.naturalWidth > 0
+      && (!top || (s.visible && visible && presents >= 2));
+    if (gl?.isContextLost() && !losses.length) losses.push(time());
+    const hardware = !!(gl && presented && root.dataset.live === 'on' && !root.classList.contains('no-landscape') && page === expected
+      && s?.mode === 'webgl' && presents > 0 && c.draws > 0
+      && renderer && !software.test(renderer) && !gl.isContextLost() && !losses.length && !failures.length
+      && (legacy || wash));
+    return {
+      mode: s ? (isWash ? 'wash' : 'legacy') : 'still', expectedMode, page, mountedMs, presentedMs, presents,
+      pending: !!s?.pending, renderer, hardware, drawCalls: c?.draws ?? 0, completions: c?.completed ?? 0,
+      changes: s?.changes ?? null, drawn: s?.drawn ?? null, visible, losses, restores, failures,
+      marks: performance.getEntriesByType('mark').filter(e => e.name.startsWith('ink:')).map(e => [e.name, Math.round(e.startTime)]),
+    };
+  };
+})();`;
+
+function paintingAt(page: Page, route: string, reading = false): Promise<Painting> {
+  return page.evaluate(`window.__painting(${JSON.stringify(placeForPath(route).page)}, ${reading})`);
+}
+
+function checkContinuity(where: string, samples: Painting[]) {
+  const failure = samples.find((s) => s.losses.length || s.failures.length);
+  const reason = failure?.losses.length ? `context lost at ${failure.losses[0]} ms` : failure?.failures[0];
+  must('laptop: no rendering context loss or failed GPU fence', where, !failure, reason ?? 'GPU failure');
+}
+
 /** In the page before anything else: what the browser itself reports (LCP, long tasks, shifts, paints, events). */
 const OBSERVE = `(() => {
-  const R = (window.__perf = { lcp: 0, lcpEl: '', long: [], cls: 0, paints: {}, ev: [] });
+  const R = (window.__perf = { lcp: 0, lcpEl: '', long: [], cls: 0, shifts: [], paints: {}, ev: [] });
   const on = (type, fn, more) => { try { new PerformanceObserver((l) => { for (const e of l.getEntries()) fn(e); }).observe({ type, buffered: true, ...more }); } catch {} };
   on('largest-contentful-paint', (e) => { R.lcp = e.startTime; R.lcpEl = ((e.element ? e.element.tagName + (e.element.className ? '.' + String(e.element.className).split(' ')[0] : '') : '') + (e.url ? ' ' + e.url.split('/').pop() : '')).trim(); });
   on('longtask', (e) => R.long.push({ t: Math.round(e.startTime), d: Math.round(e.duration) }));
-  on('layout-shift', (e) => { if (!e.hadRecentInput) R.cls += e.value; });
+  on('layout-shift', (e) => {
+    if (e.hadRecentInput) return;
+    R.cls += e.value;
+    // Record the reported rectangles without triggering layout or collecting page text.
+    const rect = (r) => [r.x, r.y, r.width, r.height].map(Math.round);
+    R.shifts.push({ t: Math.round(e.startTime), value: e.value, sources: (e.sources || []).map((s) => {
+      const n = s.node?.nodeType === 1 ? s.node : s.node?.parentElement;
+      const name = n ? n.localName + (n.id ? '#' + n.id : n.classList.length ? '.' + n.classList[0] : '') : '?';
+      return { name, from: rect(s.previousRect), to: rect(s.currentRect) };
+    }) });
+  });
   on('paint', (e) => { R.paints[e.name] = e.startTime; });
   on('event', (e) => R.ev.push({ name: e.name, t: e.startTime, d: Math.round(e.duration), id: e.interactionId || 0 }), { durationThreshold: 16 });
   // the gaps between frames while something moves (the main thread's cadence), until stop()
@@ -434,7 +614,11 @@ const OBSERVE = `(() => {
   // nothing in the page is moving by the clock: no page change in flight, the engine at rest, no timed animation
   window.__calm = () => {
     if (document.querySelector('.band__transit.is-flying')) return false;
-    const i = window.__ink;
+    const w = window.__inkWash?.stats();
+    // A new frame can already be in flight. Wait for the current scene, not an empty GPU queue.
+    if (w?.active && w.visible && (!w.complete || w.drawn !== w.changes || w.page !== document.querySelector('main[data-page]')?.dataset.page)) return false;
+    // While the driver links, the still and its flight are the page's only visible motion.
+    const i = document.documentElement.classList.contains('ink-live') && window.__ink;
     if (i) { try { const s = i.stats(); if (s.panning || s.arriving || s.pending || s.sweeping) return false; } catch {} }
     return !document.getAnimations().some((a) => a.playState === 'running' && !(a.timeline && a.timeline.constructor && /Scroll|View/.test(a.timeline.constructor.name)) && (a.effect && a.effect.getComputedTiming().iterations !== Infinity));
   };
@@ -449,7 +633,7 @@ interface Frames {
   max: number;
 }
 interface Tap {
-  /** the interaction had its effect (the sheet opened, the page changed) */
+  /** the interaction had its effect (the cover loaded, results appeared, the page changed) */
   done: boolean;
   /** the interaction's duration (Event Timing, to the next paint); 0: under the browser's 16 ms threshold */
   inp: number | null;
@@ -469,6 +653,7 @@ interface ProfileRow {
   lcp: number;
   lcpEl: string;
   cls: number;
+  shifts: Array<{ t: number; value: number; sources: Array<{ name: string; from: number[]; to: number[] }> }>;
   /** load and the settle after it */
   longMax: number;
   long: Array<{ t: number; d: number }>;
@@ -476,10 +661,11 @@ interface ProfileRow {
   stillMs: number | null;
   live: string | null;
   engine: string;
+  painting: { beforeScroll: Painting; afterScroll: Painting; afterFirstTravel: Painting; afterTravel: Painting };
   transfer: number;
   requests: number;
   scroll: Frames & { longMax: number };
-  door: Tap;
+  action: (Tap & { name: string }) | null;
   travels: Travel[];
   errors: string[];
 }
@@ -522,7 +708,8 @@ async function open(browser: Browser, profile: Profile, init: string) {
       uploadThroughput: (750 * 1024) / 8,
     });
   if (P.cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
-  await page.addInitScript(init);
+  const force = profile === 'laptop' && FORCE_LEGACY ? 'window.__inkLive = true;' : '';
+  await page.addInitScript(force + PAINTING + init);
   return { ctx, page, cdp };
 }
 
@@ -530,14 +717,17 @@ async function open(browser: Browser, profile: Profile, init: string) {
 async function travel(page: Page, profile: Profile, to: string): Promise<Travel> {
   const from = new URL(page.url()).pathname;
   const out: Travel = { from, to, done: false, inp: null, longMax: 0, moved: false, frames: null };
-  const link = page.locator(`.site-nav a[href="${to}"]`).first();
+  const link = page.locator(`.site-header .site-nav a[href="${to}"]`).first();
   if (!(await link.count())) return out;
   await page.evaluate('scrollTo(0, 0)');
   await page.waitForTimeout(500);
   const t = await now(page);
   await page.evaluate('window.__rec = window.__frames()');
   await (profile === 'phone' ? link.tap({ timeout: 5000 }) : link.click({ timeout: 5000 })).catch(() => {});
-  const arrived = `location.pathname === ${JSON.stringify(to)} && document.querySelectorAll('main[data-page]').length === 1`;
+  const arrived = `location.pathname === ${JSON.stringify(to)}
+    && document.querySelectorAll('main[data-page]').length === 1
+    && !!document.querySelector('main[data-page="${placeForPath(to).page}"]')
+    && !!document.querySelector('.site-header .site-nav a[aria-current="page"][href="${to}"]')`;
   const c = await calm(page, 12_000, arrived);
   // (a page change that fell back to a full load has lost the recorder: it did not happen as a travel)
   const frames = (await page.evaluate('window.__rec ? window.__rec.stop() : null').catch(() => null)) as Frames | null;
@@ -549,10 +739,59 @@ async function travel(page: Page, profile: Profile, to: string): Promise<Travel>
   return out;
 }
 
+/** In-page interactions after the scroll. The model is a separate opt-in, exercised by ask.spec.ts. */
+const CANARY = 'perfchecktracer72';
+async function interact(page: Page, profile: Profile, route: string): Promise<ProfileRow['action']> {
+  if (route !== '/' && route !== '/work/') return null;
+  const home = route === '/';
+  const action = { name: home ? 'game cover' : 'Work keyword search', done: false, inp: null, longMax: 0 };
+  const area = page.locator('section[aria-labelledby="questions-title"]');
+  const button = home ? page.locator('[data-games] [data-panel]').first() : area.locator('form button[type="submit"]');
+  if (!(await button.count())) return action;
+  const start = await now(page);
+  try {
+    if (!home) await area.getByRole('textbox').fill(`Kubernetes ${CANARY}`, { timeout: 5000 });
+    await button.scrollIntoViewIfNeeded({ timeout: 5000 });
+    const panel = home ? await button.getAttribute('data-panel') : null;
+    await calm(page, 6000);
+    const t = await now(page);
+    if (profile === 'phone') await button.tap({ timeout: 5000 });
+    else await button.click({ timeout: 5000 });
+    if (home) {
+      await page.waitForFunction(
+        (slug) => {
+          const img = document.querySelector<HTMLImageElement>('#opened-cover img[data-art]');
+          return img && img.dataset.art === slug && img.complete && img.naturalWidth > 0;
+        },
+        panel,
+        { timeout: 10_000 },
+      );
+    } else {
+      await area
+        .getByRole('status')
+        .locator('mark')
+        .filter({ hasText: /Kubernetes/i })
+        .first()
+        .waitFor({ timeout: 10_000 });
+    }
+    const settled = await calm(page, 6000);
+    const inp = (await page.evaluate(`${inpSince}(${t})`)) as number | null;
+    return {
+      ...action,
+      done: settled.ok && new URL(page.url()).pathname === route && inp !== null,
+      inp,
+      longMax: (await page.evaluate(`${longSince}(${start})`)) as number,
+    };
+  } catch {
+    return action;
+  }
+}
+
 async function profileAll(profile: Profile): Promise<ProfileRow[]> {
   const P = PROFILE[profile];
   const browser = await chromium.launch({
-    channel: PROFILE_CHANNEL,
+    executablePath: browserPath(),
+    chromiumSandbox: true,
     args: [...GPU_ARGS, '--hide-scrollbars', '--enable-precise-memory-info'],
   });
   const rows: ProfileRow[] = [];
@@ -561,6 +800,15 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
       const { ctx, page, cdp } = await open(browser, profile, OBSERVE);
       let transfer = 0;
       let requests = 0;
+      let model = false;
+      let words = 0;
+      let leaked = false;
+      ctx.on('request', (request) => {
+        const url = new URL(request.url());
+        if (url.pathname.startsWith('/models/') || url.pathname === '/ask/index.json') model = true;
+        if (url.pathname === '/ask/words.json') words++;
+        if (request.url().includes(CANARY) || request.postData()?.includes(CANARY)) leaked = true;
+      });
       cdp.on('Network.loadingFinished', (e: { encodedDataLength?: number }) => {
         transfer += e.encodedDataLength ?? 0;
         requests += 1;
@@ -577,13 +825,14 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
       const nav = (await page.evaluate(`(() => {
         const R = window.__perf;
         const still = performance.getEntriesByType('resource').filter((e) => /\\/scenes\\/band\\/[a-z]+-(phone|wide)-a/.test(e.name));
-        const i = window.__ink; let engine = 'none';
+        const i = window.__ink; let engine = window.__inkWash ? 'webgl, wash' : 'none';
         try { if (i) { const s = i.stats(); engine = s.mode + (s.plates && s.plates.on ? ', plates' : '') + (s.software ? ', software' : ''); } } catch {}
         return {
           fcp: Math.round(R.paints['first-contentful-paint'] || 0),
           lcp: Math.round(R.lcp || 0),
           lcpEl: R.lcpEl,
           cls: +R.cls.toFixed(4),
+          shifts: R.shifts,
           long: R.long.slice(0, 24),
           longMax: R.long.reduce((m, e) => Math.max(m, e.d), 0),
           heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1e6).toFixed(1) : null,
@@ -593,10 +842,11 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
         };
       })()`)) as Pick<
         ProfileRow,
-        'fcp' | 'lcp' | 'lcpEl' | 'cls' | 'long' | 'longMax' | 'heapMB' | 'stillMs' | 'live' | 'engine'
+        'fcp' | 'lcp' | 'lcpEl' | 'cls' | 'shifts' | 'long' | 'longMax' | 'heapMB' | 'stillMs' | 'live' | 'engine'
       >;
 
       // the scroll: top to bottom in four seconds, one step a frame
+      const beforeScroll = await paintingAt(page, route);
       const t1 = await now(page);
       const frames = (await page.evaluate(`new Promise((resolve) => {
         const rec = window.__frames(); const start = performance.now();
@@ -606,43 +856,26 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
         requestAnimationFrame(step);
       })`)) as Frames;
       const scroll = { ...frames, longMax: (await page.evaluate(`${longSince}(${t1})`)) as number };
+      const afterScroll = await paintingAt(page, route, true);
 
-      // the door: the Ask sheet opened from the header, then closed
+      const where = `${profile} ${route}`;
+      must(`${profile}: no search index on load or scroll`, where, words === 0, 'search text fetched early');
+      const action = await interact(page, profile, route);
       await page.evaluate('scrollTo(0, 0)');
       await calm(page, 6000);
-      await page.waitForTimeout(400);
-      const door: Tap = { done: false, inp: null, longMax: 0 };
-      const doorEl = page.locator('.site-header .ask-door').first();
-      if (await doorEl.count()) {
-        const t2 = await now(page);
-        await (profile === 'phone' ? doorEl.tap({ timeout: 5000 }) : doorEl.click({ timeout: 5000 })).catch(() => {});
-        door.done = await page
-          .waitForSelector('[role="dialog"][aria-modal="true"]', { state: 'visible', timeout: 10_000 })
-          .then(
-            () => true,
-            () => false,
-          );
-        await calm(page, 6000);
-        await page.waitForTimeout(300);
-        door.inp = (await page.evaluate(`${inpSince}(${t2})`)) as number | null;
-        door.longMax = (await page.evaluate(`${longSince}(${t2})`)) as number;
-        await page.keyboard.press('Escape');
-        await page
-          .waitForSelector('[role="dialog"][aria-modal="true"]', { state: 'detached', timeout: 6000 })
-          .catch(() => {});
-        await calm(page, 6000);
-      }
 
       // two travels by the nav's words: to the next place, then the longest way the nav offers from there (by then
       // the phone has fetched the strip, so the second is the flight)
       const hrefs = (await page.evaluate(
-        `[...document.querySelectorAll('.site-nav a[href]')].map((a) => ({ href: a.getAttribute('href'), here: a.hasAttribute('aria-current') }))`,
+        `[...document.querySelectorAll('.site-header .site-nav a[href]')].map((a) => ({ href: a.getAttribute('href'), here: a.hasAttribute('aria-current') }))`,
       )) as Array<{ href: string; here: boolean }>;
       const travels: Travel[] = [];
+      let afterFirstTravel = afterScroll;
       if (hrefs.length > 1) {
         const at = hrefs.findIndex((h) => h.here);
         const first = hrefs[(at + 1) % hrefs.length]!.href;
         travels.push(await travel(page, profile, first));
+        afterFirstTravel = await paintingAt(page, first);
         if (profile === 'phone')
           // (the strip is fetched on the first reach for a link; wait for it as a reader's second tap would find it)
           await page
@@ -653,26 +886,58 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
             )
             .catch(() => {});
         await page.waitForTimeout(1200);
-        const i1 = hrefs.findIndex((h) => h.href === first);
+        // Choose the most distant stretch to exercise a direct handover after the neighbouring page.
+        const start = placeForPath(first).stretch;
         const far = hrefs
-          .map((h, i) => ({ h, far: Math.abs(i - i1) }))
+          .map((h) => ({ h, far: Math.abs(placeForPath(h.href).stretch - start) }))
           .sort((a, b) => b.far - a.far || hrefs.indexOf(b.h) - hrefs.indexOf(a.h))[0]!.h.href;
         travels.push(await travel(page, profile, far));
       }
 
-      const row: ProfileRow = { route, ...nav, ...loaded, scroll, door, travels, errors };
+      const afterTravel = await paintingAt(page, travels[1]?.to ?? route);
+      const painting = { beforeScroll, afterScroll, afterFirstTravel, afterTravel };
+      if (profile === 'laptop') {
+        checkContinuity(where, Object.values(painting));
+        for (const [i, current] of [afterFirstTravel, afterTravel].entries()) {
+          const previous = i === 0 ? afterScroll : afterFirstTravel;
+          if (!current.hardware || !previous.hardware) continue;
+          const advanced =
+            current.mode === 'wash'
+              ? (current.changes ?? 0) > (previous.changes ?? 0) && current.completions > previous.completions
+              : current.presents > previous.presents;
+          must(
+            'laptop: destination painted after each trip',
+            `${where} to ${travels[i]?.to}`,
+            current.mode === previous.mode && advanced,
+            'no new presentation',
+          );
+        }
+      }
+      const row: ProfileRow = { route, ...nav, ...loaded, scroll, action, travels, errors, painting };
       rows.push(row);
       console.log(
-        `${profile} ${route}: LCP ${s2(row.lcp)} · longest task ${row.longMax} ms · scroll ${row.scroll.over20}/${row.scroll.frames} over 20 ms · door INP ${row.door.inp ?? '–'} ms · ` +
+        `${profile} ${route}: LCP ${s2(row.lcp)} · longest task ${row.longMax} ms · scroll ${row.scroll.over20}/${row.scroll.frames} over 20 ms · ` +
+          (action ? `${action.name} INP ${tapCell(action)} · ` : '') +
           `travel ${row.travels.map((v) => `${v.to} ${v.done ? `${v.frames?.over20}/${v.frames?.frames} over 20 ms, INP ${v.inp}` : 'did not happen'}`).join('; ')} · ${row.live}`,
       );
 
-      const where = `${profile} ${route}`;
-      const longAll = Math.max(row.longMax, row.scroll.longMax, row.door.longMax, ...row.travels.map((v) => v.longMax));
+      must(`${profile}: both header trips attempted`, where, travels.length === 2, 'missing header navigation');
+      must(`${profile}: semantic model waits for opt-in`, where, !model, 'model or embeddings requested');
+      must(`${profile}: keyword search stays local`, where, !leaked, 'query sent in a URL or request body');
+      if (action) {
+        must(`${profile}: ${action.name}`, where, action.done, 'interaction did not complete');
+        if (action.inp !== null) atMost('bar', `${profile} INP, ${action.name}`, where, action.inp, BAR.inp, ms);
+      }
+      const longAll = Math.max(
+        row.longMax,
+        row.scroll.longMax,
+        action?.longMax ?? 0,
+        ...row.travels.map((v) => v.longMax),
+      );
       if (profile === 'phone') {
         atMost('bar', 'phone LCP', where, row.lcp, BAR.lcp, s2);
         atMost('bar', 'phone CLS', where, row.cls, BAR.cls, (v) => v.toFixed(3));
-        atMost('bar', 'phone longest task (load, scroll, door, travel)', where, longAll, BAR.longTask, ms);
+        atMost('bar', 'phone longest task (load, scroll, interaction, travel)', where, longAll, BAR.longTask, ms);
         atMost(
           'bar',
           'phone scroll frames over 20 ms',
@@ -681,8 +946,6 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
           BAR.scrollOver20,
           pct,
         );
-        must('phone: the Ask sheet opens from its door', where, row.door.done, 'the sheet did not open');
-        if (row.door.inp !== null) atMost('bar', 'phone INP, the Ask door', where, row.door.inp, BAR.inp, ms);
         for (const v of row.travels) {
           const hop = `${where} to ${v.to}`;
           must('phone: a tap on a nav word changes the page', hop, v.done, 'the page did not change in place');
@@ -703,15 +966,13 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
         // (the laptop's bar is in words, "no scroll lag, never a frozen tab": read here by the phone's numbers)
         atMost(
           'bar',
-          'laptop scroll frames over 20 ms (live painting)',
+          'laptop scroll frames over 20 ms',
           where,
           row.scroll.frames ? row.scroll.over20 / row.scroll.frames : 0,
           BAR.scrollOver20,
           pct,
         );
-        atMost('bar', 'laptop longest task (load, scroll, door, travel)', where, longAll, BAR.longTask, ms);
-        must('laptop: the Ask sheet opens from its door', where, row.door.done, 'the sheet did not open');
-        if (row.door.inp !== null) atMost('bar', 'laptop INP, the Ask door', where, row.door.inp, BAR.inp, ms);
+        atMost('bar', 'laptop longest task (load, scroll, interaction, travel)', where, longAll, BAR.longTask, ms);
         for (const v of row.travels) {
           const hop = `${where} to ${v.to}`;
           must('laptop: a click on a nav word changes the page', hop, v.done, 'the page did not change in place');
@@ -752,6 +1013,7 @@ const COUNT = `(() => {
 interface IdleRow {
   route: string;
   live: string | null;
+  painting: { start: Painting; end: Painting };
   /** in the idle window */
   raf: number;
   long: number;
@@ -764,7 +1026,8 @@ interface IdleRow {
 async function idleAll(profile: Profile): Promise<IdleRow[]> {
   const P = PROFILE[profile];
   const browser = await chromium.launch({
-    channel: PROFILE_CHANNEL,
+    executablePath: browserPath(),
+    chromiumSandbox: true,
     args: [...GPU_ARGS, '--hide-scrollbars'],
   });
   const rows: IdleRow[] = [];
@@ -781,10 +1044,10 @@ async function idleAll(profile: Profile): Promise<IdleRow[]> {
     await sleep(Math.max(0, last + IDLE_AFTER - Date.now()));
     const before = await Promise.all(
       pages.map(
-        ({ page }) =>
+        ({ page, route }) =>
           page.evaluate(
-            `(() => { const C = window.__idle, n = C.raf; C.raf = 0; C.timers = 0; C.long = 0; return n; })()`,
-          ) as Promise<number>,
+            `(() => { const C = window.__idle, n = C.raf; C.raf = 0; C.timers = 0; C.long = 0; return { before: n, start: window.__painting("${placeForPath(route).page}") }; })()`,
+          ) as Promise<{ before: number; start: Painting }>,
       ),
     );
     await sleep(IDLE_WINDOW);
@@ -793,10 +1056,12 @@ async function idleAll(profile: Profile): Promise<IdleRow[]> {
         ...window.__idle,
         live: document.documentElement.getAttribute('data-live'),
         animations: document.getAnimations().filter((a) => a.playState === 'running' && !(a.timeline && a.timeline.constructor && /Scroll|View/.test(a.timeline.constructor.name))).length,
-      }))()`)) as Omit<IdleRow, 'route' | 'before'>;
-      const row: IdleRow = { route, ...r, before: before[i]! };
+      }))()`)) as Omit<IdleRow, 'route' | 'before' | 'painting'>;
+      const end = await paintingAt(page, route);
+      const row: IdleRow = { route, ...r, before: before[i]!.before, painting: { start: before[i]!.start, end } };
       rows.push(row);
       const where = `${profile} ${route}, idle`;
+      if (profile === 'laptop') checkContinuity(where, Object.values(row.painting));
       atMost('bar', `${profile} idle: frames asked for in ${IDLE_WINDOW / 1000} s`, where, row.raf, BAR.idle, n0);
       atMost('bar', `${profile} idle: long tasks`, where, row.long, BAR.idle, n0);
       atMost('bar', `${profile} idle: time-driven animations running`, where, row.animations, BAR.idle, n0);
@@ -842,6 +1107,7 @@ function summary(kind: Check['kind']) {
 }
 
 const tapCell = (t: Tap) => (t.done ? `${t.inp === null ? '–' : t.inp === 0 ? '< 16' : t.inp} ms` : 'did not happen');
+const actionCell = (a: ProfileRow['action']) => (a ? `${a.name} ${tapCell(a)} (${a.longMax} ms)` : '–');
 const travelCell = (v: Travel) =>
   !v.done || !v.frames
     ? `${v.to}: did not happen`
@@ -854,11 +1120,11 @@ function profileTable(profile: Profile, rows: ProfileRow[]): string[] {
     '',
     'One visit per route. Long tasks: the longest during the load and the settle after it. Scroll: gaps between frames over a scripted four-second scroll from top to bottom. Travel: time until the new page was in and calm, frames over 20 ms / over 33 ms of all frames, the longest gap, the longest task, the tap’s INP, and whether the painting was seen to move.',
     '',
-    '| Route | FCP | LCP | LCP element | CLS | Longest task | Scroll > 20 ms (p95, max, task) | Ask door INP (task) | Travel 1 | Travel 2 | Transfer (requests) | Heap | Still | Painting |',
+    '| Route | FCP | LCP | LCP element | CLS | Longest task | Scroll > 20 ms (p95, max, task) | Interaction INP (task) | Travel 1 | Travel 2 | Transfer (requests) | Heap | Still | Painting |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows.map(
       (r) =>
-        `| ${r.route} | ${r.fcp} ms | ${r.lcp} ms | ${r.lcpEl} | ${r.cls} | ${r.longMax} ms | ${r.scroll.over20} of ${r.scroll.frames} (${r.scroll.p95} ms, ${r.scroll.max} ms, ${r.scroll.longMax} ms) | ${tapCell(r.door)} (${r.door.longMax} ms) | ${r.travels[0] ? travelCell(r.travels[0]) : '–'} | ${r.travels[1] ? travelCell(r.travels[1]) : '–'} | ${kb(r.transfer)} (${r.requests}) | ${r.heapMB ?? '–'} MB | ${r.stillMs ?? '–'} ms | ${r.live ?? '–'}; ${r.engine} |`,
+        `| ${r.route} | ${r.fcp} ms | ${r.lcp} ms | ${r.lcpEl} | ${r.cls} | ${r.longMax} ms | ${r.scroll.over20} of ${r.scroll.frames} (${r.scroll.p95} ms, ${r.scroll.max} ms, ${r.scroll.longMax} ms) | ${actionCell(r.action)} | ${r.travels[0] ? travelCell(r.travels[0]) : '–'} | ${r.travels[1] ? travelCell(r.travels[1]) : '–'} | ${kb(r.transfer)} (${r.requests}) | ${r.heapMB ?? '–'} MB | ${r.stillMs ?? '–'} ms | ${r.live ?? '–'}; ${r.engine} |`,
     ),
     '',
     'Long tasks during load and settle (ms from navigation start + duration):',
@@ -871,8 +1137,12 @@ function profileTable(profile: Profile, rows: ProfileRow[]): string[] {
 }
 
 async function main() {
+  if (FORCE_LEGACY && (!ONLY.length || ONLY.some((part) => part !== 'laptop' && part !== 'idle'))) {
+    throw new Error('Use --force-legacy in a separate run with --only laptop or --only laptop,idle.');
+  }
   mkdirSync(OUT, { recursive: true });
   const t0 = Date.now();
+  const browser = ONLY.some((part) => part !== 'html') ? path.basename(browserPath()) : null;
   await warm(ROUTES);
   const html: Array<{ route: string; bytes: number; encoding: string; status: number }> = [];
   for (const route of ROUTES) {
@@ -900,13 +1170,38 @@ async function main() {
 
   const misses = checks.filter((c) => c.kind === 'bar' && !c.ok);
   const over = checks.filter((c) => c.kind === 'guide' && !c.ok);
+  const unverified = [
+    ...laptop.map((r) => ({ where: r.route, ...r.painting })),
+    ...(idle?.laptop ?? []).map((r) => ({ where: `idle ${r.route}`, ...r.painting })),
+  ].flatMap(({ where, ...samples }) =>
+    Object.entries(samples)
+      .filter(([, sample]) => !sample.hardware)
+      .map(([when]) => `${where} (${when})`),
+  );
   const whole =
-    ONLY.length === PARTS.length && FORMS.length === 2 && opt('--routes', ALL_ROUTES) === ALL_ROUTES && RUNS >= 5;
+    !FORCE_LEGACY &&
+    PARTS.every(runs) &&
+    FORMS.includes('desktop') &&
+    FORMS.includes('mobile') &&
+    opt('--routes', ALL_ROUTES) === ALL_ROUTES &&
+    RUNS >= 5 &&
+    !unverified.length;
+  const verdict = misses.length
+    ? `THE BAR IS MISSED (${misses.length})`
+    : unverified.length
+      ? 'INCOMPLETE (hardware presentation unverified)'
+      : whole
+        ? 'the bar holds'
+        : checks.some((c) => c.kind === 'bar')
+          ? 'measured bars hold'
+          : 'guides only';
   const date = new Date().toISOString();
   const L = [
-    `# Speed · ${date.slice(0, 16).replace('T', ' ')} UTC · ${BASE} · commit ${shortSha()} · ${process.platform}${benchmarks.length ? ` · benchmark index ${Math.round(median(benchmarks))}` : ''}`,
+    `# Speed · ${date.slice(0, 16).replace('T', ' ')} UTC · ${BASE} · commit ${shortSha()} · ${process.platform}${browser ? ` · ${browser}` : ''}${benchmarks.length ? ` · benchmark index ${Math.round(median(benchmarks))}` : ''}`,
     '',
-    `Verdict: ${misses.length ? `THE BAR IS MISSED (${misses.length})` : 'the bar holds'}${whole ? '' : ` (a partial run: ${ONLY.join(', ')}${RUNS < 5 ? `, ${RUNS} Lighthouse run(s)` : ''})`} · guides over their mark: ${over.length} · ${Math.round((Date.now() - t0) / 1000)} s`,
+    `Verdict: ${verdict}${whole ? '' : ` (a partial run: ${ONLY.join(', ')}${RUNS < 5 ? `, ${RUNS} Lighthouse run(s)` : ''})`} · guides over their mark: ${over.length} · ${Math.round((Date.now() - t0) / 1000)} s`,
+    ...(FORCE_LEGACY ? ['', 'Forced legacy QA diagnostic. Default GPU selection was bypassed.'] : []),
+    ...(unverified.length ? ['', `Live laptop painting unverified on ${unverified.join(', ')}.`] : []),
     '',
     '## The bar (AGENTS.md; a miss fails the run): the worst route for each',
     '',
@@ -954,6 +1249,22 @@ async function main() {
   }
   if (phone.length) L.push(...profileTable('phone', phone));
   if (laptop.length) L.push(...profileTable('laptop', laptop));
+  if (laptop.length) {
+    L.push(
+      '',
+      '### Laptop hardware presentation',
+      '',
+      'Times from navigation start. A mounted engine may still be linking its shaders behind the still.',
+      '',
+      '| Route | Renderer | Mode | Context created | First present | Hardware before / after scroll / trip 1 / trip 2 |',
+      '| --- | --- | --- | --- | --- | --- |',
+      ...laptop.map(({ route, painting: p }) => {
+        const { renderer, mode, mountedMs, presentedMs } = p.afterTravel;
+        const seen = Object.values(p).map((s) => (s.hardware ? 'yes' : 'no'));
+        return `| ${route} | ${renderer || '–'} | ${mode} | ${mountedMs ?? '–'} | ${presentedMs ?? '–'} | ${seen.join(' / ')} |`;
+      }),
+    );
+  }
   if (idle) {
     L.push(
       '',
@@ -978,7 +1289,10 @@ async function main() {
       {
         date,
         base: BASE,
+        browser,
+        forcedLegacy: FORCE_LEGACY,
         whole,
+        unverified,
         benchmarkIndex: benchmarks.length ? Math.round(median(benchmarks)) : null,
         html,
         lighthouse: lh,
@@ -995,15 +1309,15 @@ async function main() {
   );
   console.log(L.join('\n'));
 
-  // the tail's build stamp: Home's mobile median, written only from a whole run in which the bar holds
+  // Home's mobile median, written only from a whole run in which the bar holds
   if (flag('--write')) {
     const home = lh.find((r) => r.form === 'mobile' && r.route === '/');
     if (!whole) console.log('--write: nothing written: a partial run (the stamp is written from the whole check only)');
     else if (misses.length || !home) console.log('--write: nothing written: the bar is missed');
     else if (home.median.lcp > BAR.lcp)
-      // (the tail prints this number on every page: never one over the site's own 2.5 s)
+      // Do not record a value over the site's own 2.5 s.
       console.log(
-        `--write: nothing written: Home's Lighthouse mobile LCP, the number the tail would print, is ${s2(home.median.lcp)}: over ${s2(BAR.lcp)}`,
+        `--write: nothing written: Home's Lighthouse mobile LCP is ${s2(home.median.lcp)}: over ${s2(BAR.lcp)}`,
       );
     else {
       const file = path.join(ROOT, 'content', 'measured.json');
@@ -1020,7 +1334,7 @@ async function main() {
       console.log(`wrote ${path.relative(ROOT, file)}: LCP ${next.lcpMs} ms, ${next.transferKB} KB (${next.sha})`);
     }
   }
-  return misses.length ? 1 : 0;
+  return misses.length ? 1 : unverified.length ? 2 : 0;
 }
 
 main().then(

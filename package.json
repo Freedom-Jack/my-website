@@ -8,10 +8,10 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build --webpack",
     "start": "next start",
-    "preview": "if curl -s -o /dev/null -m 2 http://localhost:3106/; then echo 'The preview is already running: http://localhost:3106 (stop it first to build it again)'; else NEXT_PUBLIC_INK_QA=1 next build && NEXT_PUBLIC_INK_QA=1 next start -p 3106; fi",
+    "preview": "node tools/preview.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -20,13 +20,15 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check:compliance": "node tools/compliance.ts",
+    "check:public": "node tools/check-public.ts",
     "check:links": "node tools/linkcheck.ts",
     "build:pdf": "node tools/build-pdf.ts",
     "build:og": "node tools/build-og.ts",
     "build:ask": "node tools/build-ask.ts",
+    "build:desk": "node tools/build-desk.ts",
     "build:band": "node tools/build-band.ts",
     "check:budgets": "node tools/check-budgets.ts",
-    "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build:band -- --check"
+    "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build:band -- --check && npm run build:desk -- --check"
   },
   "dependencies": {
     "@mdx-js/loader": "3.1.1",

@@ -62,7 +62,7 @@ const names = (line: string, thing: string) => {
  * @param onLoad  the model's arrival, as it comes (the worker reports it once, to whoever is listening then)
  * @param words   the site's passages, as the sheet already holds them (/craft/corpus.json: not fetched again)
  */
-export function createBrain(onLoad: (s: Step) => void, words: () => Promise<AskChunk[]>) {
+export function createBrain(onLoad: (s: Step) => void, words: () => Promise<AskChunk[]>, hash: string) {
   let worker: Worker | null = null;
   let seq = 0;
   const waiting = new Map<
@@ -105,12 +105,17 @@ export function createBrain(onLoad: (s: Step) => void, words: () => Promise<AskC
         if (m.id !== undefined) {
           waiting.get(m.id)?.reject(err);
           waiting.delete(m.id);
-        } else for (const w of waiting.values()) w.reject(err);
+        } else {
+          for (const w of waiting.values()) w.reject(err);
+          waiting.clear();
+        }
       }
     };
     worker.onerror = () => {
       for (const w of waiting.values()) w.reject(new Error('the model could not start'));
       waiting.clear();
+      worker?.terminate();
+      worker = null;
     };
     worker.postMessage({ type: 'load' });
   }
@@ -129,7 +134,8 @@ export function createBrain(onLoad: (s: Step) => void, words: () => Promise<AskC
       ]);
       // the words are the build's own (the corpus); the index only says how they are measured
       const lines = linesOf(chunks);
-      if (lines.length !== index.lines.length) throw new Error('the index is older than the words (npm run build:ask)');
+      if (hash !== index.corpusHash || lines.length !== index.lines.length)
+        throw new Error('the index is older than the words (npm run build:ask)');
       const vec = new Map(
         index.lines.flatMap((e, n) =>
           e

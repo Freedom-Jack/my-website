@@ -1,0 +1,207 @@
+/* ---------- the signature, and the seals pressed under it ---------- */
+.sign {
+  break-inside: avoid;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1.125rem;
+  padding-top: 1.25rem;
+}
+.signName {
+  margin: 0;
+}
+.name {
+  display: block;
+  font: 500 1.25rem / 1.2 var(--font-ink);
+  color: var(--ink);
+}
+.when {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.seals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 0;
+}
+.own {
+  display: block;
+  width: 2.875rem;
+  rotate: var(--turn);
+}
+.xuSeal,
+.commitSeal {
+  width: 100%;
+  mix-blend-mode: multiply;
+  opacity: 0.93;
+}
+/* a commit's seal, and its slip */
+.commit {
+  position: relative;
+  display: block;
+  width: 3.5rem;
+  rotate: var(--turn);
+  border-radius: 3px;
+  color: inherit;
+  text-decoration: none;
+}
+.commit:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 3px;
+}
+.slip {
+  position: absolute;
+  z-index: 5;
+  right: -0.375rem;
+  bottom: calc(100% + 0.875rem);
+  width: min(17rem, 78vw);
+  max-inline-size: calc(100vw - 2 * var(--gutter));
+  padding: 0.875rem 1rem 0.8125rem;
+  text-align: left;
+  background: var(--paper) url('./tooth.svg');
+  border: 1px solid rgb(12 21 28 / 0.12);
+  box-shadow: 0 18px 30px -18px rgb(12 21 28 / 0.5);
+  font: 400 0.8125rem / 1.45 var(--font-text);
+  color: var(--ink-2);
+  opacity: 0;
+  transform: translateY(8px) rotate(calc(var(--turn) * -1 - 0.6deg));
+  pointer-events: none;
+  transition:
+    opacity 0.22s,
+    transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.commit:hover .slip,
+.commit:focus-visible .slip {
+  opacity: 1;
+  transform: rotate(calc(var(--turn) * -1));
+}
+.slipHash {
+  display: block;
+  margin-bottom: 0.5rem;
+  font: 500 1.3125rem / 1 var(--font-ink);
+  letter-spacing: 0.08em;
+  color: var(--cinnabar);
+}
+.slipSubject {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: var(--ink);
+}
+.slipStat {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.add {
+  color: var(--jade);
+}
+.del {
+  color: var(--cinnabar);
+}
+
+/* ---------- the tally: a number made visible, drawn on the paper ---------- */
+.tally {
+  margin: 0.125rem 0 1.125rem;
+  display: grid;
+  justify-items: start;
+  break-inside: avoid;
+}
+.tallyLabel {
+  font: 600 var(--t-label) / 1 var(--font-text);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 0.75rem;
+}
+.tallyBig {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.tallyBig b {
+  font: 500 7rem / 0.85 var(--font-ink);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.tallyBig span {
+  font-size: 0.96875rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  max-width: 11em;
+}
+.marks {
+  display: grid;
+  grid-template-columns: repeat(10, 1.125rem);
+  gap: 0.5625rem;
+  margin: 1rem 0 0.75rem;
+}
+.marks i,
+.key i {
+  display: block;
+  width: 1.125rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.ring {
+  border: 1.5px solid var(--ink-4);
+}
+.wash {
+  background: #9dbcd6;
+}
+.grey {
+  background: var(--ink-4);
+}
+.solid {
+  background: var(--ink);
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.key i {
+  width: 0.625rem;
+}
+.key b {
+  font: 500 1rem / 1 var(--font-ink);
+  color: var(--ink);
+}
+
+/* ---------- a note's figure, its own picture of the work (on its sheet and on its page) ---------- */
+.figure {
+  margin: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.mount {
+  display: block;
+  padding: clamp(0.5rem, 0.9vw, 0.75rem);
+  background: var(--mist);
+  border: 1px solid var(--line);
+}
+.mount img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (forced-colors: active) {
+  .marks i,
+  .key i {
+    border: 1px solid CanvasText;
+  }
+}

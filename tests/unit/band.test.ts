@@ -87,9 +87,8 @@ describe('the band’s numbers: the styles (styles/tokens.css) and the engine (b
     expect(Number(token(wide, '--band-zoom'))).toBe(BAND.zoom);
   });
   it('the strip’s box (the engine’s anchor) is BAND.ratio of the width, to BAND.maxVh of the height', () => {
-    // (its third term caps it on a window wider than the painting's widest scale: see the stills' sky, below)
-    const m = token(wide, '--band-h')?.match(/^min\(([\d.]+)vw, ([\d.]+)svh, var\(--band-scale\) \* ([\d.]+)\)$/);
-    expect(m, `--band-h: ${token(wide, '--band-h')}`).toBeTruthy();
+    const m = token(wide, '--band-target')?.match(/^min\(([\d.]+)vw, ([\d.]+)svh\)$/);
+    expect(m, `--band-target: ${token(wide, '--band-target')}`).toBeTruthy();
     expect(Number(m![1])).toBeCloseTo(BAND.ratio * 100, 2);
     expect(Number(m![2]) / 100).toBe(BAND.maxVh);
   });
@@ -159,44 +158,38 @@ describe('the band’s stills (public/scenes/band/manifest.json)', () => {
       // the first part is the first screen's painting: it starts at the hero's left edge and fills the window
       expect(s.wide.a.x).toBe(0);
       expect(s.wide.a.w).toBeGreaterThanOrEqual(1);
-      // the second part starts under the first's east edge (no seam), and reaches as far as the page travels
+      // The two cuts overlap and include the full overscan recorded in the manifest.
       expect(s.wide.b.x).toBeLessThanOrEqual(s.wide.a.x + s.wide.a.w);
       expect(s.phone.b.x).toBeLessThanOrEqual(s.phone.a.x + s.phone.a.w);
-      // (the 404 is shorter than its travel: the unroll goes at most 0.75 px a px of scroll, on the live stage and on
-      // the still alike, so its still is cut as wide as that page can show: the settled band and no more)
+      // The isolated 404 ends at the edge of its own view.
       expect(s.wide.b.x + s.wide.b.w).toBeGreaterThanOrEqual(
         1 / BAND.zoom + (page === 'not-found' ? 0 : s.travel) - 0.01,
       );
     });
     it(`${page}: the still has sky enough for the tallest band of every class`, () => {
-      // styles/band.css hangs the still by its waterline: the band's box needs --band-h × --band-water of picture
-      // above it, and the still has `water` × --band-scale. Where it has less, bare paper shows over the painting
-      // at the page's top. Each class's --band-h (styles/tokens.css) is capped against its --band-scale so that
-      // this holds on any window: read here as (the most --band-h can be) / --band-scale.
-      const css = readFileSync('src/styles/tokens.css', 'utf8');
-      // (each class's block, by its own condition: the file holds other @media blocks, which set no size of the band)
-      const blocks = css.split('@media');
-      const wideBlock = blocks[0];
-      const tabletBlock = blocks.find((b) => /^\s*\(max-width: 74\.99rem\)/.test(b));
-      const phoneBlock = blocks.find((b) => /^\s*\(max-width: 39\.99rem\)/.test(b));
-      expect(tabletBlock && phoneBlock, 'tokens.css: the tablet and phone blocks').toBeTruthy();
-      const num = (block: string, name: string) => Number(block.match(new RegExp(`${name}:\\s*([\\d.]+)`))![1]);
-      const water = M.stills[page]!.water;
-      // 1200 px and up: --band-h ≤ --band-scale × its last term
-      const wideCap = Number(wideBlock!.match(/--band-h:[^;]*var\(--band-scale\) \* ([\d.]+)\)/)![1]);
-      expect(wideCap * num(wideBlock!, '--band-water')).toBeLessThanOrEqual(water);
-      // tablets: --band-h ≤ its vw term, --band-scale in vw
-      const tablet = tabletBlock!.match(/--band-h:\s*min\(([\d.]+)vw/)!;
-      const tabletScale = Number(tabletBlock!.match(/--band-scale:\s*([\d.]+)vw/)![1]);
-      expect((Number(tablet[1]) / tabletScale) * num(tabletBlock!, '--band-water')).toBeLessThanOrEqual(water);
-      // phones: --band-h ≤ its last term, in vw (what stands before it is the band's own height and its least)
-      const phone = phoneBlock!.match(/--band-h:\s*min\([^;]*, ([\d.]+)vw\);/)!;
-      const phoneScale = Number(phoneBlock!.match(/--band-scale:\s*([\d.]+)vw/)![1]);
-      expect((Number(phone[1]) / phoneScale) * num(phoneBlock!, '--band-water')).toBeLessThanOrEqual(water);
+      // Every aspect ratio and zoom level uses the same bounds, even when
+      // a media query asks for more height than its particular cut contains.
+      const css = readFileSync('src/styles/tokens.css', 'utf8').replace(/\/\*[^]*?\*\//g, '');
+      const read = (key: string) => css.match(new RegExp(`--band-${key}:\\s*([^;]+);`))?.[1]?.trim();
+      const cut = M.stills[page]!;
+      expect(Number(read('above'))).toBeGreaterThan(0);
+      expect(Number(read('below'))).toBeGreaterThan(0);
+      expect(Number(read('above'))).toBeLessThanOrEqual(cut.water);
+      expect(Number(read('below'))).toBeLessThanOrEqual(cut.h - cut.water);
+      expect(read('h')?.replace(/\s/g, '')).toBe(
+        'min(var(--band-target),var(--band-scale)*var(--band-above)/var(--band-water),var(--band-scale)*var(--band-below)/(1+var(--band-extra)-var(--band-water)))',
+      );
+      expect(read('sea')).toBe('calc(var(--band-h) * var(--band-extra))');
+      for (const name of ['h', 'above', 'below', 'sea']) {
+        expect(css.match(new RegExp(`--band-${name}:`, 'g'))).toHaveLength(1);
+      }
+      for (const value of css.matchAll(/--band-water:\s*([\d.]+);/g)) {
+        expect(Number(value[1])).toBeGreaterThan(0);
+        expect(Number(value[1])).toBeLessThan(1);
+      }
     });
-    it(`${page}: the still travels as far as what is inscribed over it`, () => {
-      // styles/band.css moves the still by --still-travel (the manifest's, in window widths) and the title by
-      // --band-inside × --travel (PageMain, from band-geometry): one painting, so one distance
+    it(`${page}: the cut retains its original overscan for the transit strip`, () => {
+      // The manifest records the original reach, even though reading now holds its opening pose.
       const g = bandGeometry(page);
       expect(M.stills[page]!.inside).toBe(g.inside);
       expect(M.stills[page]!.travel).toBe(r4(g.travel * g.inside));
@@ -204,7 +197,7 @@ describe('the band’s stills (public/scenes/band/manifest.json)', () => {
   }
 });
 
-describe('the whole scroll as one strip (transit.webp: the tail’s map, and the flight between two pages)', () => {
+describe('the whole scroll as one strip (transit.webp: the flight between two pages)', () => {
   const T = M.transit;
   it('is on disk', () => {
     expect(T.file).toBe('transit.webp');
@@ -240,9 +233,7 @@ describe('the whole scroll as one strip (transit.webp: the tail’s map, and the
     for (const page of PAGES.filter((p) => p !== 'not-found'))
       expect(T.pages[page]!.travel, page).toBe(bandGeometry(page).travel);
   });
-  // FIXME (public/scenes/band/manifest.json, cut before band-geometry gave the 404 the open water's reach): the
-  // manifest seats the 404 with travel 0, band-geometry says 0.35; `npm run build:band` re-cuts it.
-  it.skip('gives the 404 the travel its band has', () => {
+  it('gives the 404 the travel its band has', () => {
     expect(T.pages['not-found']!.travel).toBe(bandGeometry('not-found').travel);
   });
 });

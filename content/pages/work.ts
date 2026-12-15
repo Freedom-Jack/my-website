@@ -1,65 +1,43 @@
 import type { PageWords } from './types';
 
-/**
- * Projects (/work/, the river town): what he builds in the open, each project told by its own repository
- * (docs/SHOWCASE.md), then the six professional projects as one ruled list. The open projects' words are not here:
- * each one's are in its repository's `.showcase/project.json`, and the site's copy of them is
- * content/projects/snapshot.json. The six professional projects come from content/work/*.mdx (one file per case,
- * each its own page; Jack, 2026-12-02: they are "made up" and he will redo them: leave them until he does). This
- * file holds the page's own words.
- */
+/** Shared labels for Work. The four-project selection is dated in content/projects/. */
 export const work = {
   meta: {
-    title: 'Qijin (Jack) Xu · Projects',
-    /** NEW WORDS (for Jack): what the page shows (the figures are the Résumé's) */
+    title: 'Qijin (Jack) Xu · Work',
     description:
-      'Projects by Qijin (Jack) Xu: his open projects, read from GitHub, and six projects built at scale: LLM agents, a RAG assistant, a fraud model, data platforms.',
+      'Projects by Qijin Xu in AI memory, stock news, prompt evaluation and rule extraction, with technical writing and project notes.',
   },
-  /** NEW WORDS (for Jack): the page's name (it was "Work") */
-  title: 'Projects',
-  /** NEW WORDS (for Jack) */
-  intro:
-    'Some of what I build is in the open, and this page reads it from GitHub. Most of it runs in production at major banks and insurers, so that code is private.',
-
-  /** 01: the open projects: the ones pinned on his GitHub profile. NEW WORDS (for Jack), all but the title and the
-   *  way to GitHub, which is the tour of everything else. */
+  title: 'Work',
+  intro: 'Projects',
+  ask: 'Questions',
+  jump: 'Questions about this work',
+  asOf: 'Snapshot from {date}',
+  copyArticle: 'Copy article URL',
+  inArticle: 'In this article',
+  beginning: 'Opening',
+  closeArticle: 'Close article',
+  backToQuestion: 'Back to question',
+  copyRepo: 'Copy URL',
+  forProject: '{action} for {name}',
   open: {
-    title: 'In the open',
-    /** beside the section's name; {date} is the day the list was read */
-    read: 'Read from GitHub, {date}',
-    /** over the list of projects */
-    heads: { project: 'Project', touched: 'Last commit' },
-    /** where a project stands (its `state`) */
+    title: 'Selected projects',
     states: {
-      idea: 'An idea',
+      idea: 'Idea',
       prototype: 'Prototype',
-      building: 'Building',
+      building: 'In development',
       'in-use': 'In use',
       resting: 'Resting',
       finished: 'Finished',
     },
-    since: 'Since {year}',
-    touched: 'Last commit {date}',
-    repo: 'The repository',
+    repo: 'Repository',
     try: 'Try it',
-    about: 'Read about it',
-    /** the one control on a picture, for a screen reader */
-    control: { play: 'Play', pause: 'Pause', again: 'Draw it again' },
-    all: { label: 'All repositories on GitHub', href: 'https://github.com/Freedom-Jack' },
+    about: 'Read more',
   },
-
-  /** 02: the professional projects, as one ruled list: each row its title, what it is (the case's `summary`) and what runs
-   *  live on its page. No years, roles or figures here: the Résumé keeps the record, this page shows the things. */
-  index: {
-    /** NEW WORDS (for Jack): the section's name. It was "For clients" ("for client feels low ... something ...
-     *  impressive and more entrepeneur", 2026-12-02). */
-    section: 'At scale',
-    /** the list's own name, beside the section's */
-    title: 'Six projects, newest first',
-    intro:
-      'Each project has its own page: what it was, what I did, and what changed. Where a public page exists, it’s linked.',
+  writing: 'Longer writing',
+  archive: {
+    label: 'Archived draft',
+    note: 'This case is awaiting review. Its narrative and figures are unverified.',
+    show: 'Read the archived draft',
   },
-
-  /** Under every brush diagram (the two cases that have one): its text equivalent, behind this fold. */
   diagram: { steps: 'Read as steps' },
 } satisfies PageWords & Record<string, unknown>;

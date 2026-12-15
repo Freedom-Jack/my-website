@@ -10,7 +10,7 @@
   @keyframes s { from { opacity: 0; transform: scaleX(.15) } }
 }</style>
 <defs><radialGradient id="w1"><stop offset="0" stop-color="#2e79b0" stop-opacity="0.28"/><stop offset=".55" stop-color="#2e79b0" stop-opacity="0.126"/><stop offset="1" stop-color="#2e79b0" stop-opacity="0"/></radialGradient></defs>
-<rect width="960" height="540" fill="#f4f2ec"/>
+
 <g transform="translate(480 270) scale(1) translate(-480 -270)">
 <circle cx="824.5" cy="70" r="122" fill="url(#w1)" class="f" style="--at:1770ms;--t:1200ms"/>
 <path d="M470.1 399.9C465.1 397.6 450 390.8 440.1 386C430.2 381.1 420.5 375.8 410.6 371C400.6 366.2 390.5 361.8 380.6 357.1C370.6 352.3 355.8 344.9 350.9 342.5" fill="none" stroke="#4b5b64" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.5" stroke-dasharray="2 9" class="f" style="--at:1460ms;--t:600ms"/>

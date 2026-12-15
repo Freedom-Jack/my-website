@@ -1,18 +1,24 @@
 import type { PageWords } from './types';
 
-/**
- * The Journal (/writing/: the page was Writing, then Notes; its address and its files keep the first name) and a
- * post's page. The posts themselves: content/writing/*.mdx.
- */
+/** Journal uses content/journal.ts. Long-form posts retain their original URLs and RSS. */
 export const writing = {
   meta: {
     title: 'Qijin (Jack) Xu · Journal',
-    description:
-      'The journal of Qijin (Jack) Xu: articles, thoughts and short posts, on building AI systems and on life away from the work.',
+    description: 'Qijin Xu’s personal journal.',
   },
   title: 'Journal',
-  /** Under the title. New words in his voice, for Jack's approval (NEW-WORDS.md). */
-  intro: 'Articles, thoughts and short posts, on the work and on life away from it.',
+  draft: 'Unpublished draft',
+  samples: 'Sample entries',
+  sample: 'Draft',
+  empty: 'No entries yet.',
+  picture: {
+    enlarge: 'Enlarge',
+    explore: 'Explore ½ second',
+    close: 'Close',
+    play: 'Play ½ second',
+    moment: 'Time in the shot',
+    elapsed: '{time} seconds',
+  },
 
   /** What a post is about (its front matter's `topic`). New words, for Jack's approval (NEW-WORDS.md). */
   topics: { agents: 'Agents', evaluation: 'Evaluation', site: 'This site' } as Record<string, string>,
@@ -27,34 +33,6 @@ export const writing = {
     fix: 'Fix',
   } as Record<string, string>,
 
-  /** The Journal's head: one post featured (`featured`, the label over it; `read`, the way to it), then every post
-   *  as a compact list (`list`): its heading, the columns' names, how many there are, and the order it is in. New
-   *  words, for Jack's approval (NEW-WORDS.md). */
-  featured: 'Featured',
-  read: 'Read the post',
-  list: {
-    title: 'All posts',
-    every: '{total} posts',
-    one: '1 post',
-    /** while the index of every post is on its way (another order, or "Show more", before it has come) */
-    finding: 'Finding the posts…',
-    /** "Show 8 more" ({n}: how many it adds) */
-    more: 'Show {n} more',
-    /** without a script: the numbered pages of the list (`pages` is read out), and a page's name in its title */
-    pages: 'More posts',
-    newer: 'Newer posts',
-    older: 'Older posts',
-    page: 'Page {n}',
-    sort: {
-      label: 'Sort',
-      newest: 'Newest first',
-      oldest: 'Oldest first',
-      shortest: 'Shortest first',
-      longest: 'Longest first',
-    },
-    columns: { title: 'Title', kind: 'Type', topic: 'Topic', read: 'Read', date: 'Date' },
-  },
-  /** "2 min read" ({n}: the minutes); "2 min", in the list. */
   minutes: '{n} min read',
   min: '{n} min',
 
@@ -65,11 +43,12 @@ export const writing = {
    *  slides only; at its end his name (and "after the work," for a post from the work) and its days, and its seals:
    *  his own and one carved with each commit's hash (`commit`: what a seal's slip says). New words, for Jack's
    *  approval (NEW-WORDS.md). */
-  series: { no: 'No.', name: 'Journal' },
+  series: { no: 'No.', name: 'Writing' },
   share: { copy: 'Copy link', copied: 'Link copied', linkedin: 'Discuss on LinkedIn' },
   facts: {
     label: 'About this post',
     published: 'Published',
+    draftDate: 'Draft date',
     kind: 'Type',
     topic: 'Topic',
     length: 'Length',
@@ -95,9 +74,7 @@ export const writing = {
 
   /** The RSS feed (/writing/feed.xml). */
   feed: {
-    title: 'Qijin Xu · Journal',
+    title: 'Qijin Xu · Journal and essays',
     description: 'Articles, thoughts and short posts by Qijin Xu.',
-    /** The quiet link at the page's end, in the record's voice. */
-    link: 'RSS feed',
   },
 } satisfies PageWords & Record<string, unknown>;

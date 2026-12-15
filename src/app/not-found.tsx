@@ -1,11 +1,7 @@
 import type { Metadata } from 'next';
 import { notFoundPage } from '@content/pages/not-found';
-import { Inscription } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
-import { Go } from '@/components/ui/Go';
 import { LostMark } from '@/features/chrome/current';
-import { InlineLink } from '@/lib/inline';
-import styles from './not-found.module.css';
 
 export const metadata: Metadata = {
   title: notFoundPage.meta.title,
@@ -21,20 +17,10 @@ export default function NotFound() {
   const t = notFoundPage;
   return (
     <PageMain page="not-found">
-      <Inscription>
-        <h1 className="title title--long" id="lost-title">
-          {t.title}
-        </h1>
-        <p className="title__under">{t.line}</p>
-      </Inscription>
-      <section className="row sec sec--first" aria-labelledby="lost-title">
-        <p className={styles.ways}>
-          <Go href={t.primary.href}>{t.primary.label}</Go>
-          <InlineLink href={t.secondary.href} className={styles.other}>
-            {t.secondary.label}
-          </InlineLink>
-        </p>
-      </section>
+      <header className="folio opening">
+        <h1 id="lost-title">{t.title}</h1>
+        <p>{t.line}</p>
+      </header>
       <LostMark />
     </PageMain>
   );

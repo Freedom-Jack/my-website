@@ -4,7 +4,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { evalSet } from '@content/craft/eval';
 import { hood } from '@content/craft/hood';
-import { askDoor } from '@content/pages/ask-door';
+import { work } from '@content/pages/work';
 import { workCraft } from '@content/pages/work-craft';
 import { type Bigram, scores, trainBigram } from './bigram';
 import { type BPE, encode, trainBPE } from './bpe';
@@ -43,7 +43,7 @@ export interface Opening {
 }
 
 export interface Craft {
-  meta: { built: string; commit: string; corpusHash: string; passages: number; files: number };
+  meta: { archive: string; built: string; commit: string; corpusHash: string; passages: number; files: number };
   corpus: Corpus;
   mask: { roles: string[]; grammar: string; bpe: BPE; bigram: Bigram; opening: Opening } | null;
   eval: {
@@ -122,6 +122,7 @@ export function buildCraft(): Craft {
   const corpus = buildCorpus();
   const index = buildIndex(corpus.chunks);
   const meta = {
+    archive: `${work.archive.label} · ${work.archive.note}`,
     built,
     commit: sha,
     corpusHash: corpus.hash,
@@ -192,7 +193,7 @@ export function buildCraft(): Craft {
       { id: 'vocab', kind: 'dataset', label: `${bpe.vocab.length} byte-pair tokens` },
       { id: 'scores', kind: 'dataset', label: 'the bigram scores' },
       { id: 'eval', kind: 'dataset', label: `${rows.length} questions` },
-      { id: 'search', kind: 'fold', label: askDoor.label },
+      { id: 'search', kind: 'fold', label: 'Passage search' },
       { id: 'mask', kind: 'fold', label: workCraft.hood.mask.title },
       { id: 'evalFold', kind: 'fold', label: workCraft.hood.eval.title },
     ],

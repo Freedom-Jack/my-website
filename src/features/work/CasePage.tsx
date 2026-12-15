@@ -1,5 +1,6 @@
 import { Children, type ComponentProps, isValidElement, type ReactNode } from 'react';
 import { hood } from '@content/craft/hood';
+import { reviewing } from '@content/personal';
 import { casePage } from '@content/pages/case';
 import { work } from '@content/pages/work';
 import { Inscription } from '@/components/page/Inscription';
@@ -11,10 +12,7 @@ import type { PieceKind } from '@/features/craft/client/Piece';
 import { Hood } from '@/features/craft/Hood';
 import { splitFigure } from '@/lib/figure';
 import { Inline } from '@/lib/inline';
-import { breadcrumbLd } from '@/lib/jsonld';
-import { plain } from '@/lib/markup';
 import type { Case } from './cases';
-import { caseLd } from './jsonld';
 import styles from './work.module.css';
 
 /** The live piece of "Under the hood" each case is tied to (content/craft/hood.ts `case`). */
@@ -26,21 +24,25 @@ const LIVE: Record<string, PieceKind> = {
 /** The part of a case's body its drawing follows. */
 const DRAWN_AFTER = 'my-part';
 
-/**
- * One Work case, on its own page (/work/<slug>/), inside the town.
- *
- * The title is inscribed in the town's sky with the organisation, the years and his role under it. Under the mist:
- *   the figure, large, with its lead, its measure and where it comes from (a projection is drawn in outline; an
- *   internal figure says so), and the summary beside it as the page's opening;
- *   the case's body from its MDX, part by part (Problem, My part, The hard part, Outcome and status, Evidence,
- *   Stack; a missing part is left out): each part's name in the left rail, its words in a reading measure, its
- *   glossary notes in the margin beside the paragraph they explain; the case's drawing, where it has one, across
- *   the page after "My part"; Evidence and Stack side by side as the small print;
- *   Under the hood, on the three cases a live piece is tied to: that piece, running in the reader's browser;
- *   the NDA line where there is no public evidence, the way back to the six, and the cases on either side.
- * Words: content/work/<slug>.mdx, content/pages/case.ts.
- */
-export async function CasePage({ c }: { c: Case }) {
+/** Keep old bookmarks readable without sending an unverified account in HTML or page data. */
+export function CasePage({ c }: { c: Case }) {
+  const { meta } = c;
+  return (
+    <PageMain page="case">
+      <Inscription>
+        <h1 className="title title--long" id="case-title">
+          <Inline text={meta.title} />
+        </h1>
+        <p className="title__under">
+          <strong>{work.archive.label}</strong> · {work.archive.note}
+        </p>
+      </Inscription>
+      {reviewing && <ArchivedDraft c={c} />}
+    </PageMain>
+  );
+}
+
+function ArchivedDraft({ c }: { c: Case }) {
   const { meta, Body } = c;
   const fig = splitFigure(meta.figure);
   const projected = meta.figure.basis === 'projected';
@@ -79,24 +81,11 @@ export async function CasePage({ c }: { c: Case }) {
   );
 
   return (
-    <PageMain
-      page="case"
-      ld={[
-        caseLd(meta),
-        breadcrumbLd([
-          { name: work.title, path: '/work/' },
-          { name: plain(meta.title), path: meta.href },
-        ]),
-      ]}
-    >
-      <Inscription>
-        <h1 className="title title--long" id="case-title">
-          <Inline text={meta.title} />
-        </h1>
-        <p className="title__under">
-          {meta.org} · {meta.years} · {meta.role}
-        </p>
-      </Inscription>
+    <details id="archive-draft" className={styles.archive}>
+      <summary>{work.archive.show}</summary>
+      <p className={styles.by}>
+        {meta.org} · {meta.years} · {meta.role}
+      </p>
 
       {/* the figure, large, and the summary beside it */}
       <section className={`row sec sec--first ${styles.lede}`} aria-labelledby="case-title">
@@ -128,6 +117,6 @@ export async function CasePage({ c }: { c: Case }) {
           <p className={`rec ${styles.nda}`}>{casePage.nda}</p>
         </footer>
       )}
-    </PageMain>
+    </details>
   );
 }

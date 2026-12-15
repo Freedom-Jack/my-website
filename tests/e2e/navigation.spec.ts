@@ -61,22 +61,27 @@ test('an address that is not a page shows the 404, with a way back', async ({ pa
   const res = await page.goto('/no-such-page/');
   expect(res!.status()).toBe(404);
   await expect(page.locator('main')).toHaveAttribute('data-page', 'not-found');
-  await expect(page.locator("main a[href='/']").first()).toBeVisible();
+  await expect(page.locator('main a, .tail a')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-page', 'home');
 });
 
-test('a place pressed on the tail’s scroll changes the page and keeps the reader at the tail', async ({ page }) => {
+test('from a footer the header navigates directly to the new page and back restores the previous depth', async ({
+  page,
+}) => {
   await page.goto('/work/');
   await settle(page);
   await scrollTo(page, 1e6);
-  const tailTop = () => page.evaluate(() => document.querySelector('.tail')!.getBoundingClientRect().top);
-  const before = await tailTop();
-  await page.locator('.tail .scrollmap a[href="/writing/"]').click();
+  const depth = () => page.evaluate(() => scrollY);
+  const before = await depth();
+  expect(before).toBeGreaterThan(200);
+  await expect(page.locator('.tail a')).toHaveCount(0);
+  await page.locator('.site-nav a[href="/writing/"]').click();
   await expect(page).toHaveURL(/\/writing\/$/);
-  await expect(page.locator('.tail .scrollmap a[aria-current]')).toHaveAttribute('href', '/writing/');
+  await expect(page.locator('.site-nav a[aria-current]')).toHaveAttribute('href', '/writing/');
   await settle(page);
-  // the tail stands where it stood: the reader has not been taken to the new page's top
-  expect(Math.abs((await tailTop()) - before)).toBeLessThan(4);
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
-  // ...and the focus is still on the scroll, on the place pressed
-  expect(await page.evaluate(() => document.activeElement?.closest('.scrollmap') !== null)).toBe(true);
+  await expect.poll(depth).toBe(0);
+  await page.goBack();
+  await expect(page.locator('main')).toHaveAttribute('data-page', 'work');
+  await expect.poll(async () => Math.abs((await depth()) - before)).toBeLessThan(4);
 });

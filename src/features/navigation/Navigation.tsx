@@ -3,76 +3,121 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { normPath, type Place, placeForPath } from '@/features/landscape/places';
+import { connection, spareTransfers } from '@/features/landscape/probe';
 import { canPan, landscape } from '@/features/landscape/store';
 import { currentMain, placeOf, targetsOf } from '@/features/landscape/targets';
 import { afterFirstScreen } from '@/features/chrome/first-screen';
 import { quiet } from '@/features/chrome/still';
-import { liftBand } from './band';
-import { fly, warmFlight } from './flight';
-import { cut, enter, exit, restore, travel } from './transition';
+import { bindReadingMotion, liftBand } from './band';
+import { cancelFlight, coverFlight, fly, inFlight, skipsPlace, warmFlight } from './flight';
+import { cut, travel } from './transition';
 
-/**
- * Moving between pages inside the one painting: one grammar, the river's. The painting pans to the next place and
- * the words cross-fade under it (transition.ts), on Next.js's own client navigation.
- *
- * Every in-site link is caught here, at the document (so links in MDX content and the chrome behave alike):
- * the old words fade while the painting starts its pan toward the destination's place (known from the places
- * table before the page arrives, and its figures prepared off the main thread on hover), then the router swaps the
- * page. When the new <main> is in, the page is scrolled (to the top, or its #fragment), the painting is rebound to
- * its band, focus goes to its h1, the route announcer reads its title, and the new words fade in.
- * A change made on the tail's scroll (components/layout/ScrollMap) keeps the reader at the tail instead: the new page
- * comes in with its tail where the old one stood, the focus stays on the place pressed, and the scroll in the tail
- * rolls to the new place.
- * Back/forward: the content is there at once, at the place the reader left it (the position is kept per path for
- * the session), and the painting pans back behind it.
- * Not caught: modified clicks, new tabs, downloads, files (/resume.pdf, /resume.json), other origins.
- */
-
+/** Only the header changes page. Text waits intact for Next's swap.
+ * The painting alone travels, including on Back and Forward. */
 const WATCHDOG_MS = 3000;
 
-// Where the reader was on each page (session only): Back and Forward return there (the content arrives at once, so
-// the browser's own restoration never sees the swap). Keyed by path: Next's history entries carry no key of their own.
-const posKey = (path: string) => `ink:y:${normPath(path)}`;
-const savePos = (path: string) => {
+// Repeated visits to the same page can have different essays open. Keep the router's own state
+// intact when a browser needs a key of its own.
+const visitKey = (path: string, fresh = false) => {
+  const nav = (window as Window & { navigation?: { currentEntry?: { key?: string } } }).navigation;
+  if (nav?.currentEntry?.key) return nav.currentEntry.key;
   try {
-    sessionStorage.setItem(posKey(path), String(Math.round(scrollY)));
+    if (!fresh && typeof history.state?.inkVisit === 'string') return history.state.inkVisit as string;
+    const key = crypto.randomUUID();
+    history.replaceState({ ...history.state, inkVisit: key }, '');
+    return key;
+  } catch {
+    return normPath(path);
+  }
+};
+
+interface Reading {
+  top: number;
+  open: string[];
+  header?: string;
+  detail?: string;
+  marks?: string[];
+  plates?: [string, number][];
+}
+
+const disclosures = 'details[id], details[data-reading-key]';
+const readingKey = (d: HTMLElement) => d.dataset.readingKey ?? d.id;
+
+// Only public artwork keys, diagram indices, stable disclosures and the header.
+// Never read a question, address field or other visitor-supplied value.
+const saveReading = (key: string, header?: string) => {
+  const active = document.activeElement;
+  const main = currentMain();
+  if (!main) return;
+  const open = Array.from(main.querySelectorAll<HTMLElement>(disclosures)).filter((d) => d.hasAttribute('open'));
+  const reading: Reading = {
+    top: Math.round(scrollY),
+    open: open.map(readingKey),
+    marks: Array.from(
+      main.querySelectorAll<HTMLElement>('input[data-reading-mark]:checked'),
+      (el) => el.dataset.readingMark!,
+    ),
+    plates: Array.from(main.querySelectorAll<HTMLElement>('[data-reading-plate][data-reading-index]'), (el) => [
+      el.dataset.readingPlate!,
+      Number(el.dataset.readingIndex),
+    ]),
+    header: header ?? active?.closest<HTMLAnchorElement>('.site-nav a[href]')?.pathname,
+    detail: open.find((d) => d.contains(active))?.id,
+  };
+  try {
+    sessionStorage.setItem(`ink:reading:${key}`, JSON.stringify(reading));
   } catch {
     /* private mode: nothing remembered */
   }
 };
-const savedPos = (path: string) => {
+
+function restoreReading(main: HTMLElement, key: string): Reading | null {
   try {
-    const v = sessionStorage.getItem(posKey(path));
-    return v === null ? null : Number(v) || 0;
+    const saved = sessionStorage.getItem(`ink:reading:${key}`);
+    if (!saved) return null;
+    const reading: Reading = JSON.parse(saved);
+    if (!Number.isFinite(reading.top) || !Array.isArray(reading.open)) return null;
+    // Open the article before the browser clamps the old scroll position to a shorter document.
+    for (const d of main.querySelectorAll<HTMLDetailsElement>(disclosures)) {
+      const show = reading.open.includes(readingKey(d));
+      if (show && !d.open && d.dataset.readingKey) d.dataset.restore = '';
+      d.open = show;
+    }
+    for (const radio of main.querySelectorAll<HTMLInputElement>('input[data-reading-mark]')) {
+      if (reading.marks?.includes(radio.dataset.readingMark!)) radio.checked = true;
+    }
+    for (const plate of main.querySelectorAll<HTMLElement>('[data-reading-plate]')) {
+      const saved = reading.plates?.find(([key]) => key === plate.dataset.readingPlate);
+      if (saved) plate.dispatchEvent(new CustomEvent('ink:restore-plate', { detail: saved[1] }));
+    }
+    return reading;
   } catch {
     return null;
   }
-};
+}
+
+function restoreFocus(main: HTMLElement, reading: Reading) {
+  const header = Array.from(document.querySelectorAll<HTMLAnchorElement>('.site-nav a[href]'));
+  const link = header.find((a) => a.pathname === reading.header);
+  const detail = reading.detail && document.getElementById(reading.detail);
+  const summary = detail && main.contains(detail) ? detail.querySelector('summary') : null;
+  const focus = link ?? summary ?? (reading.top ? header.find((a) => a.hasAttribute('aria-current')) : null);
+  if (focus) focus.focus({ preventScroll: true });
+  else focusTitle(main, null);
+}
 
 interface Pending {
+  link: HTMLAnchorElement;
   url: URL;
   dest: Place;
   watchdog: number;
-  pushed: boolean;
-  /** The engine was ready to pan at the press. Otherwise the strip flies, even if WebGL comes up mid-flight. */
   livePan: boolean;
-  ctrl: AbortController;
-  /** the band, off the scroll's clock for the change (band.ts liftBand) */
-  band: { release(): void; cancel(): void };
-  /** a change asked for on the tail's scroll: where the tail's top stood in the window (px). The new page comes in
-   *  with its tail at the same height, so the reader stays at the scroll and watches it roll to the new place. */
-  tail?: number;
 }
 
-/** Bring the tail's top to `y` px down the window (a change made from the tail's scroll: the reader stays there). */
-function holdTail(y: number) {
-  const tail = document.querySelector('.tail');
-  if (!tail) return;
-  const html = document.documentElement;
-  const prev = html.style.scrollBehavior;
-  html.style.scrollBehavior = 'auto';
-  scrollTo({ top: Math.max(0, tail.getBoundingClientRect().top + scrollY - y), behavior: 'instant' });
-  html.style.scrollBehavior = prev;
+function finish(p: Pending | null) {
+  if (!p) return;
+  clearTimeout(p.watchdog);
+  p.link.removeAttribute('aria-busy');
 }
 
 function eligible(a: HTMLAnchorElement | null, e: MouseEvent | null): URL | null {
@@ -93,8 +138,9 @@ function eligible(a: HTMLAnchorElement | null, e: MouseEvent | null): URL | null
   return url;
 }
 
-const anchorOf = (e: Event) => (e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null);
-const samePage = (url: URL) => normPath(url.pathname) === normPath(location.pathname) && url.search === location.search;
+const anchorOf = (e: Event) =>
+  e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('.site-nav a[href]') : null;
+const samePage = (url: URL) => normPath(url.pathname) === normPath(location.pathname);
 const prepared = new Set<string>();
 
 function prepare(dest: Place) {
@@ -130,115 +176,147 @@ function hashTarget(hash: string): Element | null {
   }
 }
 
+// A history traversal can set the fragment while its document is still absent.
+// Some browsers never recalculate :target once React puts that document back.
+function reflectFragment(hash: string) {
+  const main = currentMain();
+  const previous = main?.querySelector('[data-return-target]');
+  const target = hashTarget(hash);
+  if (previous && previous !== target) previous.removeAttribute('data-return-target');
+  if (target && main?.contains(target) && !target.matches(':target')) target.setAttribute('data-return-target', '');
+}
+
 export function Navigation() {
   const router = useRouter();
   const pathname = usePathname();
   const pending = useRef<Pending | null>(null);
   const shown = useRef<string | null>(null); // the path whose <main> has been bound (Strict Mode re-runs effects)
-  const leftAt = useRef(0); // how far the page being left by Back/Forward had been read (0..1), for the flight
+  const visit = useRef('');
+  const lift = useRef<ReturnType<typeof liftBand> | null>(null);
+  const pop = useRef<string | null>(null);
+
+  useLayoutEffect(bindReadingMotion, [pathname]);
 
   // ------------------------------------------------------------------ leaving: catch the click
   useEffect(() => {
-    const callOff = () => {
-      const p = pending.current;
-      if (!p || p.pushed) return;
-      p.ctrl.abort();
-      clearTimeout(p.watchdog);
-      p.band.cancel();
+    document.documentElement.classList.add('controls-ready');
+    const cancelPending = () => {
+      finish(pending.current);
       pending.current = null;
-      restore(currentMain());
-      const main = currentMain();
-      const land = landscape.get();
-      if (main && canPan(land)) travel(land, placeOf(main), { back: true });
     };
-
-    const navigate = (url: URL, fromTail = false) => {
-      const old = pending.current;
-      if (old) {
-        old.ctrl.abort();
-        clearTimeout(old.watchdog);
-        old.band.cancel();
-      }
+    const navigate = (url: URL, link: HTMLAnchorElement) => {
+      cancelPending();
+      pop.current = null;
       const main = currentMain();
       const dest = placeForPath(url.pathname);
       const land = landscape.get();
-      const ctrl = new AbortController();
       const href = url.pathname + url.search + url.hash;
-      // (the band leaves the scroll's clock for the change: it eases to full size, where the new page's top has it.
-      // Not from the tail's scroll: the reader stays at the tail, the painting stays sunk in the paper behind it, and
-      // the scroll in the tail is what rolls to the new place)
-      const tail = fromTail ? document.querySelector('.tail')?.getBoundingClientRect().top : undefined;
+      const adjacent = main && !skipsPlace(placeOf(main).stretch, dest.stretch);
+      // A live pan would inherit the engine's old scroll offset. From a reading
+      // position use the registered strip, then rebind the live painter on arrival.
       const p: Pending = {
         url,
+        link,
         dest,
         watchdog: 0,
-        pushed: false,
-        livePan: !quiet() && canPan(land),
-        ctrl,
-        band: tail === undefined ? liftBand() : { release() {}, cancel() {} },
-        tail,
+        livePan: !!adjacent && !quiet() && scrollY === 0 && !inFlight() && canPan(land),
       };
       pending.current = p;
-      savePos(location.pathname);
-      router.prefetch(url.pathname + url.search);
-      prepare(dest);
+      saveReading(visit.current, url.pathname);
+      if (!spareTransfers()) prepare(dest);
       if (!quiet()) {
         if (p.livePan) travel(land, dest);
         else {
-          // (no engine here: the whole scroll flies past as one strip, from where this page's band has travelled to)
-          const max = document.documentElement.scrollHeight - innerHeight;
-          const far = Math.max(0, Math.abs(dest.stretch - (main ? placeOf(main).stretch : 0)) - 1);
-          fly((main?.dataset.page as Place['page']) ?? 'home', dest.page, {
-            progress: max > 0 ? scrollY / max : 0,
-            duration: 600 + 120 * far,
-          });
+          // Adjacent places travel along the river. More distant ones dissolve directly.
+          fly((main?.dataset.page as Place['page']) ?? 'home', dest.page);
         }
       }
-      void exit(main, { signal: ctrl.signal }).then(() => {
-        if (pending.current !== p || ctrl.signal.aborted) return;
-        p.pushed = true;
-        router.push(href, { scroll: false });
-      });
+      link.setAttribute('aria-busy', 'true');
+      router.push(href, { scroll: false });
       // a page that never arrives: load it the ordinary way
       p.watchdog = window.setTimeout(() => {
         if (pending.current === p) location.assign(href);
       }, WATCHDOG_MS);
     };
 
+    // A native fragment keeps :target, focus and browser scrolling. It can also
+    // create a history entry with no router state. Carry the current document's
+    // opaque state over so Back from another route restores the right page.
+    let fragment: { href: string; state: unknown } | undefined;
+    const rememberFragment = () => {
+      if (!fragment || fragment.href !== location.href || history.state != null) return;
+      const { state } = fragment;
+      fragment = undefined;
+      try {
+        history.replaceState(state, '');
+        visit.current = visitKey(location.pathname, true);
+      } catch {
+        /* The browser may deny history mutations. Leave the native anchor intact. */
+      }
+    };
+    const onFragment = () => {
+      rememberFragment();
+      reflectFragment(location.hash);
+    };
     const onClick = (e: MouseEvent) => {
-      const a = anchorOf(e);
-      const url = eligible(a, e);
-      if (!url) return;
-      const fromTail = !!a?.closest('.scrollmap');
-      if (samePage(url)) {
-        if (pending.current && !pending.current.pushed) {
-          e.preventDefault();
-          callOff();
-          return;
-        }
-        if (url.hash) return; // the fragment: the browser's (and Next's) own scroll
-        e.preventDefault();
-        // (this page's own place on the tail's scroll: the reader is already there)
-        if (scrollY > 0 && !fromTail) scrollTo({ top: 0, behavior: quiet() ? 'instant' : 'smooth' });
+      const target = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('main a[href^="#"]') : null;
+      if (target) {
+        if (eligible(target, e) && history.state && target.href !== location.href)
+          fragment = { href: target.href, state: history.state };
         return;
       }
+      const a = anchorOf(e);
+      const url = eligible(a, e);
+      if (!url || !a) return;
       e.preventDefault();
-      navigate(url, fromTail);
+      if (!samePage(url)) {
+        navigate(url, a);
+        return;
+      }
+      reflectFragment(url.hash);
+      // Clicking back to the current place before the previous navigation commits.
+      if (pending.current) {
+        cancelPending();
+        router.replace(url.pathname + url.search, { scroll: false });
+        const land = landscape.get();
+        const main = currentMain();
+        if (inFlight()) {
+          const here = placeForPath(url.pathname).page;
+          fly(here, here, { duration: 400 });
+        } else if (main && canPan(land)) travel(land, placeOf(main), { back: true });
+      } else if (location.search !== url.search || location.hash !== url.hash) {
+        router.replace(url.pathname + url.search + url.hash, { scroll: false });
+      }
+      if (scrollY > 0) scrollTo({ top: 0, behavior: quiet() ? 'instant' : 'smooth' });
     };
 
     const onIntent = (e: Event) => {
-      const url = eligible(anchorOf(e), null);
-      if (!url || samePage(url)) return;
-      router.prefetch(url.pathname + url.search);
-      prepare(placeForPath(url.pathname));
-      if (!quiet() && !canPan(landscape.get())) warmFlight();
+      const link = anchorOf(e);
+      const url = eligible(link, null);
+      if (!link || !url || samePage(url) || spareTransfers()) return;
+      // A touch already commits the route. Only prefetch when hovering or tabbing ahead.
+      const hover = e.type === 'pointerover' && (e as PointerEvent).pointerType === 'mouse';
+      if (hover || (e.type === 'focusin' && link.matches(':focus-visible'))) router.prefetch(url.pathname + url.search);
+      const dest = placeForPath(url.pathname);
+      prepare(dest);
+      if (
+        !quiet() &&
+        (scrollY > 0 || !canPan(landscape.get()) || skipsPlace(placeForPath(location.pathname).stretch, dest.stretch))
+      )
+        warmFlight();
     };
 
     // Back/Forward: popstate fires before the page swaps, so the page being left is still the shown one
     const onPop = () => {
-      if (shown.current) savePos(shown.current);
-      const max = document.documentElement.scrollHeight - innerHeight;
-      leftAt.current = max > 0 ? scrollY / max : 0;
+      const to = normPath(location.pathname);
+      if (to === shown.current) {
+        rememberFragment();
+        visit.current = visitKey(to);
+        return; // native, same-page fragment
+      }
+      cancelPending();
+      if (visit.current) saveReading(visit.current);
+      pop.current = to;
     };
     // A touch gives no warning before its tap. Where the engine does not run (a narrow window, or a wide one the
     // probe has left on the still), the flight's strip is fetched once the page's first screen is done
@@ -247,24 +325,10 @@ export function Navigation() {
     let idle = 0;
     const warm = () => {
       idle = 0;
-      const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
-        .connection;
-      if (connection?.saveData) return;
+      if (spareTransfers() || document.visibilityState !== 'visible') return;
       const still = !matchMedia('(min-width: 1200px)').matches || document.documentElement.dataset.live === 'still';
       if (still && !landscape.get() && !quiet()) warmFlight();
-
-      // Touch has no hover lead time. Warm just the two indexes from Home, after load and the idle beat.
-      // The case pages, posts, pictures and films still wait for the reader.
-      if (
-        location.pathname === '/' &&
-        !pending.current &&
-        document.visibilityState === 'visible' &&
-        matchMedia('(hover: none)').matches &&
-        !connection?.effectiveType?.includes('2g')
-      ) {
-        router.prefetch('/work/');
-        router.prefetch('/writing/');
-      }
+      // Warm the shared painting only. A route's content waits for intent on its header link.
     };
     const whenIdle = () => {
       idle =
@@ -274,15 +338,36 @@ export function Navigation() {
     };
     const offWarm = afterFirstScreen(whenIdle);
 
-    addEventListener('popstate', onPop);
+    const net = connection();
+    const onNetwork = () => {
+      if (spareTransfers()) cancelFlight();
+    };
+    net?.addEventListener?.('change', onNetwork);
+    const onQuiet = () => {
+      if (!quiet()) return;
+      cancelFlight();
+      lift.current?.cancel();
+    };
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    motion.addEventListener('change', onQuiet);
+    document.addEventListener('ink:still', onQuiet);
+    addEventListener('popstate', onPop, true);
+    addEventListener('hashchange', onFragment);
     document.addEventListener('click', onClick, true);
     document.addEventListener('pointerover', onIntent, { passive: true });
     document.addEventListener('focusin', onIntent);
     document.addEventListener('pointerdown', onIntent, { passive: true });
     return () => {
+      document.documentElement.classList.remove('controls-ready');
+      net?.removeEventListener?.('change', onNetwork);
       offWarm();
+      cancelPending();
+      cancelFlight();
+      motion.removeEventListener('change', onQuiet);
+      document.removeEventListener('ink:still', onQuiet);
       if (idle) (typeof cancelIdleCallback === 'function' ? cancelIdleCallback : clearTimeout)(idle);
-      removeEventListener('popstate', onPop);
+      removeEventListener('popstate', onPop, true);
+      removeEventListener('hashchange', onFragment);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('pointerover', onIntent);
       document.removeEventListener('focusin', onIntent);
@@ -290,18 +375,11 @@ export function Navigation() {
     };
   }, [router]);
 
-  // Start the fade before the browser can show a frame of the new words at full opacity. A press on the tail's
-  // scroll also needs to restore its height before that first frame, so it never jumps under the reader's eye.
+  // Reposition in the same frame as the page swap. While a slow route is loading
+  // the old page keeps its paper and remains readable at its current scroll depth.
   useLayoutEffect(() => {
-    const p = pending.current;
-    if (!p || normPath(p.url.pathname) !== normPath(pathname)) return;
-    if (p.tail !== undefined) holdTail(p.tail);
-    void enter(currentMain());
-  }, [pathname]);
-
-  // ------------------------------------------------------------------ arriving: the new <main> is in
-  useEffect(() => {
     const here = normPath(pathname);
+    visit.current = visitKey(here, !!pending.current && shown.current !== here);
     const before = shown.current;
     if (shown.current === null || shown.current === here) {
       shown.current = here; // the first page (the landscape mounts on it), or the same page again
@@ -311,29 +389,39 @@ export function Navigation() {
     const main = currentMain();
     if (!main) return;
     const p = pending.current;
-    const kind = p && normPath(p.url.pathname) === normPath(pathname) ? 'push' : 'pop';
+    const returning = pop.current;
+    pop.current = null;
+    const kind = p && normPath(p.url.pathname) === here ? 'push' : returning === here ? 'pop' : 'other';
     if (p) {
-      clearTimeout(p.watchdog);
+      finish(p);
       pending.current = null;
     }
-    const target = kind === 'push' ? hashTarget(p?.url.hash ?? '') : hashTarget(location.hash);
-    {
+    const held = kind === 'push' && coverFlight();
+    lift.current?.cancel();
+    lift.current = kind === 'push' ? liftBand(held) : null;
+    const reading = kind === 'pop' ? restoreReading(main, visit.current) : null;
+    const target = reading ? null : hashTarget(kind === 'push' ? (p?.url.hash ?? '') : location.hash);
+    if (kind === 'pop') reflectFragment(location.hash);
+    if (kind === 'other') {
+      // Leave ordinary links and fragments to Next. Only header presses and history travel the scroll.
+      cancelFlight();
+    } else {
       const html = document.documentElement;
       const prev = html.style.scrollBehavior;
       html.style.scrollBehavior = 'auto';
       if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
-      else if (kind === 'push' && p?.tail !== undefined) holdTail(p.tail);
-      else if (kind === 'push') scrollTo({ top: 0, behavior: 'instant' });
-      else scrollTo({ top: savedPos(pathname) ?? 0, behavior: 'instant' }); // (pop: where the reader left this page)
+      else scrollTo({ top: reading?.top ?? 0, behavior: 'instant' });
       html.style.scrollBehavior = prev;
     }
     // (the new page is in, at its top: the band goes back on the scroll's clock once it has reached full size)
-    p?.band.release();
+    lift.current?.release();
 
     // the painting: the page's own place (the places table may have guessed wrong, e.g. a 404 under /work/)
     const land = landscape.get();
     const place = placeOf(main);
-    const livePan = kind === 'pop' ? canPan(land) : p?.livePan;
+    const adjacent = before && !skipsPlace(placeForPath(before).stretch, place.stretch);
+    const livePan =
+      kind === 'pop' ? adjacent && scrollY === 0 && !inFlight() && canPan(land) : kind === 'push' && p?.livePan;
     if (land) {
       // Keep a still-compiling engine at the destination. Its first frame must match the strip that flew there.
       if (quiet() || !livePan) cut(land, place);
@@ -356,18 +444,15 @@ export function Navigation() {
       }
     }
 
-    // (no engine here: Back and Forward fly the whole scroll past too, behind the page that is already in)
+    // A restored scroll position keeps its own opacity. Travel beneath it at the same camera frame.
     if (!livePan && kind === 'pop' && !quiet() && before)
       fly(placeForPath(before).page, (main.dataset.page as Place['page']) ?? 'home', {
-        progress: leftAt.current,
+        history: true,
         duration: 400,
       });
 
-    // (Back and Forward return the reader to where they were: the focus is not taken to the title, or the next
-    // Tab would throw that place away)
-    // (nor after a change made on the tail's scroll: the reader's place is the scroll, and the focus stays on the
-    // place just pressed; Next's route announcer still says the new page's title)
-    if ((kind !== 'pop' && p?.tail === undefined) || target) focusTitle(main, target);
+    if (reading) restoreFocus(main, reading);
+    else if (kind === 'push' || target) focusTitle(main, target);
   }, [pathname]);
 
   return null;

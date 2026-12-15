@@ -11,8 +11,8 @@ one source: `CLAUDE.md` only imports it. Edit rules here, nowhere else. Read thi
 | Changing words on a page             | [CONTENT.md](CONTENT.md); new words in his voice go to [NEW-WORDS.md](NEW-WORDS.md)           |
 | Touching the painting, band, a place | [ENGINE.md](src/features/landscape/ENGINE.md)                                                 |
 | Running, building, deploying         | [README.md](README.md)                                                                        |
-| Posting (the Journal, LinkedIn)      | [the /post skill](.claude/skills/post/SKILL.md), CONTENT.md "Add a post"                      |
-| Showing a project on Projects        | [docs/SHOWCASE.md](docs/SHOWCASE.md), [the /showcase skill](.claude/skills/showcase/SKILL.md) |
+| Journal entries or Work essays       | [CONTENT.md](CONTENT.md) and [the /post skill](.claude/skills/post/SKILL.md)                  |
+| Showing a project on Work            | [docs/SHOWCASE.md](docs/SHOWCASE.md), [the /showcase skill](.claude/skills/showcase/SKILL.md) |
 | Writing Next.js code                 | the managed block at the bottom of this file, then `node_modules/next/dist/docs/`             |
 
 ## The site
@@ -22,12 +22,22 @@ TypeScript, a hand-written WebGL2 painting, deployed on Vercel.
 
 For design decisions, follow [the current brief](docs/DESIGN.md). Keep the ink landscape in the header. Navigation,
 typography, page structure, components and motion are open to review. When judging a proposal, try the page with and
-without it on a laptop and phone, including with motion off. Check that Projects and Résumé are easy to find and that
+without it on a laptop and phone, including with motion off. Check that Work and Résumé are easy to find and that
 the welcome still works after months without updates.
 
 ## Current implementation and earlier feedback
 
-The rest of this section describes the existing site. Use it to understand past choices. The design brief takes
+The header follows the handscroll from Home through About, Work, Journal and Résumé to Contact.
+Use the same order for keyboard focus and for the six entries in `SCROLL_MAP`. Only the header changes pages.
+On a short move, the landscape travels to its neighbour. A longer jump dissolves between its endpoints.
+Each page’s text appears at its reading position at once. Work and Résumé hold the professional material.
+Reading Home reveals the far bank as the mountain recedes into the paper. The mist at the edges fades with
+its painting on a jump. Check the folded Home through the first wheel, a full descent and the return.
+Test Work and Résumé twice in both directions.
+Short Journal entries live in `content/journal.ts`. Work contains the dated selection, essays and Questions.
+See [the brief](docs/DESIGN.md) and [the author guide](CONTENT.md).
+
+The rest of this section describes the previous edition. Use it to understand past choices. The design brief takes
 precedence over earlier visual and interaction decisions, including the pan between pages.
 
 Today each page has a place on one handscroll. The pan uses each page's `stretch` in
@@ -251,12 +261,13 @@ the repo (it needs the brush face's outlines); a changed line means drawing its 
 Node 24 (`.node-version`; if `npm` is missing, prefix `PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"`).
 
 - `npm run dev`, `npm run build`, `npm start`, `npm run preview`
-- `npm run ci`: type-check, lint, format, unit tests, the band stills' check (`build:band -- --check`)
+- `npm run ci`: type-check, lint, format, unit tests, landscape and seal detail checks
 - `npm run test:e2e`: Playwright against a QA build on port 3100
 - `npm run check:compliance`, `npm run check:links`, `npm run check:budgets`
 - `npm run build:band`, `build:og`, `build:pdf`, `build:ask`: regenerate assets from a QA build
   (`NEXT_PUBLIC_INK_QA=1 npm run build && npm start -- -p 3100`)
-- `node tools/post.ts commits|figure|check|linkedin`: a note's chores (the `/post` skill)
+- `npm run build:desk` regenerates the calligraphy detail for About from the inscription.
+- `node tools/post.ts commits|figure|check|linkedin` helps with Work essays only. See [CONTENT.md](CONTENT.md).
 - `node tools/showcase.ts check <folder>|snapshot [--from <dir>]`: a project's showcase and the site's copy of them
   (the `/showcase` skill); `node tools/showcase/figures.mjs --out <dir>` draws the drawings again
 - `node tools/build-games.ts --from <folder of originals>`: Home's game pictures
@@ -277,3 +288,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Git attribution
 
 Omit automatic AI co-author trailers, attribution footers, and session links from commit messages and pull request titles or descriptions. Preserve existing authorship and human co-author credits.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

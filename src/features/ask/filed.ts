@@ -2,7 +2,7 @@
  * Step 0, a filed question: every line of the site that answers something is filed under the questions it answers
  * (questions.ts; the things a skills or a stack line names, "Do you know X?"), exactly as the index build files them
  * (tools/build-ask.ts). A visitor's words that are one of those questions, letter for letter once the case, the
- * spaces and the final punctuation are set aside, are answered with that line at once: no model, nothing measured.
+ * spaces and the final punctuation are set aside, get every filed passage at once, without a model.
  */
 import { listed, listedQuestions, sentences, type Line } from './lines';
 import { QUESTIONS } from './questions';
@@ -22,11 +22,15 @@ export interface Filing {
   at: number;
 }
 
-export function fileQuestions(lines: Line[]): Map<string, Filing> {
+export function fileQuestions(lines: Line[]): Map<string, Filing[]> {
   const answers = lines.filter((l) => l.answers);
-  const out = new Map<string, Filing>();
+  const out = new Map<string, Filing[]>();
   const file = (l: Line, at: number, qs: string[]) => {
-    for (const q of qs) if (!out.has(filedKey(q))) out.set(filedKey(q), { l, at });
+    for (const q of qs) {
+      const key = filedKey(q);
+      const entries = out.get(key) ?? [];
+      if (!entries.some((e) => e.l === l && e.at === at)) out.set(key, [...entries, { l, at }]);
+    }
   };
   for (const [opens, qs] of QUESTIONS) {
     const whole = answers.filter((l) => l.text.startsWith(opens));

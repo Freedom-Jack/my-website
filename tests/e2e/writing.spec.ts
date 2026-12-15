@@ -1,171 +1,158 @@
 import { expect, test, type Page } from '@playwright/test';
+import { journal } from '../../content/journal';
+import { site } from '../../content/site';
+import { mdxFiles } from '../unit/frontmatter';
 import { PHONE } from './support/pages';
-
-/**
- * The Journal (features/writing): one post featured at the head; the list, a page of it drawn with the page and every
- * post in the build's index (/writing/notes.json), asked for only when the reader turns to the list; its properties
- * beside each title; no filter; the order kept in the address and made before a shared address's first paint; "Show
- * more", and numbered pages without a script; a post opens on its own page, every post in the one reading form: its
- * type and topic and its title (no line under it), then a bar with its byline, its reading time and a way to share it, then its
- * words in one centred column on a clearing, signed and sealed.
- */
 
 const ready = async (page: Page, path = '/writing/') => {
   await page.goto(path);
   await page.evaluate(() => document.fonts.ready);
 };
-const rows = (page: Page) => page.locator('[data-notes] > [data-note]');
-/** every note, as the build's index has them (newest first) */
-const index = async (page: Page) =>
-  ((await (await page.request.get('/writing/notes.json')).json()) as { notes: { slug: string; date: string }[] }).notes;
-const hrefsOf = async (page: Page) => (await index(page)).map((n) => `/writing/${n.slug}/`);
-const shown = (page: Page) => page.locator('[data-notes] > [data-note]:not([hidden])');
-/** the rows shown, in the order they stand on the page */
-const shownDates = (page: Page) =>
-  shown(page).evaluateAll((els) =>
-    els
-      .map((el) => ({ y: el.getBoundingClientRect().top, d: el.querySelector('time')!.getAttribute('datetime')! }))
-      .sort((a, b) => a.y - b.y)
-      .map((r) => r.d),
-  );
+const archive = mdxFiles('content/writing').map(({ slug, data }) => ({
+  slug,
+  href: `/writing/${slug}/`,
+  draft: (data as { draft?: boolean }).draft === true,
+}));
+const publicPosts = archive.filter((p) => !p.draft);
+const expected = [...journal].sort((a, b) => b.date.localeCompare(a.date));
 
-test.describe('a laptop', () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
+const samples = expected.length > 0 && expected.every((e) => e.draft);
 
-  test('one post is featured, and every post is listed once, newest first, with no filter', async ({ page }) => {
-    await ready(page);
-    const featured = page.locator('section[aria-labelledby="featured-title"]');
-    await expect(featured).toBeVisible();
-    const href = await featured.locator('h2 a').getAttribute('href');
-    expect(href).toMatch(/^\/writing\/[\w-]+\/$/);
-    const notes = await index(page);
-    const drawn = await rows(page).count();
-    expect(drawn).toBeGreaterThan(0);
-    expect(drawn).toBeLessThanOrEqual(notes.length);
-    const hrefs = await rows(page)
-      .locator('a')
-      .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-    // (the page draws the newest of them, once each; the rest wait behind "Show more")
-    expect(hrefs).toEqual(notes.slice(0, drawn).map((n) => `/writing/${n.slug}/`));
-    expect(new Set(hrefs).size).toBe(drawn);
-    expect(await hrefsOf(page)).toContain(href);
-    // (each row its title alone, no line under it; Jack, 2026-12-02: "just the title")
-    const besides = await rows(page).evaluateAll((els) =>
-      els.map((el) => {
-        const c = el.cloneNode(true) as HTMLElement;
-        c.querySelectorAll('a, [class*="props"]').forEach((n) => n.remove());
-        return c.textContent!.trim();
-      }),
+for (const viewport of [{ width: 1440, height: 900 }, PHONE.viewport, { width: 320, height: 568 }]) {
+  test(`short notes, dates and pictures are readable in place at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(new URL(r.url()).pathname));
+    await ready(page, '/writing/?order=oldest');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Journal');
+    await expect(main.locator('a,form,select,button:not([aria-haspopup="dialog"])')).toHaveCount(0);
+    await expect(main.locator('figure button[aria-haspopup="dialog"]')).toHaveCount(
+      expected.filter((e) => e.picture).length,
     );
-    expect(besides.every((t) => t === '')).toBe(true);
-    const dates = await shownDates(page);
-    expect(dates).toEqual([...dates].sort().reverse());
-    await expect(page.getByRole('button', { name: /^Show \d+ more/ })).toHaveCount(drawn < notes.length ? 1 : 0);
-    // (Jack, 2026-12-02: "just get rid of the filter")
-    await expect(page.getByRole('searchbox')).toHaveCount(0);
-    await expect(page.getByRole('checkbox')).toHaveCount(0);
-    await expect(page.getByRole('complementary', { name: 'Filter' })).toHaveCount(0);
+    if (samples) await expect(main.locator('header small')).toHaveText('Sample entries');
+    const months = [...new Set(expected.map((p) => p.date.slice(0, 7)))];
+    expect(
+      await main.locator('h2 time').evaluateAll((nodes) => nodes.map((el) => el.getAttribute('datetime'))),
+    ).toEqual(months);
+    const articles = main.locator('article');
+    await expect(articles).toHaveCount(expected.length);
+    let foot = 0;
+    for (const [i, entry] of expected.entries()) {
+      const article = articles.nth(i);
+      await expect(article).toHaveAttribute('id', 'entry-' + entry.id);
+      await expect(article.locator('time')).toHaveAttribute('datetime', entry.date);
+      // Each entry retains its own date, including the one below a same-day picture.
+      await expect(article.locator('time')).toHaveCSS('clip-path', 'none');
+      await expect(article.locator('time')).toBeVisible();
+      if (entry.draft && !samples) await expect(article.locator('small')).toBeVisible();
+      else await expect(article.locator('small')).toBeHidden();
+      await expect(article.locator('p')).toHaveText(entry.paragraphs);
+      const { x, y, width, height } = await article.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return { x: box.x, y: box.y + scrollY, width: box.width, height: box.height };
+      });
+      expect(y).toBeGreaterThanOrEqual(foot - 0.5);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(viewport.width + 0.5);
+      foot = y + height;
+      if (entry.picture) {
+        const photo = article.getByRole('img', { name: entry.picture.alt });
+        await photo.scrollIntoViewIfNeeded();
+        await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+        await expect(article.locator('figcaption')).toHaveText(entry.picture.caption);
+      }
+    }
+    expect(requests).not.toContain('/writing/notes.json');
   });
+}
 
-  test('the index of every post is asked for only when the reader turns to the order, and once', async ({ page }) => {
-    const asked: string[] = [];
-    page.on('request', (r) => {
-      if (r.url().includes('/writing/notes.json')) asked.push(r.url());
-    });
-    await ready(page);
-    await page.waitForTimeout(1000);
-    expect(asked).toEqual([]);
-    const pill = page.getByRole('button', { name: /^Sort/ });
-    await pill.hover();
-    await expect.poll(() => asked.length).toBe(1);
-    expect(asked[0]).toMatch(/\/writing\/notes\.json\?v=[0-9a-f]{10}$/);
-    await pill.click();
-    await page.getByRole('option', { name: 'Oldest first' }).click();
-    await page.waitForTimeout(300);
-    expect(asked).toHaveLength(1);
-  });
+test('a Journal drawing opens in place and returns to the same line, including in still mode', async ({ page }) => {
+  const note = expected.find((e) => e.picture?.src === '/images/desk/half-second.svg');
+  test.skip(!note, 'No half-second drawing in this edition');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await ready(page);
+  const open = page.locator('#entry-' + note!.id).getByRole('button', { name: /Explore ½ second|Enlarge/ });
+  await expect(open).toHaveAccessibleName(/^Explore ½ second/);
+  await open.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const y = await page.evaluate(() => scrollY);
+  await open.click();
+  const view = page.getByRole('dialog', { name: note!.picture!.caption });
+  const slider = view.getByRole('slider');
+  await expect(slider).toHaveValue('250');
+  await slider.press('Home');
+  await expect(slider).toHaveAttribute('aria-valuetext', '0.00 seconds');
+  await view.getByRole('button', { name: /Play/ }).click();
+  await expect(slider).toHaveValue('500');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(slider).toBeHidden();
+  await expect(view.getByRole('img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(view).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await expect(open).toHaveAccessibleName(/^Enlarge/);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(3);
+  await open.click();
+  await expect(view.getByRole('button', { name: /Play/ })).toHaveCount(0);
+  await view.getByRole('button', { name: 'Close' }).click();
+  await expect(open).toBeFocused();
+});
 
-  test('a shared address in another order shows that order, never the newest first', async ({ page }) => {
-    const notes = await index(page);
-    test.skip(notes.length < 2, 'one post: nothing to order');
-    const oldest = [...notes].sort((a, b) => a.date.localeCompare(b.date))[0]!.slug;
-    // (every frame while the page comes in: the first row the list shows while it can be seen)
-    await page.addInitScript(() => {
-      const w = window as unknown as { seen: string[] };
-      w.seen = [];
-      const look = () => {
-        const ol = document.querySelector('[data-notes]');
-        const first = ol?.querySelector<HTMLElement>('[data-note]');
-        if (ol && first && getComputedStyle(ol).visibility === 'visible') w.seen.push(first.dataset.note ?? '');
-        if (performance.now() < 4000) requestAnimationFrame(look);
-      };
-      requestAnimationFrame(look);
-    });
-    await ready(page, '/writing/?sort=oldest');
-    await expect(rows(page).first()).toHaveAttribute('data-note', oldest);
-    await page.waitForTimeout(500);
-    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
-    expect(seen.length).toBeGreaterThan(0);
-    for (const first of seen) expect(first).toBe(oldest);
-  });
+test('a shared fragment still lands on a visible note with scripting off', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL, ...PHONE });
+  try {
+    const repeated = expected.find((entry, i) => expected[i - 1]?.date === entry.date);
+    for (const target of new Set([expected.at(-1), repeated])) {
+      if (!target) continue;
+      await page.goto('/writing/#entry-' + target.id);
+      const note = page.locator('#entry-' + target.id);
+      await expect(note).toBeInViewport();
+      const header = await page.locator('.site-header').boundingBox();
+      expect((await note.boundingBox())!.y).toBeGreaterThanOrEqual(header!.height - 1);
+      await expect(note.locator('p')).toHaveText(target.paragraphs);
+      await expect(note.locator('time')).toHaveCSS('clip-path', 'none');
+      if (target.draft) {
+        await expect(note.locator('small')).toHaveText('Draft');
+        await expect(note.locator('small')).toBeVisible();
+      } else await expect(note.locator('small')).toHaveCount(0);
+    }
+  } finally {
+    await page.close();
+  }
+});
 
-  test('"Show more" adds the next posts in place, and without a script the numbered pages lead on', async ({
-    page,
-    browser,
-  }) => {
-    const notes = await index(page);
-    await ready(page);
-    const drawn = await rows(page).count();
-    test.skip(drawn >= notes.length, 'every post fits on the first page');
-    const before = await page.evaluate(() => scrollY);
-    await page.getByRole('button', { name: /^Show \d+ more/ }).click();
-    await expect(rows(page)).toHaveCount(Math.min(notes.length, drawn * 2));
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(before);
-    const bare = await browser.newContext({ javaScriptEnabled: false });
-    const p = await bare.newPage();
-    await p.goto('/writing/');
-    const older = p.getByRole('link', { name: 'Older posts' });
-    await expect(older).toHaveAttribute('href', '/writing/page/2/');
-    await older.click();
-    await expect(p).toHaveURL(/\/writing\/page\/2\/$/);
-    await expect(p.locator('[data-notes] > [data-note]').first()).toHaveAttribute('data-note', notes[drawn]!.slug);
-    await bare.close();
-  });
+test('the public feed, search index and Work reader keep drafts private even on a QA build', async ({ page }) => {
+  const index = await (await page.request.get('/writing/notes.json')).json();
+  const rss = await (await page.request.get('/writing/feed.xml')).text();
+  expect(index.journal).toEqual(expected.filter((entry) => !entry.draft));
+  expect(index.notes.map((n: { slug: string }) => n.slug).sort()).toEqual(publicPosts.map((p) => p.slug).sort());
+  for (const entry of expected) {
+    expect(rss.includes('/writing/#entry-' + entry.id + '</link>')).toBe(!entry.draft);
+  }
+  await ready(page, '/work/');
+  for (const post of archive) {
+    expect(rss.includes(post.href + '</link>')).toBe(!post.draft);
+    await expect(page.locator('#essay-' + post.slug)).toHaveCount(post.draft ? 0 : 1);
+  }
+  for (const { href } of archive.filter((post) => post.draft)) {
+    await ready(page, href);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  }
+});
 
-  test('the order is a dropdown, kept in the address', async ({ page }) => {
-    await ready(page);
-    // (the order is a dropdown: a pill, and under it a sheet of choices that the keys can walk; the page never grows)
-    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-    const pill = page.getByRole('button', { name: /^Sort/ });
-    await pill.click();
-    await expect(pill).toHaveAttribute('aria-expanded', 'true');
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall);
-    await page.getByRole('option', { name: 'Oldest first' }).click();
-    await expect(page.getByRole('listbox')).toBeHidden();
-    await expect(page).toHaveURL(/[?&]sort=oldest/);
-    const dates = await shownDates(page);
-    expect(dates).toEqual([...dates].sort());
-    await pill.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('listbox')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('listbox')).toBeHidden();
-    await expect(pill).toBeFocused();
-  });
+test('numbered bookmarks lead to Journal, malformed numbers keep the error page', async ({ request }) => {
+  for (const page of ['1', '2', '1000']) {
+    const response = await request.get('/writing/page/' + page + '/', { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toBe('/writing/');
+  }
+  expect((await request.get('/writing/page/nope/')).status()).toBe(404);
+});
 
-  test('a row opens its post anywhere it is pressed', async ({ page }) => {
-    await ready(page);
-    const row = rows(page).first();
-    const href = (await row.locator('a').getAttribute('href'))!;
-    await row.scrollIntoViewIfNeeded();
-    const box = (await row.boundingBox())!;
-    await page.mouse.click(box.x + box.width - 40, box.y + box.height / 2);
-    await expect(page).toHaveURL(new RegExp(`${href}$`));
-  });
-
+test.describe('preserved long-form links', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
   test('every post opens in the one reading form, its words in one centred column under its bar', async ({ page }) => {
-    const hrefs = await hrefsOf(page);
-    for (const href of hrefs) {
+    for (const { href, draft } of archive) {
       await ready(page, href);
       const article = page.locator('article[aria-labelledby="note-title"]');
       await expect(article.locator('h1')).toHaveCount(1);
@@ -174,10 +161,18 @@ test.describe('a laptop', () => {
       // (over the words, as OpenAI's: his name, the day, the reading time, and a way to share it)
       const bar = article.getByText(/\d+ min read/).locator('xpath=ancestor::div[1]');
       await expect(bar).toContainText('Qijin Xu');
-      await expect(bar.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      const share = bar.getByRole('button', { name: 'Copy link' });
+      if (draft) {
+        await expect(share).toHaveCount(0);
+        await expect(article.locator('header')).toContainText('Unpublished draft');
+        await expect(page.locator('main script[type="application/ld+json"]')).toHaveCount(0);
+      } else {
+        await expect(share).toBeVisible();
+      }
       // (its facts: when it was published and how long it is, at least)
       const facts = page.getByRole('complementary', { name: 'About this post' });
-      await expect(facts).toContainText('Published');
+      await expect(facts).toContainText(draft ? 'Draft date' : 'Published');
+      if (draft) await expect(facts).not.toContainText('Published');
       await expect(facts).toContainText(/\d+ words/);
       await expect(article.locator('footer')).toContainText('Qijin Xu');
       const boxes = await article
@@ -200,7 +195,7 @@ test.describe('a laptop', () => {
   });
 
   test("a commit's seal names its commit and leads to it", async ({ page }) => {
-    const hrefs = await hrefsOf(page);
+    const hrefs = archive.map((post) => post.href);
     let found = false;
     for (const href of hrefs) {
       await ready(page, href);
@@ -219,35 +214,39 @@ test.describe('a laptop', () => {
     test.skip(!found, 'no post in this build is sealed with a public commit');
   });
 
-  test('"Copy link" copies the address of the post on the site', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    const href = (await hrefsOf(page))[0]!;
+  test('copying a reading address gives feedback, including when permission is denied', async ({ page }) => {
+    const href = publicPosts[0]!.href;
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (text: string) => {
+            if (document.documentElement.dataset.copied) throw new Error('denied');
+            document.documentElement.dataset.copied = text;
+          },
+        },
+      });
+    });
     await ready(page, href);
     const copy = page.getByRole('button', { name: 'Copy link' });
     await copy.click();
-    await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toMatch(new RegExp(`^https://[^/]+${href}$`));
+    await expect(copy).toHaveText('Link copied');
+    await expect(page.locator('html')).toHaveAttribute('data-copied', site.url + href);
+    await copy.click();
+    const input = page.getByRole('dialog').getByRole('textbox');
+    await expect(input).toHaveValue(site.url + href);
+    await expect(input).toBeFocused();
+    expect(await input.evaluate((e: HTMLInputElement) => e.selectionEnd! - e.selectionStart!)).toBe(
+      (site.url + href).length,
+    );
+    await page.keyboard.press('Escape');
+    await expect(copy).toBeFocused();
   });
 });
 
 test.describe('a phone', () => {
   test.use(PHONE);
-  test('the featured plate stands over its words; the rows stack; no filter', async ({ page }) => {
-    await ready(page);
-    const plate = page.locator('section[aria-labelledby="featured-title"] a[aria-hidden="true"]');
-    const title = page.locator('#featured-title');
-    expect((await plate.boundingBox())!.y).toBeLessThan((await title.boundingBox())!.y);
-    await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Sort/ })).toBeVisible();
-    const boxes = await rows(page).evaluateAll((els) =>
-      els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
-    );
-    for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom - 1);
-  });
-
   test("a post's bar keeps its byline and its way to share on the phone's width", async ({ page }) => {
-    const href = (await hrefsOf(page))[0]!;
+    const href = publicPosts[0]!.href;
     await ready(page, href);
     const copy = page.getByRole('button', { name: 'Copy link' });
     await expect(copy).toBeVisible();
