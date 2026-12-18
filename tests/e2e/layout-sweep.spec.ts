@@ -11,6 +11,7 @@ const SIZES = [
   { width: 1512, height: 777 },
   { width: 1440, height: 900 },
   { width: 1280, height: 720 },
+  { width: 1100, height: 660 },
   { width: 390, height: 844, phone: true },
   { width: 320, height: 690, phone: true },
   { width: 844, height: 390, phone: true },

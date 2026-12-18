@@ -30,8 +30,15 @@ export type Rotor = {
 export const STEP = 1 / 240;
 /** A frame longer than this (a hidden tab coming back) is cut to it. */
 export const LONGEST_FRAME = 0.1;
-/** The fastest a hand may throw it, in panels a second (three turns a second on eight panels). */
-export const FASTEST = 24;
+/** The fastest a hand may throw it, in panels a second: a throw at this speed runs about seven panels. */
+export const FASTEST = 12;
+/**
+ * A throw carries the drum no further than the hand's own turn of it earns: a flick that moved the paper a
+ * finger's width goes one panel on or two, however quick it was; a long pull may send it most of the way round.
+ * In panels: what any flick may run, and what each panel turned in the hand adds.
+ */
+const FLICK = 0.6;
+const FOLLOW_THROUGH = 0.9;
 
 /**
  * The pivot's friction while it spins: one part grows with the speed (1/s), one is the same at any speed
@@ -111,9 +118,31 @@ export const hold = (rotor: Rotor): Rotor => ({ ...rotor, speed: 0, mode: 'held'
 /** The hand moves it. */
 export const turnTo = (rotor: Rotor, at: number): Rotor => (Number.isFinite(at) ? { ...rotor, at } : rotor);
 
-/** The hand lets go at `speed` (panels a second). */
-export function release(rotor: Rotor, speed: number): Rotor {
-  const thrown = Number.isFinite(speed) ? Math.max(-FASTEST, Math.min(FASTEST, speed)) : 0;
+/** The speed whose throw runs `distance` panels: `coast`, the other way round. */
+export function speedFor(distance: number): number {
+  const far = Math.abs(distance);
+  let low = 0;
+  let high = FASTEST;
+  if (coast(high) <= far) return Math.sign(distance) * high;
+  for (let i = 0; i < 40; i++) {
+    const mid = (low + high) / 2;
+    if (coast(mid) < far) low = mid;
+    else high = mid;
+  }
+  return Math.sign(distance) * low;
+}
+
+/** The fastest a hand that turned the drum by `travel` panels may let it go. */
+export const throwLimit = (travel: number) =>
+  Number.isFinite(travel) ? Math.abs(speedFor(FLICK + FOLLOW_THROUGH * Math.abs(travel))) : FASTEST;
+
+/**
+ * The hand lets go at `speed` (panels a second), having turned the drum by `travel` panels while it held it
+ * (left out: a throw bound by nothing but the drum's own top speed).
+ */
+export function release(rotor: Rotor, speed: number, travel = Infinity): Rotor {
+  const most = throwLimit(travel);
+  const thrown = Number.isFinite(speed) ? Math.max(-most, Math.min(most, speed)) : 0;
   const goal = nearest(rotor.at + coast(thrown));
   if (goal === rotor.at && thrown === 0) return rest(goal);
   return { ...rotor, speed: thrown, mode: 'free', goal, owed: 0 };

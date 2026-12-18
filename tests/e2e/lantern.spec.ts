@@ -156,6 +156,100 @@ test('a throw carries on, comes to rest on a panel and then asks for no frame', 
   expect(await frames(page)).toBe(before);
 });
 
+test('a short quick flick lands one panel on, or two', async ({ page }) => {
+  await toLantern(page);
+  const front = (await lit(page).boundingBox())!;
+  const y = front.y + front.height / 2;
+  for (const way of [-1, 1]) {
+    const start = await angle(page);
+    const from = front.x + front.width * (way < 0 ? 0.85 : 0.15);
+    await page.mouse.move(from, y);
+    await page.mouse.down();
+    // 95 px, with no time to speak of between the press and the release.
+    await page.mouse.move(from + way * 95, y, { steps: 2 });
+    await page.mouse.up();
+    await expectRest(page);
+    expect([1, 2], `flicked ${way < 0 ? 'left' : 'right'}`).toContain(Math.abs((await angle(page)) - start));
+  }
+});
+
+test('where there is room the lit game stands in its art unasked, also in a window that came to that size later', async ({
+  page,
+}) => {
+  const urls = requests(page);
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await page.goto('/');
+  await settle(page);
+  await expect(page.locator('[data-games][data-ready]')).toHaveCount(1);
+  await expect(page.locator('#opened-cover')).toHaveCount(0);
+  await page.setViewportSize({ width: 1512, height: 777 });
+  // Its sheet is in its place at once; the picture comes when the lantern is near.
+  await expect(page.locator('#opened-cover')).toHaveCount(1);
+  await page.locator('[data-games]').scrollIntoViewIfNeeded();
+  await expect(art(page)).toHaveAttribute('data-art', 'wuthering-waves');
+  await expect(art(page)).toBeVisible();
+  await expect(lit(page)).toHaveAttribute('aria-expanded', 'true');
+  expect(covers(urls)).toEqual(['/games/wuthering-waves']);
+  // And it leaves with the room, unless the reader opened it.
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await expect(page.locator('#opened-cover')).toHaveCount(0);
+});
+
+test('coming down the page by the wheel, the art is whole when the lantern is', async ({ page }) => {
+  await page.setViewportSize({ width: 1512, height: 777 });
+  await page.goto('/');
+  await settle(page);
+  await page.mouse.move(700, 400);
+  for (let i = 0; i < 14; i++) {
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(50);
+  }
+  await expect(art(page)).toBeVisible();
+  await expect(page.locator('#opened-cover [aria-busy="true"]')).toHaveCount(0);
+  await expect(art(page)).toBeInViewport();
+});
+
+for (const size of [
+  { width: 1512, height: 777 },
+  { width: 1280, height: 720 },
+  { width: 1100, height: 660 },
+]) {
+  test(`at ${size.width} × ${size.height} nothing of the lantern's rises into his name, down to the page's end`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await toLantern(page);
+    await expect(art(page)).toBeVisible();
+    for (const portion of [0.5, 0.65, 0.8, 0.9, 1]) {
+      const clash = await page.evaluate(async (fraction) => {
+        scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * fraction, behavior: 'instant' });
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+        const name = [...document.querySelector('main h1')!.closest('header')!.children].map((line) =>
+          line.getBoundingClientRect(),
+        );
+        const parts = [
+          '[data-games] header',
+          '#opened-cover',
+          '[data-games] [data-name][data-shown]',
+          '[data-games] p',
+          '[data-games] [role="toolbar"]',
+        ];
+        return parts.filter((part) => {
+          const box = document.querySelector(part)!.getBoundingClientRect();
+          return name.some(
+            (line) =>
+              box.left < line.right + 12 &&
+              box.right > line.left - 12 &&
+              box.top < line.bottom + 12 &&
+              box.bottom > line.top - 12,
+          );
+        });
+      }, portion);
+      expect(clash, `${portion} of the way down`).toEqual([]);
+    }
+  });
+}
+
 test('the keys step, go to the ends, open and close, and never lose the focus', async ({ page }) => {
   await toLantern(page);
   await lit(page).focus();

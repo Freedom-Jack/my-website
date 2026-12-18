@@ -19,6 +19,8 @@ import {
   seek,
   seen,
   settled,
+  speedFor,
+  throwLimit,
   turnTo,
   type Rotor,
 } from '@/features/home/rotor';
@@ -125,6 +127,37 @@ describe('the lantern let go', () => {
     expect(release(hold(rest(0)), 1e9).speed).toBe(FASTEST);
     expect(release(hold(rest(0)), -1e9).speed).toBe(-FASTEST);
     expect(release(hold(rest(0)), NaN).speed).toBe(0);
+  });
+
+  it('a small flick lands one panel on, or two, however quick the hand was', () => {
+    // A finger's width of travel (95 px on a panel of 150 is some two thirds of a panel), let go in no time at all.
+    for (const travel of [0.02, 0.2, 0.45, 0.65, 0.8, 1]) {
+      for (const speed of [9, 20, 60, 1e6]) {
+        for (const way of [1, -1]) {
+          const flicked = release(turnTo(hold(rest(0)), way * travel), way * speed, travel);
+          const end = run(flicked, 60).rotor.at * way;
+          expect(end, `${travel} of a panel at ${speed}`).toBeGreaterThanOrEqual(1);
+          expect(end, `${travel} of a panel at ${speed}`).toBeLessThanOrEqual(2);
+        }
+      }
+    }
+  });
+
+  it('a longer pull may throw it further, and none past the drum\u2019s own top speed', () => {
+    let last = 0;
+    for (const travel of [0, 0.5, 1, 2, 3, 5, 20, 1e6]) {
+      const most = throwLimit(travel);
+      expect(most).toBeGreaterThanOrEqual(last);
+      expect(most).toBeLessThanOrEqual(FASTEST);
+      last = most;
+    }
+    expect(throwLimit(Infinity)).toBe(FASTEST);
+    // A slow hand is not sped up, and a hand that stopped throws nothing.
+    expect(release(hold(rest(0.3)), 1, 0.3).speed).toBe(1);
+    expect(release(hold(rest(0.3)), 0, 0.3).speed).toBe(0);
+    // The limit is the speed that runs just so far.
+    for (const far of [0.6, 1.5, 3.3]) expect(coast(speedFor(far))).toBeCloseTo(far, 6);
+    expect(speedFor(-1.5)).toBe(-speedFor(1.5));
   });
 
   it('rests on the same panel, at the same moment, at 30, 60, 120 and 240 Hz', () => {

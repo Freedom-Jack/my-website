@@ -1,92 +1,74 @@
-/* Home's games: one revolving lantern. Its drum is a real prism in the browser's own perspective; the numbers that
-   place its panels are the geometry in rotor.ts (an eye 7.5 panel widths in front of the facing panel). */
-.choice {
-  max-width: 29ch;
-  color: var(--ink-2);
-  font: 500 clamp(1.125rem, 1.38vw, 1.375rem)/1.55 var(--font-ink);
-  letter-spacing: -0.012em;
-}
-.choice button {
-  display: inline;
-  color: var(--indigo);
-  text-decoration: underline;
-  text-decoration-color: var(--line-2);
-  text-underline-offset: 0.19em;
-  text-decoration-thickness: 1px;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: inherit;
-}
-.choice button:is(:hover, :focus-visible) {
-  color: var(--cinnabar);
-  text-decoration-color: currentColor;
-}
-@media screen and (min-width: 68.01rem) and (min-height: 40.01rem) {
-  /* Keep both lines in place beside the lantern. */
-  .choice {
-    align-self: start;
-    position: sticky;
-    top: calc(var(--header-h) + 10svh + 8.5rem);
-    margin-top: clamp(2.5rem, 5svh, 4rem);
-  }
-}
-@media screen and (max-width: 42rem), screen and (max-width: 74.99rem) and (max-aspect-ratio: 9/10) {
-  .choice {
-    max-width: 32ch;
-    font-size: 1.1875rem;
-  }
-  .shelf {
-    grid-row: 1;
-  }
-}
-
+/* Home's games: one revolving lantern. The whole of it is a real prism in the browser's own perspective: eight
+   panels, and over and under each a facet of the roof and of the base, turning as one thing. The numbers that place
+   the panels are the geometry in rotor.ts (an eye 7.5 panel widths in front of the facing panel). */
 .shelf {
   min-width: 0;
   overflow-anchor: none;
   container-type: inline-size;
-  --w: clamp(4.25rem, min(21vw, 12.5svh), 7rem);
-  --h: calc(var(--w) * 4.1);
+  --w: clamp(4.25rem, min(26vw, 13.5svh), 7.25rem);
+  --h: calc(var(--w) * 2.5);
   --eye: 7.5;
   --apothem: calc(var(--w) / (2 * tan(0.5turn / var(--sides, 8))));
   --hang: 1.375rem;
+  /* What the roof and the base take, as the eye sees them, over and under the panels. */
+  --crown: calc(var(--w) * 0.46);
+  --base: calc(var(--w) * 0.38);
 }
-.shelf > header {
+
+/* ---- The stage: the lantern, the game it has stopped on in words and in its art, and his note ---- */
+.stage {
+  display: grid;
+  grid-template-columns: 100%;
+  justify-items: center;
+}
+.stage > header {
+  justify-self: stretch;
   font-size: clamp(0.8125rem, 1vw, 0.9375rem);
   gap: clamp(0.65rem, 1.14vw, 1.375rem);
   min-height: calc(var(--hang) * 2);
   margin-block-end: 0;
 }
-.shelf > header time {
+.stage > header time {
   color: var(--ink-2);
 }
-.shelf > header h2 {
+.stage > header h2 {
   font-size: clamp(1.5rem, 1.95vw, 1.875rem);
   letter-spacing: -0.023em;
 }
 .tap {
   display: none;
 }
-
-/* ---- The stage: the lantern, and beside it the game it has stopped on ---- */
-.stage {
-  display: grid;
-  grid-template-columns: 100%;
-  justify-items: center;
+.lantern {
+  order: 1;
 }
+/* On one column the words follow the lantern, the art follows the words, and his note closes it. */
+.label {
+  display: contents;
+}
+.names {
+  order: 2;
+}
+.art {
+  order: 3;
+}
+.choice {
+  order: 4;
+}
+
 .lantern {
   position: relative;
-  width: calc(var(--w) * 2.9);
+  width: calc(var(--w) * 2.56);
   isolation: isolate;
 }
 /* Its light on the paper: brighter where it hangs, a breath of the painting's blue where the light gives out. */
 .lantern::before {
   content: '';
   position: absolute;
-  inset: 4% -42% 10%;
+  inset: -2% -30% 0;
   z-index: -1;
   background:
-    radial-gradient(closest-side, #fff 0, rgb(255 255 255 / 0.82) 34%, rgb(255 255 255 / 0) 70%),
-    radial-gradient(closest-side, rgb(46 121 176 / 0) 52%, rgb(46 121 176 / 0.085) 78%, rgb(46 121 176 / 0) 100%);
+    radial-gradient(closest-side, #fff 0, rgb(255 255 255 / 0.82) 36%, rgb(255 255 255 / 0) 72%),
+    radial-gradient(closest-side, rgb(46 121 176 / 0) 54%, rgb(46 121 176 / 0.08) 80%, rgb(46 121 176 / 0) 100%);
   opacity: 0.55;
   transition: opacity 0.5s var(--ease-ink);
   pointer-events: none;
@@ -94,53 +76,31 @@
 .lantern[data-lit]::before {
   opacity: 1;
 }
+/* The cord it hangs by, from the rule over it into the roof. */
 .cord {
   position: absolute;
-  left: calc(50% - 1px);
+  left: calc(50% - 0.75px);
   top: calc(var(--hang) * -1);
-  width: 2px;
-  height: calc(var(--hang) + var(--w) * 0.06);
-  background: var(--ink);
+  width: 1.5px;
+  height: calc(var(--hang) + var(--w) * 0.12);
+  background: linear-gradient(var(--ink-3), #7890a0);
 }
-/* The hook on the rule it hangs from. */
 .cord::before {
   content: '';
   position: absolute;
-  left: -3px;
-  top: -3px;
-  width: 8px;
-  height: 6px;
+  left: -2.75px;
+  top: -2.5px;
+  width: 7px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--ink);
-}
-.cap,
-.foot {
-  display: block;
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: auto;
-  fill: var(--ink);
-  pointer-events: none;
-}
-/* The rims stand over the drum's ends, where its far panels draw away from them. */
-.cap {
-  margin-block-end: calc(var(--w) * -0.1);
-}
-.foot {
-  margin-block-start: calc(var(--w) * -0.09);
-}
-.collar {
-  fill: var(--indigo);
-}
-.tassel {
-  fill: var(--indigo);
+  background: var(--ink-3);
 }
 .scene {
-  display: grid;
-  place-items: center;
-  height: var(--h);
+  display: flex;
+  justify-content: center;
+  padding-block: var(--crown) var(--base);
   perspective: calc(var(--w) * var(--eye));
+  perspective-origin: 50% calc(var(--crown) + var(--h) / 2);
 }
 .drum {
   position: relative;
@@ -156,19 +116,32 @@
 .drum[data-held] {
   cursor: grabbing;
 }
+
+/* ---- A panel: a frame of washed indigo, the paper in it, and on the paper the game's picture, mounted ---- */
+.face,
+.side {
+  /* How squarely this side faces the reader: 1 facing, 0 edge on. The light on every part of it follows. */
+  --facing: cos(calc((var(--i) - var(--at)) * 1turn / var(--sides, 8)));
+}
 .face {
   position: absolute;
   inset: 0;
   display: block;
-  padding: calc(var(--w) * 0.34) calc(var(--w) * 0.05);
+  padding: calc(var(--w) * 0.27) calc(var(--w) * 0.17);
   transform: rotateY(calc(var(--i) * 1turn / var(--sides, 8))) translateZ(var(--apothem));
   backface-visibility: hidden;
-  /* the paper, in the shade of the rims at its two ends, and a rib at each edge */
-  background: #e7eef1
-    linear-gradient(rgb(16 35 44 / 0.24), rgb(16 35 44 / 0) 10%, rgb(16 35 44 / 0) 92%, rgb(16 35 44 / 0.18));
-  border-inline: calc(var(--w) * 0.022) solid var(--ink);
+  /* the frame: rails at head and foot, a stile at each edge */
+  background: linear-gradient(#7a99ad, #91adbe 9%, #9db7c6 50%, #8eaabb 91%, #7694a8);
   cursor: inherit;
-  --facing: cos(calc((var(--i) - var(--at)) * 1turn / var(--sides, 8)));
+}
+/* The paper, in the shade of the rails at its two ends. */
+.face::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--w) * 0.085) calc(var(--w) * 0.036);
+  z-index: -1;
+  background: #e9eff2
+    linear-gradient(rgb(36 74 99 / 0.2), rgb(36 74 99 / 0) 9%, rgb(36 74 99 / 0) 93%, rgb(36 74 99 / 0.14));
   transition: background-color 0.4s var(--ease-ink);
 }
 .face img {
@@ -176,43 +149,41 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.78;
+  opacity: 0.8;
   filter: grayscale(1);
+  /* the fine line a picture is mounted in */
+  outline: 1px solid rgb(46 121 176 / 0.42);
+  outline-offset: calc(var(--w) * 0.045);
   transition:
     filter 0.4s var(--ease-ink),
     opacity 0.4s var(--ease-ink);
 }
-/* The shade of a panel turned from the light, by the angle it stands at. */
+/* The shade of a panel turned from the light, by the angle it stands at: a wash, never a black. */
 .face::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(#1d4a66, #10232c);
-  opacity: calc((1 - var(--facing)) * 1.5);
+  background: linear-gradient(#4d7089, #2f5068);
+  opacity: calc((1 - var(--facing)) * 0.95);
   pointer-events: none;
 }
-/* Two fine bands in azurite, where the paper is pasted to the rims. */
-.face::before {
-  content: '';
-  position: absolute;
-  inset: calc(var(--w) * 0.24) 0;
-  border-block: 1px solid rgb(46 121 176 / 0.5);
-  pointer-events: none;
-}
-.face[data-lit] {
+.face[data-lit]::before {
   background-color: #fdfefe;
 }
 .face[data-lit] img {
   opacity: 1;
   filter: none;
 }
+/* (the page's own focus mark, an outline in a halo of paper, would lie across the panels beside it) */
 .face:focus-visible {
   outline: none;
+  box-shadow: none;
+  border-radius: 0;
 }
-/* The focus is a ring of azurite round the picture, on the panel's white margin: the ribs are ink already. */
+/* The focus is a ring of azurite round the picture, on the panel's paper. */
 .face:focus-visible img {
   outline: 3px solid var(--azure);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 /* Keep each subject in its panel. */
 .face[data-panel='arknights'] img {
@@ -236,10 +207,79 @@
   }
 }
 
+/* ---- The body: over each panel a facet of the roof and its eave, under it a sill and a facet of the base.
+   Lengths are for eight sides: the roof runs from an eave 1.13 apothems out to a ring 0.3 out, rising 0.62 of a
+   panel's width (a slope 1.178 long, leaning back 58.25 degrees); the base from 1.06 apothems in to 0.36, falling
+   half a width (0.982 long, 59.39 degrees). ---- */
+.side {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(calc(var(--i) * 1turn / var(--sides, 8)));
+  transform-style: preserve-3d;
+  pointer-events: none;
+  /* the same light as the panels: the side that faces the reader is the lightest */
+  --shade: calc((1 - var(--facing)) * 0.5);
+  --dusk: rgb(36 74 99 / var(--shade));
+}
+.side::before,
+.side::after,
+.eave,
+.sill {
+  content: '';
+  position: absolute;
+  backface-visibility: hidden;
+  pointer-events: auto;
+}
+/* the roof */
+.side::before {
+  left: calc(50% - var(--w) * 0.565);
+  top: calc(var(--w) * -1.1782);
+  width: calc(var(--w) * 1.13);
+  height: calc(var(--w) * 1.1782);
+  transform-origin: 50% 100%;
+  transform: translateZ(calc(var(--apothem) * 1.13)) rotateX(58.25deg);
+  clip-path: polygon(36.73% 0, 63.27% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(var(--dusk), var(--dusk)),
+    radial-gradient(ellipse 60% 46% at 34% 100%, rgb(36 74 99 / 0.2), rgb(36 74 99 / 0) 100%),
+    linear-gradient(to top, #7c9db3, #a2bccc 48%, #c7d8e1);
+}
+.eave {
+  left: calc(50% - var(--w) * 0.565);
+  /* a hair into the roof over it, so no paper shows at the join */
+  top: -1px;
+  width: calc(var(--w) * 1.13);
+  height: calc(var(--w) * 0.07 + 1px);
+  transform: translateZ(calc(var(--apothem) * 1.13));
+  background: linear-gradient(var(--dusk), var(--dusk)), linear-gradient(#66899f, #4c6f87);
+}
+.sill {
+  left: calc(50% - var(--w) * 0.53);
+  top: calc(100% - var(--w) * 0.065);
+  width: calc(var(--w) * 1.06);
+  height: calc(var(--w) * 0.065 + 1px);
+  transform: translateZ(calc(var(--apothem) * 1.06));
+  background: linear-gradient(var(--dusk), var(--dusk)), linear-gradient(#6c8ea5, #557891);
+}
+/* the base */
+.side::after {
+  left: calc(50% - var(--w) * 0.53);
+  top: calc(100% - 0.5px);
+  width: calc(var(--w) * 1.06);
+  height: calc(var(--w) * 0.9818);
+  transform-origin: 50% 0;
+  transform: translateZ(calc(var(--apothem) * 1.06)) rotateX(-59.39deg);
+  clip-path: polygon(0 0, 100% 0, 66.98% 100%, 33.02% 100%);
+  background:
+    linear-gradient(var(--dusk), var(--dusk)),
+    radial-gradient(ellipse 58% 50% at 62% 0, rgb(36 74 99 / 0.18), rgb(36 74 99 / 0) 100%),
+    linear-gradient(#6a8ca3, #8eadc0 52%, #b3c9d6);
+}
+
 /* ---- The game it has stopped on, in words ---- */
 .names {
   width: 100%;
-  margin-block-start: clamp(1rem, 3svh, 1.75rem);
+  margin-block-start: clamp(0.75rem, 2.4svh, 1.5rem);
   transition: opacity 0.3s var(--ease-ink);
 }
 .names li {
@@ -290,6 +330,31 @@
   font-size: clamp(0.8125rem, 1vw, 0.9375rem);
   line-height: 1.4;
   text-wrap: pretty;
+}
+
+/* ---- His note on it ---- */
+.choice {
+  justify-self: start;
+  max-width: 32ch;
+  margin-block-start: clamp(1.5rem, 4.5svh, 3rem);
+  color: var(--ink-2);
+  font: 500 1.1875rem/1.55 var(--font-ink);
+  letter-spacing: -0.012em;
+}
+.choice button {
+  display: inline;
+  color: var(--indigo);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.19em;
+  text-decoration-thickness: 1px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+}
+.choice button:is(:hover, :focus-visible) {
+  color: var(--cinnabar);
+  text-decoration-color: currentColor;
 }
 
 /* ---- Its art ---- */
@@ -378,35 +443,47 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .lantern::before,
-  .face,
+  .face::before,
   .face img,
   .names {
     transition: none;
   }
 }
-:global(html.is-still) :is(.lantern::before, .face, .face img, .names) {
+:global(html.is-still) :is(.lantern::before, .face::before, .face img, .names) {
   transition: none;
 }
 
-/* ---- Room beside it: the art and the words stand at its left, as the picture beside the ring did ---- */
+/* ---- Room beside it: the words, the art and his note stand at its left ---- */
 @container (min-width: 36rem) {
   .stage {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-rows: auto 1fr auto auto auto 1fr;
     column-gap: clamp(1.5rem, 5cqw, 3.25rem);
     justify-items: stretch;
   }
+  .stage > header {
+    grid-area: 1 / 1 / 2 / -1;
+  }
   .lantern {
-    grid-area: 1 / 2 / -1 / 3;
-    margin-inline-end: clamp(1rem, 4cqw, 2.25rem);
+    grid-area: 2 / 2 / -1 / 3;
+    align-self: center;
+    margin-inline-end: clamp(0.5rem, 3cqw, 1.5rem);
+  }
+  /* (beside the whole list, before scripts run, it stands at the list's head) */
+  :global(html:not(.js)) .lantern {
+    align-self: start;
   }
   .art {
-    grid-area: 2 / 1;
+    grid-area: 3 / 1;
     margin-block: 0 1.125rem;
   }
   .names {
-    grid-area: 3 / 1;
+    grid-area: 4 / 1;
     margin-block-start: 0;
+  }
+  .choice {
+    grid-area: 5 / 1;
+    margin-block-start: 1.25rem;
   }
   .close {
     position: absolute;
@@ -416,8 +493,73 @@
     color: var(--ink-3);
   }
 }
+
+/* ---- A laptop, where his name keeps its place at the left: one picture. The lantern hangs at the right from the
+   rule; its art stands against it, foot to foot, reaching left under his name's column; the game's words and his
+   note are the label at the art's lower left. Nothing here may rise into his name when the page is at its end, so
+   the art's height is held to the room the window leaves under the interests line. ---- */
+@media screen and (min-width: 68.01rem) and (min-height: 40.01rem) {
+  :global(html.js) .shelf {
+    --w: clamp(6rem, min(12.1cqw, 19.3svh), 10rem);
+    --foot: calc(var(--base) + 0.375rem);
+  }
+  :global(html.js) .stage {
+    grid-template-columns: 26% minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 0;
+  }
+  :global(html.js) .stage > header {
+    grid-area: 1 / 2 / 2 / -1;
+    /* clear of the interests line beside it, however narrow the window */
+    margin-inline-start: calc(max(38cqw, 27rem) - 26cqw);
+  }
+  :global(html.js) .lantern {
+    grid-area: 2 / 3;
+    margin-inline-end: 0;
+  }
+  :global(html.js) .lantern::before {
+    /* its light reaches over the art beside it; every pool ends inside this box */
+    inset: -12% -30% -10% -150%;
+    background:
+      radial-gradient(ellipse 26% 48% at 71.4% 50%, #fff 0, rgb(255 255 255 / 0.8) 44%, rgb(255 255 255 / 0) 100%),
+      radial-gradient(ellipse 44% 43% at 46% 56%, rgb(255 255 255 / 0.7) 0, rgb(255 255 255 / 0) 100%),
+      radial-gradient(
+        ellipse 49% 49% at 50% 50%,
+        rgb(46 121 176 / 0) 62%,
+        rgb(46 121 176 / 0.06) 84%,
+        rgb(46 121 176 / 0) 100%
+      );
+  }
+  :global(html.js) .label {
+    display: block;
+    grid-area: 2 / 1;
+    align-self: end;
+    margin-block-end: var(--foot);
+    padding-inline-end: 1.5rem;
+  }
+  :global(html.js) .names {
+    margin-block-start: 0;
+  }
+  :global(html.js) .choice {
+    max-width: 29ch;
+    margin-block-start: 1.125rem;
+    font-size: clamp(1.125rem, 1.32vw, 1.25rem);
+  }
+  :global(html.js) .art {
+    grid-area: 2 / 2;
+    align-self: end;
+    justify-self: end;
+    /* against the lantern, a finger from its panels: the eave over it never crosses the sheet, even mid-turn */
+    width: min(100%, (90svh - 20.6rem - var(--base)) * 16 / 9);
+    margin-block: 0 var(--foot);
+  }
+  /* Before scripts run the eight names are a list: it and the still lantern keep to the right of his name. */
+  :global(html:not(.js)) .shelf {
+    padding-inline-start: 38%;
+  }
+}
 @media screen and (max-width: 40rem) and (pointer: coarse) {
-  .shelf > header time {
+  .stage > header time {
     display: none;
   }
   .tap {

@@ -17,13 +17,6 @@
   color: var(--ink-2);
   text-wrap: balance;
 }
-/* The note at the left, the lantern and what it has stopped on at the right (lantern.module.css). */
-.collection {
-  display: grid;
-  grid-template-columns: 30% minmax(0, 62%);
-  align-items: center;
-  justify-content: space-between;
-}
 @media screen and (min-width: 68.01rem) and (min-height: 40.01rem) {
   .opening {
     position: sticky;
@@ -31,11 +24,6 @@
     top: calc(var(--header-h) + 10svh);
     min-height: 0;
     margin-block-end: max(1.75rem, calc(25svh - 5.5rem));
-  }
-}
-@media screen and (max-width: 68rem) {
-  .collection {
-    grid-template-columns: 32% minmax(0, 62%);
   }
 }
 @media screen and (max-width: 42rem), screen and (max-width: 74.99rem) and (max-aspect-ratio: 9/10) {
@@ -50,15 +38,8 @@
     max-width: 31ch;
     margin-top: 0.5rem;
   }
-  .collection {
-    grid-template-columns: 100%;
-    row-gap: clamp(1.5rem, 4.5svh, 3rem);
-  }
 }
 @media print {
-  .collection {
-    display: block;
-  }
   .opening {
     min-height: 0;
     margin-bottom: 20pt;

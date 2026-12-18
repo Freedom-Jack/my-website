@@ -27,7 +27,7 @@ export function HomePage() {
             <Inline text={interests} />
           </p>
         </header>
-        <section className={styles.collection} aria-labelledby="games-title">
+        <section aria-labelledby="games-title">
           <Lantern
             note={coverChoice}
             first="wuthering-waves"
