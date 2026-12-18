@@ -6,19 +6,14 @@ import { PageMain } from '@/components/page/PageMain';
 import { Inline } from '@/lib/inline';
 import { monthYear } from '@/lib/dates';
 import { profilePageLd, websiteLd } from '@/lib/jsonld';
-import { GameShelf } from './GameShelf';
+import { Lantern } from './Lantern';
 import art from './game-art.json';
 import styles from './home.module.css';
 
 const { games } = home;
 const pictures = [...games.together, ...games.console].map(({ name, slug, credit }) => {
   const picture = art[slug as keyof typeof art];
-  return {
-    name,
-    slug,
-    credit,
-    ...(picture && { strip: picture.s, cover: picture.a, large: picture.a2 }),
-  };
+  return { name, slug, credit, strip: picture.s, cover: picture.a, large: picture.a2 };
 });
 
 export function HomePage() {
@@ -33,8 +28,9 @@ export function HomePage() {
           </p>
         </header>
         <section className={styles.collection} aria-labelledby="games-title">
-          <GameShelf
+          <Lantern
             note={coverChoice}
+            first="wuthering-waves"
             title={games.title}
             date={<time dateTime={games.month}>{monthYear(games.month)}</time>}
             games={pictures}

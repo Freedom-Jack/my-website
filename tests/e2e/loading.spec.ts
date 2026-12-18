@@ -5,7 +5,7 @@ import { PHONE, requests, scrollTo, settle } from './support/pages';
 const resting = (page: Page) => page.locator('[data-games] img:not([data-art]):visible');
 const covers = (urls: string[]) => urls.filter((u) => /\/games\/.*-a2?\.webp$/.test(new URL(u).pathname));
 async function expectRestingArt(page: Page) {
-  const count = await page.locator('[data-games] [data-pick]').count();
+  const count = await page.locator('[data-games] [data-panel]').count();
   expect(count).toBeGreaterThan(0);
   await expect(resting(page)).toHaveCount(count);
   await expect
@@ -35,7 +35,6 @@ test.describe('Home on touch', () => {
     await page.waitForTimeout(1800);
     expect(routes()).toEqual([]);
     await expect(page.locator('[data-games]')).toBeInViewport();
-    await expect(page.locator('[data-games] [data-pick]').first()).not.toBeInViewport();
     await expectRestingArt(page);
     const count = await resting(page).count();
     expect(urls.filter((u) => u.includes('/games/') && u.endsWith('-s.webp'))).toHaveLength(count);
@@ -47,12 +46,10 @@ test.describe('Home on touch', () => {
     expect((await page.locator('[data-games]').boundingBox())!.height).toBe(before!.height);
     expect(covers(urls)).toEqual([]);
 
-    await page.locator('#game-titles > summary').tap();
-    expect(covers(urls)).toEqual([]);
-    const pick = page.locator('[data-games] [data-pick]').first();
+    const lit = page.locator('[data-games] [data-panel][data-lit]');
     const home = page.url();
-    await pick.tap();
-    const selected = (await pick.getAttribute('data-pick'))!;
+    await lit.tap();
+    const selected = (await lit.getAttribute('data-panel'))!;
     await expect(page.locator('#opened-cover img')).toHaveAttribute('data-art', selected);
     await expect.poll(() => covers(urls)).toHaveLength(1);
     await expect(page).toHaveURL(home);
@@ -119,124 +116,4 @@ test('reading Work and focusing Questions do not start a search, model or illust
   await area.locator('button[type="submit"]').click();
   await expect(area.getByRole('status').locator('mark').first()).toHaveText(/Kubernetes/i);
   expect(searches()).toEqual(['/ask/words.json']);
-});
-
-test('hover and focus preview the strips, only activation loads the chosen cover', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const urls = requests(page);
-  await page.goto('/');
-  await settle(page);
-  await page.locator('[data-games]').scrollIntoViewIfNeeded();
-  await expectRestingArt(page);
-  await page.locator('#game-titles > summary').click();
-  const picks = page.locator('[data-games] [data-pick]');
-  await page.keyboard.press('Tab');
-  await expect(picks.first()).toBeFocused();
-  // Wait for the auto-scroll to place another row under the stationary pointer.
-  await page.evaluate(
-    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
-  await expect(picks.first()).toHaveAttribute('data-accent', 'true');
-  await picks.nth(1).hover();
-  await expect(picks.nth(1)).toHaveAttribute('data-accent', 'true');
-  await page.mouse.move(0, 0);
-  await expect(picks.first()).toHaveAttribute('data-accent', 'true');
-  expect(covers(urls)).toEqual([]);
-  await picks.first().press('Enter');
-  await expect.poll(() => covers(urls)).toHaveLength(1);
-  await picks.nth(1).click();
-  await expect.poll(() => covers(urls)).toHaveLength(2);
-  await expect(page.locator('[data-games] [data-art]')).toHaveCount(1);
-});
-
-test('a delayed or failed strip keeps a printed title and a working cover', async ({ page }) => {
-  const urls = requests(page);
-  let release!: () => void;
-  const waiting = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route('**/games/*-s.webp', async (route) => {
-    if (route.request().url().includes('arknights-')) return route.abort();
-    await waiting;
-    await route.continue();
-  });
-  try {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const strips = page.getByRole('toolbar').locator('[data-panel]');
-    await strips.first().scrollIntoViewIfNeeded();
-    await expect(strips.first().getByText('Arknights', { exact: true }).first()).toBeVisible();
-    await expect(strips.nth(1).getByText('Wuthering Waves', { exact: true }).first()).toBeVisible();
-    expect(covers(urls)).toEqual([]);
-    release();
-    await expect(strips.nth(1).locator('img')).toBeVisible();
-    await expect(strips.nth(1).getByText('Wuthering Waves', { exact: true }).first()).toBeHidden();
-    await strips.first().click();
-    await expect(page.locator('#opened-cover img[data-art="arknights"]')).toBeVisible();
-    expect(covers(urls)).toHaveLength(1);
-  } finally {
-    release();
-  }
-});
-
-test.describe('previewing folded titles by touch', () => {
-  test.use(PHONE);
-  test('a slide reads titles without opening a cover and a tap chooses it', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'Touch sequences use the Chromium input protocol.');
-    const urls = requests(page);
-    await page.goto('/');
-    await settle(page);
-    await scrollTo(page, 10000);
-    const strips = page.getByRole('toolbar').locator('[data-panel]');
-    const point = async (i: number) => {
-      const box = (await strips.nth(i).boundingBox())!;
-      return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-    };
-    const session = await page.context().newCDPSession(page);
-    try {
-      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [await point(0)] });
-      for (const [i, title] of [
-        [2, 'Azur Promilia'],
-        [7, 'Monster Hunter: World'],
-      ] as const) {
-        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [await point(i)] });
-        await expect(page.locator('[data-preview]')).toHaveText(title);
-        await expect(strips.nth(i)).toHaveAttribute('data-accent', 'true');
-      }
-      await page.waitForTimeout(140);
-      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await expect(page.locator('#opened-cover')).toHaveCount(0);
-      expect(covers(urls)).toEqual([]);
-      await strips.last().tap();
-      await expect(page.locator('#opened-cover img[data-art="monster-hunter-world"]')).toBeVisible();
-      expect(covers(urls)).toHaveLength(1);
-    } finally {
-      await session.detach();
-    }
-  });
-});
-
-test.describe('without JavaScript', () => {
-  test.use({ ...PHONE, javaScriptEnabled: false });
-  test('the folding screen still loads without requesting full covers', async ({ page }) => {
-    const urls = requests(page);
-    await page.goto('/');
-    await page.locator('[data-games]').scrollIntoViewIfNeeded();
-    await expectRestingArt(page);
-    await page.locator('#game-titles > summary').tap();
-    await expect(page.locator('[data-pick]').first()).toBeVisible();
-    const panel = page.locator('[data-panel]').first();
-    const current = page.locator('[data-games] details[name][open]');
-    expect(covers(urls)).toEqual([]);
-    await page.locator('[data-pick]').last().tap();
-    await expect(current.locator('[role="img"]')).toBeVisible();
-    await expect.poll(() => covers(urls)).toHaveLength(1);
-    await current.locator('[data-close]').tap();
-    await expect(current).toHaveCount(0);
-    await panel.tap();
-    await expect(current.locator('[role="img"]')).toBeVisible();
-    await expect.poll(() => covers(urls)).toHaveLength(2);
-    await current.locator('[data-close]').tap();
-    await expectRestingArt(page);
-    await expect(page).toHaveURL('/');
-  });
 });

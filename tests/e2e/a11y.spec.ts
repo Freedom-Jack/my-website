@@ -66,22 +66,22 @@ async function readThrough(page: Page) {
 }
 
 async function openDisclosures(page: Page) {
-  // The covers form one exclusive disclosure group. Exercise the index and one full picture together.
+  // Home has one thing to open: the lantern's lit panel, to its art.
+  const lit = page.locator('[data-games] [data-panel][data-lit]');
+  if (await lit.count()) {
+    await lit.focus();
+    if ((await lit.getAttribute('aria-expanded')) !== 'true') await page.keyboard.press('Enter');
+    await expect(lit).toBeFocused();
+    await expect(page.locator('#opened-cover img[data-art]')).toBeVisible();
+    return;
+  }
   const summaries = page.locator('main details:not([name]) > summary');
-  const games = page.locator('#game-titles');
   expect(await summaries.count()).toBeGreaterThan(0);
   for (const summary of await summaries.all()) {
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(summary).toBeFocused();
     await expect(summary.locator('..')).toHaveJSProperty('open', true);
-  }
-  if (await games.count()) {
-    const pick = games.locator('[data-pick]').first();
-    await pick.focus();
-    await page.keyboard.press('Enter');
-    await expect(pick).toBeFocused();
-    await expect(games.locator('#opened-cover img[data-art]')).toBeVisible();
   }
 }
 

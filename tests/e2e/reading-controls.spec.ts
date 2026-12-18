@@ -1,11 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { site } from '../../content/site';
 import { selection } from '../../content/projects/selection';
-import { PHONE, requests, settle } from './support/pages';
+import { requests, settle } from './support/pages';
 
-const covers = (page: Page) => page.getByRole('toolbar', { name: 'Game artwork' }).locator('[data-panel]');
-const picks = (page: Page) => page.locator('[data-pick]');
-const index = (page: Page) => page.locator('#game-titles > summary');
 const opened = (page: Page) => page.locator('#opened-cover');
 
 async function clearOfHeader(page: Page, subject: Locator) {
@@ -19,166 +16,12 @@ async function clearOfHeader(page: Page, subject: Locator) {
     .toBe(true);
 }
 
-for (const { width, height } of [
-  { width: 1366, height: 650 },
-  { width: 390, height: 844 },
-  { width: 320, height: 568 },
-]) {
-  test(`one tab stop for the folded covers at ${width}px, with selection and focus restored`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    const requestsMade = requests(page);
-    await page.goto('/');
-    await settle(page);
-    const tabs = covers(page);
-    await expect(tabs).toHaveCount(await picks(page).count());
-    expect(await tabs.evaluateAll((nodes) => nodes.filter((el) => el.tabIndex === 0))).toHaveLength(1);
-    await tabs.first().focus();
-    await page.keyboard.press('ArrowLeft');
-    await expect(tabs.last()).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect(tabs.first()).toBeFocused();
-    await page.keyboard.press('End');
-    await expect(tabs.last()).toBeFocused();
-    await page.keyboard.press('Home');
-    await page.keyboard.press('ArrowRight');
-    await expect(tabs.nth(1)).toBeFocused();
-    await expect(tabs.nth(1)).toHaveAttribute('data-accent', 'true');
-    expect(requestsMade.some((url) => /\/games\/.*-a2?\.webp/.test(url))).toBe(false);
-    await page.keyboard.press('Enter');
-    await expect(opened(page).locator('summary')).toBeFocused();
-    await expect(opened(page).locator('[data-close]')).toHaveText('Close artwork');
-    await expect(opened(page).getByRole('img')).toHaveAttribute(
-      'data-art',
-      (await picks(page).nth(1).getAttribute('data-pick'))!,
-    );
-    await clearOfHeader(page, opened(page));
-    await page.keyboard.press('Escape');
-    await expect(opened(page)).toHaveCount(0);
-    await expect(tabs.nth(1)).toBeFocused();
-    await expect(tabs.nth(1)).toHaveAttribute('tabindex', '0');
-    await page.keyboard.press('Tab');
-    await expect(index(page)).toBeFocused();
-    await expect(picks(page).first()).toBeHidden();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Tab');
-    await expect(picks(page).first()).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(index(page)).toBeFocused();
-    await expect(picks(page).first()).toBeHidden();
-    await page.keyboard.press('Tab');
-    await expect(page.locator('.tail .still-toggle')).toBeFocused();
-  });
-}
-
-test.describe('a small touch screen', () => {
-  test.use(PHONE);
-  test('swiping a cover previews its neighbour, supports cancellation and leaves taps for the detail frame', async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(browserName !== 'chromium', 'Touch sequences use the Chromium input protocol.');
-    const urls = requests(page);
-    await page.goto('/');
-    await settle(page);
-    await page.locator('[data-panel="wuthering-waves"]').tap();
-    const zoom = opened(page).getByRole('button', { name: /Look closer/ });
-    await expect(zoom).toBeVisible();
-    const { x, y, width, height } = (await zoom.boundingBox())!;
-    const point = (portion: number) => ({ x: Math.round(x + width * portion), y: Math.round(y + height * 0.52) });
-    const cdp = await page.context().newCDPSession(page);
-    const next = () => urls.some((u) => /azur-promilia-.*-a2?\.webp/.test(u));
-    try {
-      for (const cancel of [true, false]) {
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(0.76)] });
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(0.28)] });
-        await expect(zoom.getByText('Azur Promilia', { exact: true })).toBeVisible();
-        expect(next()).toBe(false);
-        if (cancel) {
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(0.76)] });
-          await expect(zoom.getByText('Azur Promilia', { exact: true })).toHaveCount(0);
-        }
-        // Hold the preview before lifting. An instantaneous fling suppresses the next
-        // native tap in Chromium, even on a plain button. Don't delay the tap itself.
-        await page.waitForTimeout(140);
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await expect(zoom).toHaveAccessibleName(cancel ? /Wuthering Waves/ : /Azur Promilia/);
-        await expect(page.getByRole('dialog')).toHaveCount(0);
-      }
-    } finally {
-      await cdp.detach();
-    }
-    expect(next()).toBe(true);
-    await zoom.tap();
-    await expect(page.getByRole('dialog', { name: 'Azur Promilia' })).toBeVisible();
-    await expect(page).toHaveURL('/');
-  });
-
-  test('a long list keeps the last selection and its close action in view', async ({ page }) => {
-    await page.goto('/');
-    await settle(page);
-    await index(page).tap();
-    for (const viewport of [
-      { width: 320, height: 568 },
-      { width: 640, height: 360 },
-      { width: 844, height: 390 },
-    ]) {
-      await page.setViewportSize(viewport);
-      const last = picks(page).last();
-      await last.tap();
-      await expect(last.locator('..')).toHaveJSProperty('open', true);
-      await expect(opened(page).getByRole('img')).toBeVisible();
-      await clearOfHeader(page, last);
-      await clearOfHeader(page, opened(page));
-      await opened(page).locator('[data-close]').tap();
-      await expect(last).toBeFocused();
-      await expect(last.locator('..')).toHaveJSProperty('open', false);
-      await clearOfHeader(page, last);
-    }
-  });
-
-  test('a late or missing cover never removes the exit or takes over a later choice', async ({ page }) => {
-    let release!: () => void;
-    const waiting = new Promise<void>((done) => {
-      release = done;
-    });
-    await page.route(/\/games\/arknights-.*-a2?\.webp$/, async (route) => {
-      await waiting;
-      await route.abort();
-    });
-    await page.route(/\/games\/wuthering-waves-.*-a2?\.webp$/, (route) => route.abort());
-    await page.goto('/');
-    await settle(page);
-    try {
-      await index(page).tap();
-      await picks(page).first().tap();
-      await expect(opened(page).getByRole('status')).toContainText('Loading');
-      await opened(page).locator('[data-close]').tap();
-      await picks(page).nth(1).tap();
-      await expect(opened(page).getByRole('status')).toHaveText('Artwork unavailable');
-      await clearOfHeader(page, opened(page));
-      await picks(page).nth(2).tap();
-      await expect(opened(page).getByRole('img')).toBeVisible();
-    } finally {
-      release();
-    }
-    await expect(opened(page).getByRole('img')).toHaveAttribute('data-art', 'azur-promilia');
-    await expect(page).toHaveURL('/');
-  });
-});
-
-test('Back restores the selected cover, inscription and diagram without replaying a click', async ({ page }) => {
+test('Back restores the inscription and diagram without replaying a click', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const navigation = (path: string) => page.locator(`.site-nav a[href="${path}"]`);
-  const position = () => page.evaluate(() => Math.round(scrollY));
-  await page.goto('/');
+  await page.goto('/about/');
   await settle(page);
-  await index(page).click();
-  const choice = picks(page).nth(1);
-  await choice.click();
-  await clearOfHeader(page, opened(page));
-  const y = await position();
-  await navigation('/about/').click();
   const study = page.locator('input[data-reading-mark="xing"]');
   await study.check();
   await navigation('/work/').click();
@@ -192,9 +35,6 @@ test('Back restores the selected cover, inscription and diagram without replayin
   await expect(mark).toHaveAttribute('aria-pressed', 'true');
   await page.goBack();
   await expect(study).toBeChecked();
-  await page.goBack();
-  await expect(opened(page).getByRole('img')).toHaveAttribute('data-art', (await choice.getAttribute('data-pick'))!);
-  await expect.poll(async () => Math.abs((await position()) - y)).toBeLessThan(3);
 });
 
 test('a native timeline destination still opens the correct page after leaving via the header', async ({ page }) => {
@@ -337,8 +177,9 @@ test('Home opens the Wuthering Waves cover with its studio credit, and closes it
   await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   expect(large().length).toBeGreaterThan(0);
   await clearOfHeader(page, opened(page));
-  await expect(opened(page)).toContainText('Kuro Games');
-  await expect(opened(page)).toContainText('Waking of a World');
+  const plate = page.locator('[data-games] [data-name][data-shown]');
+  await expect(plate).toContainText('Kuro Games');
+  await expect(plate).toContainText('Waking of a World');
   await opened(page).locator('[data-close]').click();
   await expect(opened(page)).toHaveCount(0);
   await expect(panel).toBeFocused();
@@ -525,13 +366,11 @@ for (const viewport of [
     await note.focus();
     const y = await page.evaluate(() => scrollY);
     await page.keyboard.press('Enter');
-    await expect(opened(page).locator('summary')).toBeFocused();
+    await expect(page.locator('[data-panel="wuthering-waves"]')).toBeFocused();
     await expect(opened(page).getByRole('img')).toHaveAttribute('data-art', 'wuthering-waves');
     await page.keyboard.press('Escape');
     await expect(opened(page)).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
-    await index(page).click();
-    await expect(page.locator('#game-titles')).toHaveJSProperty('open', true);
     for (const portion of [0, 0.5, 0.85, 1]) {
       const gap = await page.evaluate(async (fraction) => {
         scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * fraction, behavior: 'instant' });

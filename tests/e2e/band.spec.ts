@@ -266,13 +266,14 @@ for (const size of [
             expect(folded.veil).toBe(0);
             await scrollTo(page, 0);
           }
-          // Open the list itself. The first disclosure on Home is a single cover,
-          // which replaces the folded artwork without adding a screen of reading.
-          const reading = page.locator(r.id === 'home' ? '#game-titles' : 'main details').first();
-          await reading.evaluate((el: HTMLDetailsElement) => {
-            el.open = true;
-          });
-          await expect(reading).toHaveJSProperty('open', true);
+          // Open the page's list, for a screen of reading. Home has none: its lantern is taller than its band.
+          if (r.id !== 'home') {
+            const reading = page.locator('main details').first();
+            await reading.evaluate((el: HTMLDetailsElement) => {
+              el.open = true;
+            });
+            await expect(reading).toHaveJSProperty('open', true);
+          }
           const top = await bandNow(page);
           expect(top.scale, r.id).toBeCloseTo(1, 3);
           expect(top.loaded, r.id).toBe(true);
@@ -303,8 +304,6 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.goto('/');
     await settle(page);
-    const titles = page.locator('#game-titles');
-    await expect(titles).toHaveJSProperty('open', false);
     const first = await bandNow(page);
     expect(first.veil).toBe(0);
     expect(first.headerPaper).toBe(0);
@@ -340,7 +339,6 @@ for (const viewport of [
       expect(current.left).toBeCloseTo((viewport.width * (1 - current.scale)) / 2, 1);
       expect(current.east).toBeGreaterThanOrEqual(viewport.width);
       expect(current.shown).toBeTruthy();
-      await expect(titles).toHaveJSProperty('open', false);
     }
   });
 }
@@ -849,7 +847,7 @@ test.describe('without JavaScript', () => {
       // what does nothing without a script is not offered
       await expect(page.locator('[aria-labelledby="questions-title"]')).toBeHidden();
       await expect(page.locator('.site-nav a')).toHaveCount(6);
-      if (r.id === 'home') await expect(page.locator('main [data-pick]')).toHaveCount(8);
+      if (r.id === 'home') await expect(page.locator('main [data-name]')).toHaveCount(8);
       // every line the page shows with JavaScript is there without it. (Left out: what only a script can do: the
       // live pieces, the buttons, the hour where he is.)
       const lines = (p: Page) =>
