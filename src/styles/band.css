@@ -192,6 +192,15 @@ html[data-painter='wash'] .landscape {
 .band__transit.is-flying {
   visibility: visible;
 }
+/* The strip under the hand (features/navigation/pull.ts): laid where the hand has it, the page's own still riding
+   on top of it so the place taken hold of stays sharp. */
+.band__transit.is-held {
+  visibility: visible;
+  opacity: 1;
+}
+.band__still.is-riding {
+  z-index: 1;
+}
 /* The water belongs to the painting. A page change can alter the amount
    of sky above it. Keep the paper and the type at their final position.
    Back can change the layout before the strip is made visible. */
@@ -693,4 +702,70 @@ body:has(> main:is([data-page='work'], [data-page='resume'])) .band-veil {
   .band-veil {
     display: none !important;
   }
+}
+
+/* ---------- THE PULL: the painting taken in the hand (features/navigation/pull.ts) ----------
+   The grip is the painting's own box at the page's top, under everything the page sets there: a word, a link or the
+   inscription keeps its own press and its own selection. A sideways move on it pulls the scroll; a vertical one
+   is the page's scroll, as everywhere (touch-action). Where nothing may move there is no grip. */
+.band-grip {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: var(--band-h);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+html.controls-ready .band-grip {
+  cursor: grab;
+}
+html.is-gripped,
+html.is-gripped * {
+  cursor: grabbing !important;
+}
+html.is-pulling {
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The page's words do not travel with the painting: they go into the mist as it leaves their place. */
+html.is-pulling main {
+  opacity: var(--pull-ink, 1);
+}
+/* A slight give under a pointer that rests on the painting: the whole band eases a hair west, as paper does
+   under a hand laid on it. One translate on the band's own layer, and only while the pointer is there. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* (never under the hand: there the band is where the pull has it, at once) */
+  html.controls-ready:not(.is-still, .is-pulling) .band {
+    transition: translate 420ms var(--ease-ink);
+  }
+  html.controls-ready:not(.is-still, .is-pulling) body:has(.band-grip:hover) .band {
+    translate: clamp(-12px, -0.55vw, -5px) 0;
+  }
+}
+html.is-still .band-grip {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .band-grip {
+    display: none;
+  }
+}
+/* The scroll begins at Home: west of his mountain the painting goes into the blank paper a handscroll opens with.
+   A pull past that end moves the whole band onto it (the band's own translate), never a cut edge. The mist belongs
+   to that end of the scroll, not to the window: it is gone as soon as the scroll has been pulled a little east
+   (--pull-at, the scroll's position while it moves; --rest-at, the place of the page on show). */
+.band::after {
+  --rest-at: 1;
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(2rem, 5.5vw, 6.5rem);
+  background: linear-gradient(to right, var(--paper), rgb(248 248 243 / 0.72) 38%, rgb(248 248 243 / 0));
+  opacity: clamp(0, 1 - var(--pull-at, var(--rest-at)) * 7, 1);
+  pointer-events: none;
+}
+body:has(> main[data-page='home']) .band::after {
+  --rest-at: 0;
 }

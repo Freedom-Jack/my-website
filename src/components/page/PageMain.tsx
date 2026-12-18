@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PLACES, type PageId } from '@/features/landscape/places';
+import { PLACES, SCROLL_MAP, type PageId } from '@/features/landscape/places';
 import { site } from '@content/site';
 import { JsonLd, personLd, professionalLd } from '@/lib/jsonld';
 
@@ -45,6 +45,8 @@ export function PageMain({
           <JsonLd key={i} data={data} />
         ))}
         <div className="band-anchor" data-landscape="strip" aria-hidden="true" />
+        {/* Where a hand can take the painting and pull the scroll (features/navigation/pull.ts): the six places. */}
+        {SCROLL_MAP.some((p) => p.still === page) ? <div className="band-grip" aria-hidden="true" /> : null}
         {printName ? (
           <p className="print-name">
             {site.name} · {new URL(site.url).host}
