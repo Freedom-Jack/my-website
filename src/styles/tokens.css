@@ -223,25 +223,35 @@
     --band-mist: calc(var(--band-h) * 0.19);
     --open-mist: calc(var(--band-h) * 0.1);
   }
+  /* Each place's own sky, by name: the page on show takes its own, and the pull reads its neighbours' before
+     their pages are in (features/navigation/pull.ts). */
+  :root {
+    --band-target-home: 84svh;
+    --band-target-about: min(53vw, 77svh);
+    --band-target-work: min(48vw, 72svh);
+    --band-target-writing: min(56vw, 79svh);
+    --band-target-resume: min(49vw, 74svh);
+    --band-target-contact: min(53vw, 80svh);
+  }
   :root:has(> body > main[data-page='about']) {
-    --band-target: min(53vw, 77svh);
+    --band-target: var(--band-target-about);
   }
   :root:has(> body > main[data-page='work']) {
-    --band-target: min(48vw, 72svh);
+    --band-target: var(--band-target-work);
   }
   :root:has(> body > main[data-page='writing']) {
-    --band-target: min(56vw, 79svh);
+    --band-target: var(--band-target-writing);
   }
   :root:has(> body > main[data-page='resume']) {
-    --band-target: min(49vw, 74svh);
+    --band-target: var(--band-target-resume);
   }
   :root:has(> body > main[data-page='contact']) {
-    --band-target: min(53vw, 80svh);
+    --band-target: var(--band-target-contact);
   }
   /* The signature sits in the mist. The distance to the paper is
      independent of both the height of the painting and the collection. */
   :root:has(> body > main[data-page='home']) {
-    --band-target: 84svh;
+    --band-target: var(--band-target-home);
     --band-flow: calc(var(--band-h) * 0.925);
     --band-mist: calc(var(--band-h) * 0.215);
     --open-mist: calc(var(--band-h) * 0.075);

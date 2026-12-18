@@ -2,7 +2,7 @@ import manifest from '../../../public/scenes/band/manifest.json';
 import { bandFile, phoneFrame } from '@/features/landscape/band-files';
 import { spareTransfers } from '@/features/landscape/probe';
 import { quiet } from '@/features/chrome/still';
-import { PLACES, type PageId } from '@/features/landscape/places';
+import { PLACES, SCROLL_MAP, type PageId } from '@/features/landscape/places';
 
 /**
  * The travel between two pages where the engine does not run (phones, tablets, a laptop without a GPU): the whole
@@ -281,4 +281,113 @@ export function fly(
     });
     void reveal();
   }, end);
+}
+
+/**
+ * The strip under the hand (features/navigation/pull.ts), where the engine does not run: the same strip a page
+ * change flies past, laid at whatever position the hand gives it. The page's own still rides with it, on top, so
+ * the place the hand takes hold of stays as sharp as it was, and the places beside it come in on the strip.
+ * Nothing here runs by itself: every picture is one the caller asks for.
+ */
+export interface StripGrip {
+  /** CSS px a place. */
+  scale: number;
+  /** World x (places) at the still's left edge when the scroll stands at `at`: the hand's mapping. */
+  leftAt(at: number): number;
+  /** Lay the strip at `at`. Returns what it could not show (places): past the strip's own ends. */
+  show(at: number): number;
+  /** The scroll has settled on another place: the strip holds until that place's still is on show. */
+  land(to: PageId): void;
+  /** Back where it began: the still is the painting again. */
+  drop(): void;
+}
+
+/** Where each of the six places stands on the strip (world x at the still's left edge), or null without a strip. */
+export function placeLefts(): number[] | null {
+  const lefts = SCROLL_MAP.map((p) => view(p.still)?.u);
+  return lefts.every((u) => typeof u === 'number') ? (lefts as number[]) : null;
+}
+
+let held: { drop(): void } | null = null;
+export const dropGrip = () => held?.drop();
+
+export function gripStrip(from: PageId): StripGrip | null {
+  if (!T || quiet() || spareTransfers()) return null;
+  if (!box?.isConnected) warmFlight();
+  const el = box;
+  const img = el?.firstElementChild as HTMLElement | null;
+  if (!el || !img || !ready) return null;
+  const span = T.to - T.from;
+  const stripWidth = img.offsetWidth;
+  const s = stripWidth / span;
+  const lefts = SCROLL_MAP.map((p) => view(p.still));
+  const here = view(from);
+  if (!(s > 0) || !here || lefts.some((v) => !v || v.k !== 1) || here.k !== 1) return null;
+  const width = parseFloat(getComputedStyle(el).getPropertyValue('--band-span')) || innerWidth;
+  const reach = width / s;
+  const offs = lefts.map((v, i) => v!.u - i);
+  const last = offs.length - 1;
+  const leftAt = (at: number) => {
+    const k = Math.min(last - 1, Math.max(0, Math.floor(at)));
+    const f = Math.min(1, Math.max(0, at - k));
+    return at + offs[k]! + (offs[k + 1]! - offs[k]!) * f * f * (3 - 2 * f);
+  };
+  cancelFlight();
+  held?.drop();
+  const clip = el.parentElement;
+  const still = clip?.querySelector<HTMLElement>(`.band__still[data-page="${from}"]:not(.is-waiting)`) ?? null;
+  let over = false;
+  let hide: Animation | undefined;
+  let waiting: MutationObserver | undefined;
+  const end = () => {
+    if (over) return;
+    over = true;
+    waiting?.disconnect();
+    hide?.cancel();
+    el.classList.remove('is-held');
+    el.style.removeProperty('transform');
+    still?.style.removeProperty('transform');
+    still?.classList.remove('is-riding');
+    if (held === me) held = null;
+  };
+  const me = { drop: end };
+  held = me;
+  el.classList.add('is-held');
+  still?.classList.add('is-riding');
+  return {
+    scale: s,
+    leftAt,
+    show(at) {
+      if (over) return 0;
+      const want = leftAt(at);
+      const u = Math.min(T.to - reach, Math.max(T.from, want));
+      el.style.transform = `translate3d(${((-(u - T.from) * 100) / span).toFixed(5)}%, 0, 0)`;
+      if (still) still.style.transform = `translate3d(${(-(u - here.u) * s).toFixed(2)}px, 0, 0)`;
+      return want - u;
+    },
+    land(to) {
+      if (over) return;
+      let revealing = false;
+      const reveal = async () => {
+        if (over || revealing || !clip?.querySelector(`.band__still[data-page="${to}"]:not(.is-waiting)`)) return;
+        revealing = true;
+        waiting?.disconnect();
+        if (typeof el.animate !== 'function') return end();
+        // The new page can have more or less sky over the water: the strip goes to the new waterline first
+        // (styles/band.css), and only then gives way to the still that already stands there.
+        const settling = el
+          .getAnimations()
+          .filter((a) => 'transitionProperty' in a && a.transitionProperty === 'translate');
+        if (settling.length) await Promise.allSettled(settling.map((a) => a.finished));
+        if (over) return;
+        hide = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'linear', fill: 'forwards' });
+        void hide.finished.then(end, end);
+      };
+      if (!clip) return end();
+      waiting = new MutationObserver(() => void reveal());
+      waiting.observe(clip, { subtree: true, childList: true, attributeFilter: ['class', 'data-page'] });
+      void reveal();
+    },
+    drop: end,
+  };
 }

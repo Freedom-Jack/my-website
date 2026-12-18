@@ -28,6 +28,8 @@ export function SiteHeader({ nav }: Pick<typeof site, 'nav'>) {
             </li>
           ))}
         </ul>
+        {/* The pointer of the scroll while the painting moves (features/navigation/mark.ts). */}
+        <span className="site-nav__mark" aria-hidden="true" />
       </nav>
     </header>
   );

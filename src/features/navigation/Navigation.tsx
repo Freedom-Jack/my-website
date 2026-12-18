@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { normPath, type Place, placeForPath } from '@/features/landscape/places';
+import { normPath, type Place, PLACES, placeForPath } from '@/features/landscape/places';
 import { connection, spareTransfers } from '@/features/landscape/probe';
 import { canPan, landscape } from '@/features/landscape/store';
 import { currentMain, placeOf, targetsOf } from '@/features/landscape/targets';
@@ -10,9 +10,12 @@ import { afterFirstScreen } from '@/features/chrome/first-screen';
 import { quiet } from '@/features/chrome/still';
 import { bindReadingMotion, liftBand } from './band';
 import { cancelFlight, coverFlight, fly, inFlight, skipsPlace, warmFlight } from './flight';
+import { cutMark, travelMark } from './mark';
+import { bindPull, type Pull } from './pull';
 import { cut, travel } from './transition';
 
-/** Only the header changes page. Text waits intact for Next's swap.
+/** The header's names and the painting itself change page: a pressed name travels there, and a hand on the
+ * painting pulls the scroll to another place (./pull.ts). Text waits intact for Next's swap.
  * The painting alone travels, including on Back and Forward. */
 const WATCHDOG_MS = 3000;
 
@@ -112,6 +115,8 @@ interface Pending {
   dest: Place;
   watchdog: number;
   livePan: boolean;
+  /** The hand brought the painting here already (./pull.ts): nothing travels on arrival. */
+  pulled?: boolean;
 }
 
 function finish(p: Pending | null) {
@@ -194,6 +199,7 @@ export function Navigation() {
   const visit = useRef('');
   const lift = useRef<ReturnType<typeof liftBand> | null>(null);
   const pop = useRef<string | null>(null);
+  const pull = useRef<Pull | null>(null);
 
   useLayoutEffect(bindReadingMotion, [pathname]);
 
@@ -204,8 +210,9 @@ export function Navigation() {
       finish(pending.current);
       pending.current = null;
     };
-    const navigate = (url: URL, link: HTMLAnchorElement) => {
+    const navigate = (url: URL, link: HTMLAnchorElement, pulled = false) => {
       cancelPending();
+      if (!pulled) pull.current?.cancel();
       pop.current = null;
       const main = currentMain();
       const dest = placeForPath(url.pathname);
@@ -219,16 +226,22 @@ export function Navigation() {
         link,
         dest,
         watchdog: 0,
-        livePan: !!adjacent && !quiet() && scrollY === 0 && !inFlight() && canPan(land),
+        livePan: pulled || (!!adjacent && !quiet() && scrollY === 0 && !inFlight() && canPan(land)),
+        pulled,
       };
       pending.current = p;
-      saveReading(visit.current, url.pathname);
+      saveReading(visit.current, pulled ? undefined : url.pathname);
       if (!spareTransfers()) prepare(dest);
-      if (!quiet()) {
-        if (p.livePan) travel(land, dest);
-        else {
+      if (!quiet() && !pulled) {
+        const from = main ? placeOf(main).stretch : -1;
+        if (p.livePan) {
+          travel(land, dest);
+          // (the header's stroke goes with the painting, in its time)
+          travelMark(from, dest.stretch, 600);
+        } else {
           // Adjacent places travel along the river. More distant ones dissolve directly.
           fly((main?.dataset.page as Place['page']) ?? 'home', dest.page);
+          travelMark(from, dest.stretch, adjacent ? 600 : 420);
         }
       }
       link.setAttribute('aria-busy', 'true');
@@ -347,7 +360,30 @@ export function Navigation() {
       if (!quiet()) return;
       cancelFlight();
       lift.current?.cancel();
+      pull.current?.cancel();
+      cutMark();
     };
+    // The painting in the hand: settled on another place, that place's page comes as a pressed name's would.
+    pull.current = bindPull({
+      busy: () => !!pending.current || inFlight(),
+      arrive(place) {
+        const link = document.querySelector<HTMLAnchorElement>(`.site-nav a[href="${place.href}"]`);
+        if (link) navigate(new URL(link.href, location.href), link, true);
+        else location.assign(place.href);
+      },
+      ahead(stretch) {
+        if (spareTransfers()) return;
+        for (const next of [stretch - 1, stretch, stretch + 1]) {
+          const place = Object.values(PLACES).find((p) => p.stretch === next && !p.inside && p.page !== 'not-found');
+          if (!place) continue;
+          prepare(place);
+          const href = { home: '/', about: '/about/', work: '/work/', writing: '/writing/', resume: '/resume/' }[
+            place.page as string
+          ];
+          router.prefetch(href ?? '/contact/');
+        }
+      },
+    });
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     motion.addEventListener('change', onQuiet);
     document.addEventListener('ink:still', onQuiet);
@@ -359,6 +395,8 @@ export function Navigation() {
     document.addEventListener('pointerdown', onIntent, { passive: true });
     return () => {
       document.documentElement.classList.remove('controls-ready');
+      pull.current?.unbind();
+      pull.current = null;
       net?.removeEventListener?.('change', onNetwork);
       offWarm();
       cancelPending();
@@ -388,6 +426,8 @@ export function Navigation() {
     shown.current = here;
     const main = currentMain();
     if (!main) return;
+    const wasPulled = !!pending.current?.pulled;
+    if (!wasPulled) pull.current?.cancel();
     const p = pending.current;
     const returning = pop.current;
     pop.current = null;
@@ -424,7 +464,17 @@ export function Navigation() {
       kind === 'pop' ? adjacent && scrollY === 0 && !inFlight() && canPan(land) : kind === 'push' && p?.livePan;
     if (land) {
       // Keep a still-compiling engine at the destination. Its first frame must match the strip that flew there.
-      if (quiet() || !livePan) cut(land, place);
+      if (kind === 'push' && p?.pulled && canPan(land) && place.stretch === p.dest.stretch) {
+        // The hand has set the camera on this place already. A pan of no length ends the hold as a travel ends:
+        // the place's figures keep their full strength and the stage is measured for the new page.
+        void land.panTo(place.stretch, {
+          duration: 1,
+          ease: 'cubic-out',
+          distance: place.distance,
+          presence: place.presence,
+          cloud: false,
+        });
+      } else if (quiet() || !livePan) cut(land, place);
       else if (kind === 'pop') travel(land, place, { back: true });
       else if (
         p &&
@@ -450,6 +500,10 @@ export function Navigation() {
         history: true,
         duration: 400,
       });
+    // The header's stroke: Back and Forward carry it as the painting goes; then the page's own name has it.
+    if (kind === 'pop' && !quiet() && before) travelMark(placeForPath(before).stretch, place.stretch, 400);
+    if (quiet()) cutMark();
+    pull.current?.seat();
 
     if (reading) restoreFocus(main, reading);
     else if (kind === 'push' || target) focusTitle(main, target);

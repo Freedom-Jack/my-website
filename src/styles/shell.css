@@ -78,10 +78,35 @@
   position: absolute;
   top: calc(100% + 0.25rem);
   inset-inline: 0;
-  height: 2px;
-  background: var(--cinnabar);
+  height: 3px;
+  background: var(--azure);
   transform: rotate(-1deg);
   clip-path: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
+}
+/* The pointer of the scroll. At rest the stroke above is the mark, drawn with nothing measured. While the painting
+   moves (a hand on it, a pressed name's travel, Back) this one stroke stands in for it and goes between the six
+   names in step with the painting (features/navigation/mark.ts sets its place and width). */
+.site-nav {
+  position: relative;
+}
+.site-nav__mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 3px;
+  background: var(--azure);
+  transform: rotate(-1deg);
+  clip-path: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
+  visibility: hidden;
+  pointer-events: none;
+}
+html.is-marking .site-nav__mark {
+  visibility: visible;
+}
+html.is-marking .site-nav__list a[aria-current] .site-nav__word::after,
+html.is-marking .site-header__home[aria-current]::after {
+  visibility: hidden;
 }
 /* On a slower connection only the destination takes ink. The stroke still marks
    the page that can be read, right up to the swap. */
@@ -103,20 +128,8 @@
   border-radius: 70% 40% 64% 55%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.is-still) .site-nav__list a[aria-current] .site-nav__word::after {
-    transform-origin: left center;
-    animation: current-mark 240ms var(--ease-out);
-  }
   html:not(.is-still) .site-nav__list a[aria-busy]::before {
     animation: wait-mark 0.2s 0.14s both;
-  }
-}
-@keyframes current-mark {
-  from {
-    transform: rotate(-1deg) scaleX(0.16);
-  }
-  to {
-    transform: rotate(-1deg) scaleX(1);
   }
 }
 @keyframes wait-mark {
@@ -165,7 +178,7 @@
     height: 2px;
     top: calc(50% + 1rem);
     border-radius: 70% 10% 40% 5%;
-    background: var(--cinnabar);
+    background: var(--azure);
   }
 }
 /* With room for all six names the seal and Home share one tap target. */
