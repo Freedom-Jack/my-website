@@ -3,6 +3,10 @@
 @AGENTS.md
 @docs/DESIGN.md
 
+For redesigning anything outside the painting, start with [docs/PATH.md](docs/PATH.md) (Jack's word, 2026-12-17). It
+says how the work runs (a director session, one round session per object, a ledger of verdicts) and where it overrides
+Site 90.
+
 For the Site 90 handoff, start with [docs/SITE-90.md](docs/SITE-90.md). It contains the agreed A9 starting point,
 the About layout study, the first implementation task and the review checkpoints.
 

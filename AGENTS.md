@@ -5,15 +5,16 @@ one source: `CLAUDE.md` only imports it. Edit rules here, nowhere else. Read thi
 
 ## Read first, by task
 
-| If you are…                          | Read                                                                                          |
-| ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Changing anything                    | this file, then [docs/DESIGN.md](docs/DESIGN.md) (design brief)                               |
-| Changing words on a page             | [CONTENT.md](CONTENT.md); new words in his voice go to [NEW-WORDS.md](NEW-WORDS.md)           |
-| Touching the painting, band, a place | [ENGINE.md](src/features/landscape/ENGINE.md)                                                 |
-| Running, building, deploying         | [README.md](README.md)                                                                        |
-| Journal entries or Work essays       | [CONTENT.md](CONTENT.md) and [the /post skill](.claude/skills/post/SKILL.md)                  |
-| Showing a project on Work            | [docs/SHOWCASE.md](docs/SHOWCASE.md), [the /showcase skill](.claude/skills/showcase/SKILL.md) |
-| Writing Next.js code                 | the managed block at the bottom of this file, then `node_modules/next/dist/docs/`             |
+| If you are…                               | Read                                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Changing anything                         | this file, then [docs/DESIGN.md](docs/DESIGN.md) (design brief)                               |
+| Redesigning anything outside the painting | [docs/PATH.md](docs/PATH.md): the way of working, its roles and its ledger                    |
+| Changing words on a page                  | [CONTENT.md](CONTENT.md); new words in his voice go to [NEW-WORDS.md](NEW-WORDS.md)           |
+| Touching the painting, band, a place      | [ENGINE.md](src/features/landscape/ENGINE.md)                                                 |
+| Running, building, deploying              | [README.md](README.md)                                                                        |
+| Journal entries or Work essays            | [CONTENT.md](CONTENT.md) and [the /post skill](.claude/skills/post/SKILL.md)                  |
+| Showing a project on Work                 | [docs/SHOWCASE.md](docs/SHOWCASE.md), [the /showcase skill](.claude/skills/showcase/SKILL.md) |
+| Writing Next.js code                      | the managed block at the bottom of this file, then `node_modules/next/dist/docs/`             |
 
 ## The site
 
