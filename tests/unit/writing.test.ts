@@ -3,6 +3,7 @@ import { journal, type JournalEntry } from '@content/journal';
 import { describe, expect, it } from 'vitest';
 import { hashCut } from '@/features/writing/seal-cut';
 import { dayRange } from '@/lib/dates';
+import { draftOnlyPictures } from '@/lib/draft-pictures';
 import { middle, slidesHtml, type SlideNote } from '../../tools/slides';
 
 /** Writing's colophons: the commit seals' carving, the days of the work, LinkedIn's slides cut from a note. */
@@ -116,6 +117,27 @@ describe('a continuous Journal', () => {
       ['2025-01', 1],
     ]);
     expect(months[0]![1].map((p) => p.id)).toEqual(['a', 'b']);
+  });
+  it('reads the same with a single entry, and after a year without one', () => {
+    const one = [post('only', '2026-12-12')];
+    expect(byMonth(entries(one)).map(([month, posts]) => [month, posts.length])).toEqual([['2026-12', 1]]);
+    expect(feedEntries(one).map((n) => n.href)).toEqual(['/writing/#entry-only']);
+    const later = [post('next', '2027-12-20'), ...one];
+    expect(byMonth(entries(later)).map(([month]) => month)).toEqual(['2027-12', '2026-12']);
+  });
+  it('withholds a picture only while every entry that uses it is a draft', () => {
+    const picture = {
+      src: '/images/journal/sunday.webp',
+      alt: 'A still lake',
+      width: 800,
+      height: 500,
+      caption: 'Sunday',
+    };
+    const draft = { ...post('c', '2026-12-12', true), picture };
+    expect(draftOnlyPictures([draft, draft, post('a', '2026-04-08')])).toEqual([picture.src]);
+    expect(draftOnlyPictures([draft, { ...post('d', '2026-12-13'), picture }])).toEqual([]);
+    expect(draftOnlyPictures([post('a', '2026-04-08')])).toEqual([]);
+    expect(draftOnlyPictures()).toEqual(draftOnlyPictures(journal));
   });
   it('gives each public item a unique permanent RSS URL and keeps complete paragraphs', () => {
     const feed = feedEntries(sample);

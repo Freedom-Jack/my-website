@@ -56,7 +56,8 @@ to Résumé and back twice, then reverse during a fade. Journal should appear on
 ## Six places
 
 - Home pairs the inscription and seal with a signature, a few interests and a choice of cover. The games open in place.
-- About introduces Jack through the books he reads and the games he plays. Let readers locate the marks in the poem.
+- About introduces Jack through the books he reads and the games he plays. The person comes first, for the eye,
+  a keyboard and a screen reader. Then readers can locate the marks in the poem.
 - Work opens with projects from a dated selection. Questions and essays open in place.
 - Journal groups short entries by month. A drawing or photo can accompany a line. The page can be quiet for a year.
 - Résumé puts the latest role within reach. The illustrated timeline can disappear on paper without losing a date.

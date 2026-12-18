@@ -188,13 +188,27 @@
     letter-spacing: -0.018em;
   }
 }
+/* Narrower than the six words at their own size (a small phone, or larger text on any phone): the row is
+   measured from the window, so every place stays in sight. At 320 px these are the same numbers as before. */
 @media (max-width: 22.5rem) {
   .site-nav {
-    width: calc(100% - 0.875rem);
+    width: calc(100% - min(0.875rem, 4.375vw));
+  }
+  .site-nav__list {
+    gap: min(0.25rem, 1.25vw);
   }
   .site-nav__list a {
-    font-size: 0.78125rem;
-    padding-inline: 0.125rem;
+    min-width: min(2.75rem, 13.75vw);
+    font-size: min(0.78125rem, 3.91vw);
+    padding-inline: min(0.125rem, 0.625vw);
+  }
+  .site-header__home .seal {
+    width: min(1.5625rem, 7.8125vw);
+    height: min(1.5625rem, 7.8125vw);
+  }
+  .site-header__home[aria-current]::after {
+    width: min(1.1875rem, 5.9375vw);
+    top: calc(50% + min(1rem, 5vw));
   }
 }
 @media (forced-colors: active) {

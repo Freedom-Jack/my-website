@@ -1,12 +1,8 @@
 import { about } from '@content/pages/about';
-import { home } from '@content/pages/home';
-import { ArtworkDetail } from '@/features/home/ArtworkDetail';
-import art from '@/features/home/game-art.json';
 import { inscriptions } from '@content/inscriptions';
 import { Surname } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
 import { Seal } from '@/components/ui/Seal';
-import { LaunchCover } from './LaunchCover';
 import styles from './about.module.css';
 
 const { signature, outside } = about;
@@ -85,34 +81,8 @@ function Signature() {
   );
 }
 
-function ChosenArtwork() {
-  const game = home.games.together.find((game) => game.slug === 'wuthering-waves');
-  if (!game) return null;
-  const poster = art['wuthering-waves'];
-  return (
-    <LaunchCover>
-      <summary>
-        <span>{outside.show}</span>
-        <span>{outside.hide}</span>
-      </summary>
-      <div className={styles.poster}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- the same sized, local editions as the game shelf. */}
-        <img
-          src={poster.a}
-          srcSet={`${poster.a} 680w, ${poster.a2} 1360w`}
-          sizes="(max-width: 42rem) 89vw, min(40vw, 31rem)"
-          loading="lazy"
-          width="680"
-          height="383"
-          alt={outside.alt}
-        />
-        <ArtworkDetail slug={game.slug} name={game.name} credit={game.credit} src={poster.a} large={poster.a2} />
-      </div>
-      <p>{game.credit}</p>
-    </LaunchCover>
-  );
-}
-
+/** The person comes first in the document, for the eye, a keyboard and a screen reader.
+ * The marks in the poem follow as something to find. */
 export function AboutPage() {
   return (
     <PageMain page="about">
@@ -125,13 +95,8 @@ export function AboutPage() {
             <Name line={about.hello[0]!} /> <i>{about.hello[1]}</i>
           </p>
         </header>
+        <p className={styles.copy}>{[outside.line, outside.game, outside.invite].filter(Boolean).join(' ')}</p>
         <Signature />
-        <div className={styles.copy}>
-          <p>
-            {outside.line} {outside.game}
-          </p>
-          <ChosenArtwork />
-        </div>
       </div>
     </PageMain>
   );

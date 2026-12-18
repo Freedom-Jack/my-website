@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { parseArgs } from 'node:util';
 import { journal } from '../content/journal.ts';
 import { entries } from '../src/features/writing/journal.ts';
+import { draftOnlyPictures } from '../src/lib/draft-pictures.ts';
 import { casePage } from '../content/pages/case.ts';
 import { work } from '../content/pages/work.ts';
 import { site } from '../content/site.ts';
@@ -50,7 +51,7 @@ const { about } = await import('../content/pages/about.ts');
 const { contact } = await import('../content/pages/contact.ts');
 const review = new Map<string, string[]>([
   ['/', [...inscriptions.lines.home.en, coverChoice, interests.replace(/[{}]/g, '')]],
-  ['/about/', [...about.hello, about.outside.line, about.outside.game]],
+  ['/about/', [...about.hello, about.outside.line, about.outside.game, about.outside.invite].filter(Boolean)],
   ['/contact/', contact.intro],
 ]);
 
@@ -210,6 +211,11 @@ assert.deepEqual(
 );
 for (const entry of journal)
   check(rss.includes('/writing/#entry-' + entry.id + '</link>') === !entry.draft, 'Feed entry ' + entry.id);
+// A draft's picture stays out of an ordinary build: no page shows it and its own address leads nowhere.
+for (const src of draftOnlyPictures()) {
+  await get(src, values.qa ? 200 : 404);
+  if (!values.qa) for (const [path, html] of pages) check(!html.includes(src), path + ' shows a draft picture');
+}
 
 const noindex = /<meta name="robots" content="[^"]*\bnoindex\b/;
 for (const { href, slug, draft } of essays) {

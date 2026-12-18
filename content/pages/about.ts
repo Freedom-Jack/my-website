@@ -27,8 +27,8 @@ export const about = {
     game: reviewing
       ? 'I’m on the Chinese servers for Wuthering Waves, Arknights and Azur Promilia.'
       : 'He plays Arknights, Wuthering Waves and Azur Promilia on China’s servers.',
-    show: 'View the Wuthering Waves cover',
-    hide: 'Hide the Wuthering Waves cover',
-    alt: 'Wuthering Waves launch art with the Chinese title in white on the left.',
+    /** A private trial: his own line from the earlier Games collection. No link goes with it; the header leads
+     *  to Contact. Empty in a public build. */
+    invite: reviewing ? 'If you play one too, come find me.' : '',
   },
 } satisfies PageWords & Record<string, unknown>;

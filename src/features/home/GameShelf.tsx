@@ -205,14 +205,16 @@ export function GameShelf({
     remember();
   }
 
-  function changed(node: HTMLDetailsElement) {
+  function changed(node: HTMLDetailsElement, reopened: boolean) {
     if (node.open) {
       const next = selection(node, false);
       if (next.restored) {
         node.removeAttribute('data-restore');
         if (next.strip) setStop(next.slug);
       }
-      choose((previous) => (previous?.node === node ? previous : next));
+      // Closed and opened again before the browser reported either (Escape, then Enter, on a busy page): the two
+      // arrive as one event from open to open. That is a new selection, even of the cover the browser opened first.
+      choose((previous) => (previous?.node === node && !reopened ? previous : next));
       return;
     }
     // An exclusive group also sends a close event for the previous disclosure.
@@ -284,7 +286,7 @@ export function GameShelf({
         style={strip ? ({ '--lane': lane } as CSSProperties) : undefined}
         data-reading-key={`${strip ? 'panel' : 'pick'}-${game.slug}`}
         id={selected ? 'opened-cover' : undefined}
-        onToggle={(e) => changed(e.currentTarget)}
+        onToggle={(e) => changed(e.currentTarget, (e.nativeEvent as Partial<ToggleEvent>).oldState === 'open')}
       >
         <summary
           className={strip ? styles.slat : styles.pick}
@@ -305,7 +307,8 @@ export function GameShelf({
           {strip ? (
             <>
               <span className="visually-hidden">{words.show.replace('{name}', game.name)}</span>
-              <span className={styles.spine} aria-hidden="true">
+              {/* Only a script lays this title on a fold, while its picture is still on the way. */}
+              <span className={styles.spine} aria-hidden="true" data-js-only>
                 {game.name}
               </span>
               {/* eslint-disable-next-line @next/next/no-img-element -- pre-cut narrow folding panels */}

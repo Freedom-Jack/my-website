@@ -32,7 +32,15 @@ Wuthering Waves shows the title mentioned above. Selecting the game’s name in 
 >
 > I read both wuxia and xianxia. I’m on the Chinese servers for Wuthering Waves, Arknights and Azur Promilia.
 
-“View the Wuthering Waves cover” opens that exact image and the original studio credit on this page.
+These words come right under the name, before the calligraphy. The Wuthering Waves cover and its studio credit
+open on Home only.
+
+A separate trial closes that paragraph in the local preview only, with no link.
+
+> If you play one too, come find me.
+
+It is the second sentence of the line Home’s earlier Games collection carried: “The ones I play with others are all
+on China’s servers. If you play one too, come find me.” Approve or drop it apart from the two sentences before it.
 
 [The calligraphy and seal](content/pages/about.ts)
 
@@ -54,6 +62,7 @@ The first entry includes a [drawing of a basketball above the hoop](public/image
 captioned “Above the rim”. The alt text reads “A basketball hangs above the hoop against blue mountain ridges at dusk.”
 Enlarging the picture lets the reader replay or scrub that half second. The sequence ends above the rim.
 The entire example, including the artwork, remains subject to review.
+While its entry is a draft, a public build withholds the drawing: its address answers 404.
 
 ## Contact
 

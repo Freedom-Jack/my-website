@@ -246,22 +246,103 @@ test('the detail frame follows a point and returns to the same open artwork', as
   await expect(page.locator('[data-panel="wuthering-waves"]')).toBeFocused();
 });
 
-test('the launch cover stays unloaded until the note is opened and keeps its credit in view', async ({ page }) => {
+// The six windows of docs/SITE-90.md. The words differ a little between a review and an ordinary build.
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 320, height: 690 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 720 },
+  { width: 1440, height: 900 },
+  { width: 1512, height: 777 },
+]) {
+  test(`About introduces the person before the marks in the poem at ${viewport.width} × ${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const urls = requests(page);
+    await page.goto('/about/');
+    await settle(page);
+    const seen = await page.evaluate(() => {
+      const main = document.querySelector('main')!;
+      const story = [...main.querySelectorAll('p')].find((p) => /reads? both wuxia and xianxia/.test(p.textContent))!;
+      const text = [...story.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!;
+      const sentence = document.createRange();
+      sentence.setStart(text, 0);
+      sentence.setEnd(text, text.textContent!.indexOf('.') + 1);
+      const marks = main.querySelector('fieldset')!;
+      const after = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const first = sentence.getBoundingClientRect();
+      const words = story.getBoundingClientRect();
+      const study = marks.closest('figure')!.getBoundingClientRect();
+      return {
+        order: [
+          after(main.querySelector('h1')!, story),
+          after(main.querySelector('header')!, story),
+          after(story, marks),
+          after(marks, main.querySelector('figcaption')!),
+        ],
+        scroll: scrollY,
+        bar: document.querySelector('.site-header')!.getBoundingClientRect().bottom,
+        window: [innerWidth, innerHeight],
+        sentence: [first.left, first.top, first.right, first.bottom],
+        apart: words.bottom <= study.top || words.right <= study.left,
+        columns: words.right <= study.left,
+        wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(seen.order).toEqual([true, true, true, true]);
+    expect(seen.scroll).toBe(0);
+    const [left, top, right, bottom] = seen.sentence as [number, number, number, number];
+    expect(top, 'the first sentence about reading starts under the header').toBeGreaterThanOrEqual(seen.bar);
+    expect(bottom, 'and ends inside the first window').toBeLessThanOrEqual(seen.window[1]!);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(seen.window[0]!);
+    expect(seen.apart, 'the words about his life stand clear of the study').toBe(true);
+    expect(seen.columns, 'one column on a phone, the person at the left beside the poem otherwise').toBe(
+      viewport.width > 672,
+    );
+    expect(seen.wide).toBeLessThanOrEqual(0);
+
+    // The marks are the page's only stop, after the words: one group, moved through with the arrows.
+    await page.locator('#main').focus();
+    await page.keyboard.press('Tab');
+    const mark = (name: string) => page.locator(`input[data-reading-mark="${name}"]`);
+    await expect(mark('xu')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(mark('xing')).toBeFocused();
+    await expect(mark('xing')).toBeChecked();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(mark('seal')).toBeChecked();
+
+    // The page is read to its end and back: the covers stay on Home.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await expect(page.locator('main figcaption')).toBeInViewport();
+    await expect(page.locator('main img')).toHaveCount(0);
+    expect(urls.filter((url) => url.includes('/games/'))).toEqual([]);
+  });
+}
+
+test('Home opens the Wuthering Waves cover with its studio credit, and closes it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const urls = requests(page);
-  await page.goto('/about/');
+  const large = () => urls.filter((url) => /\/games\/wuthering-waves-.*-a2?\.webp/.test(url));
+  await page.goto('/');
   await settle(page);
-  expect(urls.some((url) => url.includes('/games/'))).toBe(false);
-  const cover = page.locator('#launch-artwork');
-  const toggle = cover.locator('summary');
-  await toggle.click();
-  const art = cover.getByRole('img');
+  expect(large()).toEqual([]);
+  const panel = page.locator('[data-panel="wuthering-waves"]');
+  await panel.click();
+  const art = opened(page).getByRole('img');
+  await expect(art).toHaveAttribute('data-art', 'wuthering-waves');
   await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await clearOfHeader(page, cover);
-  await expect(cover).toContainText('Kuro Games');
-  await toggle.press('Escape');
-  await expect(art).toBeHidden();
-  await expect(toggle).toBeFocused();
+  expect(large().length).toBeGreaterThan(0);
+  await clearOfHeader(page, opened(page));
+  await expect(opened(page)).toContainText('Kuro Games');
+  await expect(opened(page)).toContainText('Waking of a World');
+  await opened(page).locator('[data-close]').click();
+  await expect(opened(page)).toHaveCount(0);
+  await expect(panel).toBeFocused();
+  await expect(page).toHaveURL('/');
 });
 
 test('Work presents the dated selection with its own references and accessible drawings', async ({ page }) => {

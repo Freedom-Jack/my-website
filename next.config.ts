@@ -1,6 +1,8 @@
 import path from 'node:path';
 import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
+import { reviewing } from './content/personal.ts';
+import { draftOnlyPictures } from './src/lib/draft-pictures.ts';
 import { redirects } from './src/lib/redirects.ts';
 
 // MDX (one file per writing note and per Work case, under content/). Turbopack needs the plugins by name (or by
@@ -67,6 +69,16 @@ const config: NextConfig = {
   // The old site's URLs, as permanent 301s; /resume.pdf forwards to his career-kit PDF for now, as a 307.
   async redirects() {
     return redirects.map((r) => ({ source: r.from, destination: r.to, statusCode: r.forNow ? 307 : 301 }));
+  },
+  // A Journal draft's picture is a file in public/, which answers at its address in any build. Outside a review
+  // build that address leads nowhere (a 404) until the entry is published.
+  async rewrites() {
+    const withheld = reviewing ? [] : draftOnlyPictures();
+    return {
+      beforeFiles: withheld.map((source) => ({ source, destination: '/withheld/' })),
+      afterFiles: [],
+      fallback: [],
+    };
   },
   async headers() {
     return [

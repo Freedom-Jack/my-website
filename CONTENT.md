@@ -43,7 +43,9 @@ For a picture, add `picture` with `src`, `width`, `height`, `alt` and `caption`.
 a useful text alternative and a credit or caption. Use a local WebP, PNG, JPEG or AVIF in `public/images/` or
 `public/games/`. Start the URL with `/images/` or `/games/`. The only SVG allowed for an entry is the site’s own
 drawing at `/images/desk/half-second.svg`. Review rights, metadata and personal details before adding any file
-to `public/`. Public files are accessible by address even when a post is a draft.
+to `public/`. A picture that only drafts use stays out of the public build. Its address answers 404 until an entry
+that uses it is published (`src/lib/draft-pictures.ts`, checked by `check:public`). Give a draft its own file,
+since a picture another page shows would be withheld there too. The file remains readable in the repository.
 
 ### Longer writing on Work
 
@@ -91,7 +93,7 @@ Home’s calligraphy and seal are drawings. Have Qijin approve any new line, its
 changing the artwork. Keep game names as the publisher drew them. The art sources and cropping process are recorded
 in `tools/build-games.ts`. Update the collection month when the list changes. If the crop or image changes,
 check its opening detail in [ArtworkDetail](src/features/home/ArtworkDetail.tsx). Its coordinates are
-percentages of the uncropped 16:9 cover. The title in the About story should still be legible.
+percentages of the uncropped 16:9 cover. The title on the Wuthering Waves cover should still be legible there.
 
 ## Refresh Work
 
