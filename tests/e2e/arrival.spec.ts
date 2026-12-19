@@ -11,7 +11,9 @@ import { isSoftware, settle } from './support/pages';
  * What the motion explains: each frame is first moved by the small shift that best lays it on the one before (a
  * camera still settling, the band easing to its waterline), and at a quarter of the resolution, so what is left is a
  * change of the picture itself. A step is a frame whose change stands well above the change of the frames around it
- * (FLOOR, RATIO). Before the fix the flicks measured 2.5 to 2.9 here against about 0.5 around them; now about 1.
+ * (FLOOR, RATIO). Before the fix the flicks measured 2.5 to 2.9 here against about 0.5 around them; now about 1. Once
+ * the painting had stopped, the stage then changed once more (1.2 to 2.7, the one layer it is painted as in motion
+ * giving way to its three); now nothing changes there.
  *
  * The live painting needs a hardware GPU: on a software rasteriser (CI's runners) the engine stays still and this is
  * skipped, so it is a check for a laptop, run on the QA build like the rest (README).
@@ -209,31 +211,25 @@ test.describe('a page arrives, and the painting does not flicker', () => {
     ['/about/', '/work/'],
     ['/work/', '/writing/'],
   ] as const) {
-    test(`a flick from ${from} to ${to}: the frame after the page comes is the frame before it`, async ({ page }) => {
+    // (and once the painting is at rest nothing steps: under the hand the stage is painted as it is at rest, its three
+    // layers on their plates (engine/index.ts `single`), so the picture the hand lets go of is the one that stays)
+    test(`a flick from ${from} to ${to}: the frame after the page comes is the frame before it, and it stays`, async ({
+      page,
+    }) => {
       test.setTimeout(90_000);
       await open(page, from);
       const rec = await arrival(page, () => flick(page));
       await expect(page).toHaveURL(new RegExp(`${to}$`));
       const list = await changes(rec);
       test.info().annotations.push({ type: 'frames', description: report(list, rec) });
-      test.info().annotations.push({ type: 'frames', description: report(list, rec) });
-      expect(steps(list, -500, rec.rest - rec.t - 20), `${REASON} (${report(list, rec)})`).toEqual([]);
+      const rest = rec.rest - rec.t;
+      expect(steps(list, -500, rest - 20), `${REASON} (${report(list, rec)})`).toEqual([]);
+      expect(
+        steps(list, rest - 20, rest + 1000),
+        `the picture changes once the painting is at rest (${report(list, rec)})`,
+      ).toEqual([]);
     });
   }
-
-  // Known, inside the engine (engine/index.ts, not this change's): while anything moves the stage is one combined
-  // layer (`const single = moving`), at rest it is three, and the three are not the same picture as the one. So the
-  // first frame at rest after any motion (a pull, a pressed name) changes the lake and the near ranges at once.
-  test('a flick from /work/ to /writing/: nothing steps once the painting is at rest', async ({ page }) => {
-    test.fail(true, 'the engine paints the stage as one layer in motion and three at rest (engine/index.ts)');
-    test.setTimeout(90_000);
-    await open(page, '/work/');
-    const rec = await arrival(page, () => flick(page));
-    const list = await changes(rec);
-    test.info().annotations.push({ type: 'frames', description: report(list, rec) });
-    const rest = rec.rest - rec.t;
-    expect(steps(list, rest - 20, rest + 1000), `${REASON} (${report(list, rec)})`).toEqual([]);
-  });
 
   test('a pressed far name from / to /resume/: once the dissolve is over, nothing steps', async ({ page }) => {
     test.setTimeout(90_000);
@@ -248,11 +244,15 @@ test.describe('a page arrives, and the painting does not flicker', () => {
     expect(steps(list, rest - 20, rest + 1000), `${REASON} (${report(list, rec)})`).toEqual([]);
   });
 
-  // Known, inside the engine: a pressed neighbour travels on the engine's own canvas, which keeps the old page's
-  // height for a change under an eighth (engine/index.ts resize), so it is stretched into the new band until the
-  // stage's plates come back at rest, and then the picture steps back to its own proportions.
+  // Known, inside the engine: a pressed neighbour travels on the engine's own canvas (a pan takes the plates down), as
+  // one combined layer; at rest the plates come back with the three layers, which are not quite the same picture, so
+  // the first frame at rest changes the lake and the near ranges at once (about 2.7 here; it was about 8 while that
+  // canvas also kept the old page's height, which a page change no longer does: engine/index.ts rebind)
   test('a pressed neighbour from / to /about/: the painting comes to rest without a step', async ({ page }) => {
-    test.fail(true, "the engine keeps the old page's height for its canvas on a short move (engine/index.ts)");
+    test.fail(
+      true,
+      'the engine paints a pan as one layer on its own canvas and the stage at rest on its plates (engine/index.ts)',
+    );
     test.setTimeout(90_000);
     await open(page, '/');
     await page.mouse.move(LAPTOP.width * 0.5, 600);

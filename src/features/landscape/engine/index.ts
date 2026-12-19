@@ -742,7 +742,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   let platesHold = false;   // (leaving the plates for a pan: the scroll's own pose is read once more)
   const platesOn = () => !!sink && !platesHold && mode === 'webgl' && !!renderer?.plate && !tween && !arriving && !sw && !settling
     && stageOn();
-  let platesShown = false, platesAll = true, platesGeo = '', plateTile = '';
+  let platesShown = false, platesAll = true, platesGeo = '', plateTile = '', darkBig = false;
   const plateCtx = new Map<PlateKind, { c: HTMLCanvasElement; x: CanvasRenderingContext2D } | null>();
   const plateLast = new Map<PlateKind, number[]>();   // the part of each plate repainted last (plate px)
   let plateLifeCss: number[] | null = null;           // where the free life lies on the screen at the page's top (CSS px)
@@ -1196,7 +1196,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   } : null);
 
   // ---------------------------------------------------------------- sizing
-  function resize(force = false) {
+  function resize(force = false, exact = false) {
     if (!renderer) return false;
     // (the canvas's layout size, never its rect: it is the band's own box (styles/band.css: 1 / BAND.zoom of the
     // window's width, the band's height), which a scroll scales; at the page's top its origin is the viewport's)
@@ -1206,8 +1206,9 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     const c = classNow();
     const clsChanged = c !== cls;
     cls = c;
-    // Mobile URL bars nudge the height: let CSS stretch the buffer instead of rebuilding.
-    if (!force && W && w === cssW && Math.abs(h - cssH) < cssH * 0.12 && !clsChanged) return false;
+    // Mobile URL bars nudge the height: let CSS stretch the buffer instead of rebuilding. (`exact`: a new page, whose
+    // band may stand a little taller or lower, is laid at its own height, as a fresh load of it is: rebind())
+    if (!force && W && w === cssW && (exact ? h === cssH : Math.abs(h - cssH) < cssH * 0.12) && !clsChanged) return false;
     cssW = w; cssH = h; aspect = w / h;
     const dpr = Math.max(1, devicePixelRatio || 1);
     let s = 0.75 * Math.min(dpr, 2) * (mode === 'webgl' ? quality : 1);
@@ -1919,7 +1920,8 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   /**
    * Paint the stage's depth layers (the page's own scene at the strip's framing, extended to the whole viewport).
    * In motion (a pan, the bloom) one combined layer is painted per frame, full size, into the far layer's view, and the
-   * other two are freed; at rest the three layers are painted (near and middle first, behind the combined one still on
+   * other two are freed (under the hand with the plates on, the three are painted each frame instead, as at rest); at
+   * rest the three layers are painted (near and middle first, behind the combined one still on
    * show, then the far one at its own resolution, and only then does the present switch over). Each transparent layer
    * covers only its crop (stageCrops). Returns true when it painted anything.
    */
@@ -2326,7 +2328,9 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       if (gl) {
         if (pan || st.slideK !== st.slideT) animating = true; else st.glide = false;
       }
-      const single = moving;
+      // (under the hand with the plates on show (a pull, features/navigation/pull.ts) the three layers are painted as at
+      // rest, each frame: the picture the hand lets go of is the one that stays, with no hand-over once it stops)
+      const single = moving && !platesOn();
       if (st.layers.some((L) => L.draft) && !moving && !settleDue) due = Math.min(due, counts.draftAt + FULL_MS);
       if (paintStage(U0, slots, (need & S_SCENE) !== 0, single)) { need |= S_PRESENT; heavy = heavy || moving; }
       // (sepK: as the three layers take over from the combined one it glides to 1, quantized modes at once; every layer
@@ -2541,8 +2545,12 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     for (const k of [2, 3, 4, 5] as PlateKind[]) if (!list.some((B) => B.kind === k)) { const e = plateCtx.get(k); if (e && e.c.width > 1) { e.c.width = 1; e.c.height = 1; } }
     if (!platesShown) { platesShown = true; sink!.show(true); }
     // the darkroom is only as large as what still moves (every copy out of it copies the whole of it): after the
-    // plates were developed whole it shrinks to the largest moving part; a larger part grows it again (gl.ts plate)
-    if (all) {
+    // plates were developed whole it shrinks to the largest moving part; a larger part grows it again (gl.ts plate).
+    // Under the hand they are developed whole every frame, so it keeps its size until the hand rests (a resize waits
+    // for the GPU's work: twice a frame, it cost a pull its frames)
+    if (all) darkBig = true;
+    if (darkBig && !(heldAt > 0 && performance.now() - heldAt < HELD_MS)) {
+      darkBig = false;
       let dw = 256, dh = 128;
       for (const B of list) if (B.kind === 5) { dw = Math.max(dw, B.px[0]); dh = Math.max(dh, B.px[1]); }
       const lp = lk ? plateLast.get(lk as PlateKind) : undefined;
@@ -3227,6 +3235,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       if (has('inside')) inside = insideOf(o.inside);
       for (const L of st.layers) L.key = '';
       st.geo = '';
+      resize(false, true);
       observeEls(true);
       // the new page's boxes and framings, and its horizon state at once (no blend: a page entered mid-scroll
       // shows the right state on its first frame)
