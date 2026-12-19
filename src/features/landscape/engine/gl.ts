@@ -629,7 +629,13 @@ export function createGL(canvas: HTMLCanvasElement, hooks: GLHooks): Renderer | 
       gl.uniform1f(P.u('uHzK'), U.hzK);
       gl.uniform4fv(P.u('uPlanes'), U.planes || ALL_PLANES);
       gl.uniform4fv(P.u('uCrop'), U.crop || NO_CROP);
+      // (only the columns asked for (U.cols): a scissor, so each pixel painted is the one the whole painting has)
+      const c = half < 0 && U.cols ? U.cols : null;
+      const sx0 = c ? Math.max(0, Math.floor(c[0] * v.sw)) : 0, sx1 = c ? Math.min(v.sw, Math.ceil(c[1] * v.sw)) : v.sw;
+      const cut = sx0 > 0 || sx1 < v.sw;
+      if (cut) { gl.enable(gl.SCISSOR_TEST); gl.scissor(sx0, 0, Math.max(0, sx1 - sx0), v.sh); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (cut) gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     },
     present(U) {

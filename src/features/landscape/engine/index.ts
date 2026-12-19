@@ -523,6 +523,8 @@ interface StageLayer {
   painted: boolean;
   pending: boolean;
   draft: boolean;
+  /** Painted only over the part of the stage the window shows (stagePart), the rest once the hand rests. */
+  part: boolean;
   /** Viewport CSS px at the page's top: [x0, y0, x1, y1]. */
   crop: number[];
 }
@@ -748,6 +750,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   let plateLifeCss: number[] | null = null;           // where the free life lies on the screen at the page's top (CSS px)
   let platePin = false;                                // something is pinned to the frame
   let platesDeveloped = 0;                             // whole plates developed (stats)
+  let platesPart: number[] | null = null;              // the window's part of the stage the last scene paint covered (stagePart)
 
   // ---------------------------------------------------------------- the water's rings, Still's settle (elements.ts)
   // ring sets on the open water (contactLife: the ferry's drops), kept in the world (so they ride the page's scroll)
@@ -837,7 +840,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
   // where the sea always covers them), at full resolution. While a pan or the bloom runs, one combined layer is painted,
   // full size, into the far layer's view.
   const st: Stage = {
-    layers: STAGE_IDS.map((id) => ({ id, key: '', painted: false, pending: false, draft: false, crop: [0, 0, 1, 1] })),
+    layers: STAGE_IDS.map((id) => ({ id, key: '', painted: false, pending: false, draft: false, part: false, crop: [0, 0, 1, 1] })),
     buf: null, samples: 0, view: new Float32Array(4), fr: null, left: 0, wvis: 1, wvisX: 1, ext: 0, extFar: 0, ok: false, single: true, alloc: false,
     topDoc: 0, bottomDoc: 0, stripVis: false, slidePx: 0, slideK: 0, slideT: 0,
     glide: false, sepK: 1,   // the pose glides to its targets (after a pan); the far layer's own depth (0 while combined)
@@ -1923,9 +1926,10 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
    * other two are freed (under the hand with the plates on, the three are painted each frame instead, as at rest); at
    * rest the three layers are painted (near and middle first, behind the combined one still on
    * show, then the far one at its own resolution, and only then does the present switch over). Each transparent layer
-   * covers only its crop (stageCrops). Returns true when it painted anything.
+   * covers only its crop (stageCrops). Under the hand the three are painted only where the window shows them
+   * (stagePart), and the rest of the reach once the hand rests. Returns true when it painted anything.
    */
-  function paintStage(U0: SceneBase, slots: Slot[], force: boolean, single: boolean) {
+  function paintStage(U0: SceneBase, slots: Slot[], force: boolean, single: boolean, held = false) {
     const sb = wins[0].box;
     if (!sb || !W) return false;
     placeT();
@@ -1974,7 +1978,9 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
       stageCrops(unit, top, kr, cssWX, P.foot[sp0[1]] + NEAR_BELT);
       st.geo = geo;
     }
-    const base = [geo, U0.draft ? 'd' : 'f', mode, arrive.toFixed(3)].join('|');
+    // (under the hand, the part the window shows; a layer painted so is painted again, whole, once the hand rests)
+    const part = !single && held ? stagePart() : null;
+    const base = [geo, U0.draft ? 'd' : 'f', mode, arrive.toFixed(3), part ? `part ${part.cols.join('-')}` : 'whole'].join('|');
     const sp = T.split;
     const ranges = single ? [[0, LAYERS - 1, 0]] : [[0, sp[0] - 1, 0], [sp[0], sp[1] - 1, 1], [sp[1], LAYERS - 1, 1]];
     // what each layer would paint now, and whether it is stale
@@ -1994,7 +2000,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     });
     if (single) {
       // in motion only the combined layer shows: the middle and near views are freed (repainted once at rest)
-      for (const L of st.layers.slice(1)) if (L.painted || L.key) { renderer!.dropView?.(L.id); L.painted = false; L.key = ''; L.draft = false; L.pending = false; }
+      for (const L of st.layers.slice(1)) if (L.painted || L.key) { renderer!.dropView?.(L.id); L.painted = false; L.key = ''; L.draft = false; L.pending = false; L.part = false; }
     }
     if (!jobs.length) {
       if (!single && st.single && st.layers.every((L) => L.painted)) st.single = false;
@@ -2015,9 +2021,12 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
         ...U0, view, hs: HS, feet: layerFeet(P), keep, figA: job.fa, figB: job.fb,
         arrive, hz: hzZero, hzK: 0, planes: new Float32Array([job.lo, job.hi, job.layer, 0]),
         crop: new Float32Array([c[0] / cssWX, (c[2] - c[0]) / cssWX, 0, 0]),
+        cols: part ? part.cols.map((x) => (x - c[0]) / Math.max(1e-6, c[2] - c[0])) : null,
       };
       const ok = renderer!.scene(L.id, U) !== false;
       platesAll = true;
+      platesPart = part ? part.seen : null;
+      L.part = ok && !!part;
       counts.scenes++;
       L.pending = !ok;
       L.key = ok ? job.key : '';
@@ -2329,10 +2338,13 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
         if (pan || st.slideK !== st.slideT) animating = true; else st.glide = false;
       }
       // (under the hand with the plates on show (a pull, features/navigation/pull.ts) the three layers are painted as at
-      // rest, each frame: the picture the hand lets go of is the one that stays, with no hand-over once it stops)
+      // rest, each frame, where the window shows them: the picture the hand lets go of is the one that stays, with no
+      // hand-over once it stops)
       const single = moving && !platesOn();
       if (st.layers.some((L) => L.draft) && !moving && !settleDue) due = Math.min(due, counts.draftAt + FULL_MS);
-      if (paintStage(U0, slots, (need & S_SCENE) !== 0, single)) { need |= S_PRESENT; heavy = heavy || moving; }
+      if (paintStage(U0, slots, (need & S_SCENE) !== 0, single, held)) { need |= S_PRESENT; heavy = heavy || moving; }
+      // (a layer painted only where the window shows it is painted whole in the first frame after the hand rests)
+      if (st.layers.some((L) => L.part)) due = Math.min(due, held ? heldAt + HELD_MS + 1 : now);
       // (sepK: as the three layers take over from the combined one it glides to 1, quantized modes at once; every layer
       // has the same pose under the unroll, so it only paces the hand-over: stageReady and `pending` wait for it)
       if (st.single) st.sepK = 0;
@@ -2437,6 +2449,49 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     }
     return e;
   }
+  /** The darkroom's tile (plate px a side: a plate is developed in tiles of it from its own left). */
+  const tileW = () => Math.max(16, Math.min(PLATE_TILE, W));
+  /**
+   * UNDER THE HAND (a pull): the part of the stage the window shows (canvas CSS px). The three layers are painted
+   * there only, through a scissor, and the plates developed there only, in the very tiles a whole development makes,
+   * so every pixel on screen is the one the whole painting has: when the hand rests, the rest of the reach is painted
+   * and nothing on screen changes. At 1512 px wide (the reach 3494 CSS px, the window 1512) it halves what a pull
+   * paints and takes the copies of each painted frame from twelve to four. `seen`: the window's part of the plates; `cols`: what
+   * the layers are painted over (whole tiles of each plate, and 48 px for the passes' reach: a filtered sample, a
+   * willow's sway). Null: the whole (the window shows it all, or the plates are not on show).
+   */
+  let seenKey = '', seenAt: number[] | null = null;
+  function stagePart(): { seen: number[]; cols: number[] } | null {
+    if (!platesShown || !platesOn()) return null;
+    // (the window's part of the far plate, read once per layout of the plates, scroll and width)
+    const key = `${platesGeo}|${window.scrollY}|${innerWidth}`;
+    if (key !== seenKey) {
+      seenKey = key;
+      seenAt = null;
+      const c = plateCtx.get(1)?.c, r = c?.getBoundingClientRect(), w = c ? parseFloat(c.style.width) : 0;
+      if (r && r.width > 0 && w > 0) { const k = w / r.width; seenAt = [Math.max(0, -r.left * k), Math.max(0, (innerWidth - r.left) * k)]; }
+    }
+    const v = seenAt;
+    if (!v) return null;
+    const s = W / (cssW || 1), wx = cssW + st.ext;
+    let x0 = Infinity, x1 = -Infinity;
+    const boxes = [[0, wx]];
+    for (const j of [1, 2]) { const c = st.layers[j].crop; if (c && c[2] > c[0]) boxes.push([c[0], c[2]]); }
+    for (const [l, r] of boxes) {
+      const [a, b] = tilesSeen(l, Math.max(1, Math.round((r - l) * s)), v);
+      if (b > a) { x0 = Math.min(x0, l + a / s); x1 = Math.max(x1, l + b / s); }
+    }
+    if (!(x1 > x0)) return null;
+    x0 = Math.max(0, Math.floor(x0 - 48)); x1 = Math.min(Math.ceil(wx), Math.ceil(x1 + 48));
+    if (x0 <= 0 && x1 >= wx) return null;
+    return { seen: v, cols: [x0, x1] };
+  }
+  /** The plate px (x0, x1) of a plate (its left, canvas CSS px; its width, px) that hold the window's part `v`, in
+   *  whole tiles of its development. */
+  function tilesSeen(l: number, pw: number, v: number[]) {
+    const s = W / (cssW || 1), TW = tileW();
+    return [Math.max(0, Math.floor(((v[0] - l) * s) / TW) * TW), Math.min(pw, Math.ceil(((v[1] - l) * s) / TW) * TW)];
+  }
   /** Develop a plate, or a part of it (plate px: x, y from its top, w, h), in tiles the darkroom holds. */
   function develop(U: PresentU, B: Plate, part?: number[]) {
     const e = plateCanvas(B.kind);
@@ -2447,7 +2502,7 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
     w = Math.min(pw - x0, Math.ceil(w)); h = Math.min(ph - y0, Math.ceil(h));
     if (w < 1 || h < 1) return;
-    const TW = Math.max(16, Math.min(PLATE_TILE, W)), TH = Math.max(16, Math.min(PLATE_TILE, H));
+    const TW = tileW(), TH = Math.max(16, Math.min(PLATE_TILE, H));
     for (let ty = y0; ty < y0 + h; ty += TH) {
       for (let tx = x0; tx < x0 + w; tx += TW) {
         const tw = Math.min(TW, x0 + w - tx), th = Math.min(TH, y0 + h - ty);
@@ -2497,6 +2552,8 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
    *  of the plate that holds what moves. */
   function platesOut() {
     const all = platesAll || !platesShown;
+    // (under the hand only the window's part of each plate, in the tiles a whole development makes: stagePart)
+    const seen = platesAll && platesShown ? platesPart : null;
     platesAll = false;
     // what is pinned to the frame (the unroll: Writing's willow): a plate of its own, where it stands
     // (its table first: the life tables share their arrays)
@@ -2520,14 +2577,20 @@ function controller(canvas: HTMLCanvasElement, opts: MountOptions): EngineHandle
     const lk = Uf.life ? Uf.life.starts[5] - 1 : 0;   // the plate that holds it (its view: 2 the far layer, 3 the middle, 4 the near)
     const u = Uf.life ? Uf.life.union : null;
     plateLifeCss = u ? [u[0] * cssW, (1 - u[3]) * cssH, u[2] * cssW, (1 - u[1]) * cssH] : null;
-    const seen = plateFreeSeen();
+    const lifeSeen = plateFreeSeen();
     for (const B of list) {
       if (B.kind === 5) continue;
       const e = plateCanvas(B.kind);
       // (the band's plate lies over the far plate's top: what moves on the far plate there moves on it too)
       const holds = B.kind === lk;
-      if (all || (e && (e.c.width !== B.px[0] || e.c.height !== B.px[1]))) { develop(Uf, B); if (holds && u) plateLast.set(B.kind, platePart(B, u)); continue; }
-      if (!holds || !u || !seen) continue;
+      if (all || (e && (e.c.width !== B.px[0] || e.c.height !== B.px[1]))) {
+        let part: number[] | undefined;
+        if (seen) { const [a, b] = tilesSeen(B.css[0], B.px[0], seen); part = [a, 0, Math.max(0, b - a), B.px[1]]; }
+        if (!part || part[2] > 0) develop(Uf, B, part);
+        if (holds && u) plateLast.set(B.kind, platePart(B, u));
+        continue;
+      }
+      if (!holds || !u || !lifeSeen) continue;
       const now = platePart(B, u);
       develop(Uf, B, partUnion(plateLast.get(B.kind), now));
       plateLast.set(B.kind, now);
