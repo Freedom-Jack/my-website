@@ -1,4 +1,5 @@
 import { SCROLL_MAP, type PageId } from '@/features/landscape/places';
+import { keepRide } from '@/features/landscape/ride';
 import { canPan, landscape } from '@/features/landscape/store';
 import { currentMain } from '@/features/landscape/targets';
 import type { LandscapeHandle } from '@/features/landscape/types';
@@ -350,6 +351,11 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
   let shown = 0; // where the painting was last shown (places)
   let tail: { at: number; to: number; scale: number; clock: number; raf: number } | null = null;
   let late: ReturnType<typeof setTimeout> | 0 = 0;
+  // A page's own view along its place (features/landscape/ride.ts) stays whole under the hand. Let go for another
+  // place, it is given up as the scroll runs there, so the painting arrives on that place's own view; let go for
+  // its own place, it is whole again by the time the scroll is back.
+  let keep = 1;
+  let fade: { from: number; goal: number; keep: number } | null = null;
   // the hand
   let pointer: { id: number; x: number; y: number; touch: boolean; grip: HTMLElement } | null = null;
   let grabbed: { x: number; left: number; at: number } | null = null;
@@ -365,6 +371,12 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
 
   const paint = (at = scroll.at) => {
     shown = at;
+    if (fade) {
+      const span = fade.goal - fade.from;
+      const gone = span ? Math.min(1, Math.max(0, (at - fade.from) / span)) : 1;
+      keep = fade.keep + ((fade.goal === origin ? 1 : 0) - fade.keep) * gone;
+      keepRide(keep);
+    }
     surface?.show(at);
     showMark(at);
     // (the page's own words go into the mist as the painting leaves their place)
@@ -412,6 +424,10 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     html.style.removeProperty('--pull-ink');
     html.style.removeProperty('--pull-at');
     delete html.dataset.pull;
+    // (the page on show has its whole view again; a page that left took its view with it)
+    fade = null;
+    keep = 1;
+    keepRide(1);
     if (held) {
       void getComputedStyle(band!).translate;
       band!.style.removeProperty('translate');
@@ -442,6 +458,10 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     // Settled on another place: its page comes, and the painting stays exactly where it is.
     const place = SCROLL_MAP[to]!;
     arriving = true;
+    // (nothing of the old page's own view is left: seated a hair short, the last of it goes here)
+    fade = null;
+    keep = 0;
+    keepRide(0);
     water = surface?.water(to) ?? 0;
     surface?.land(place.still);
     surface = null;
@@ -491,6 +511,7 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     }
     scroll = hold(scroll);
     grabbed = { x, left: surface.leftAt(scroll.at), at: scroll.at };
+    fade = null;
     stop();
     html.classList.add('is-pulling', 'is-gripped');
     html.dataset.pull = 'held';
@@ -519,6 +540,7 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     html.classList.remove('is-gripped');
     html.dataset.pull = 'free';
     scroll = release(scroll, thrown, travel);
+    fade = { from: scroll.at, goal: heading(scroll), keep };
     ahead(heading(scroll));
     clock = 0;
     ask();

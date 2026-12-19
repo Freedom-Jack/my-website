@@ -182,7 +182,7 @@ test('Back restores the selected cover, inscription and diagram without replayin
   const study = page.locator('input[data-reading-mark="xing"]');
   await study.check();
   await navigation('/work/').click();
-  // (its project is opened on the river first: only the open leaf is in sight)
+  // (its project is opened by its name first: only the open leaf is in sight)
   const moored = page.locator('nav a[href="#row-northstar-agent-memory"]');
   await moored.scrollIntoViewIfNeeded();
   await moored.click();
@@ -363,7 +363,7 @@ test('Work presents the dated selection with its own references and accessible d
   const moorings = page.getByRole('navigation', { name: 'Projects', exact: true }).getByRole('link');
   await expect(moorings).toHaveCount(Object.keys(selection.projects).length);
   for (const [index, [repo, entry]] of Object.entries(selection.projects).entries()) {
-    // Every project is named on the river; a press on its name opens its leaf (at once, with motion off).
+    // Every project is named beside the leaf; a press on its name opens its leaf (at once, with motion off).
     const moored = moorings.nth(index);
     await expect(moored).toHaveAttribute('href', '#row-' + repo);
     await moored.click();

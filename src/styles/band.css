@@ -116,7 +116,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  translate: calc(var(--band-scale) * var(--look) * -1)
+  translate: calc(var(--band-scale) * var(--look) * -1 - var(--ride, 0px))
     calc(var(--band-h) * var(--band-water) - var(--band-scale) * var(--still-water, 0.33));
 }
 /* (a page change: the arriving page's still waits, unseen, until its first part is in; then it is the one on show) */
@@ -180,7 +180,8 @@ html[data-painter='wash'] .landscape {
    animations on the compositor ---------- */
 .band__transit {
   position: absolute;
-  left: 0;
+  /* (it rides with the still it flies from: THE RIDE below; by its place, since its translate is eased) */
+  left: calc(var(--ride, 0px) * -1);
   top: 0;
   width: calc(var(--band-scale) * var(--transit-w, 5.9));
   translate: 0 calc(var(--band-h) * var(--band-water) - var(--band-scale) * var(--transit-water, 0.3667));
@@ -284,6 +285,37 @@ html[data-plates='on'] :is(.plates__back, .plates__fore) {
 }
 html[data-plates='on'] .landscape {
   visibility: hidden !important; /* the darkroom: it develops the plates and shows nothing */
+}
+/* ---------- THE RIDE: a page looks a little further along its own place (features/landscape/ride.ts) ----------
+   Work's open project has its own view of the river town: the painted layers slide west inside the band's clip,
+   all by one length. --ride-at is the share of the reach the page asks for, --ride-keep how much of it the
+   navigation keeps as the painting leaves for another place; --ride-reach is how far the last view lies, in
+   stretches of the scroll, and is none where nothing may move, on paper and in forced colours. Every layer is
+   painted wider than the window by more than the reach (the still's two parts, the plates, the band's own box),
+   and a phone, whose still is cut closer, goes less far, so that its bridge stays in the window. */
+.band {
+  /* (never past what the still has painted: its two parts end some 2.3 stretches east of the place's own view,
+     which only a window wider than two stretches comes near) */
+  --ride: clamp(
+    0px,
+    calc(var(--band-scale) * var(--ride-reach, 0) * var(--ride-at, 0) * var(--ride-keep, 1)),
+    max(0px, calc(var(--band-scale) * 2.2 - 100vw))
+  );
+}
+.plates__back,
+.plates__fore,
+.landscape {
+  translate: calc(var(--ride, 0px) * -1) 0;
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not(.is-still) .band {
+    --ride-reach: 0.255;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) and (max-width: 32.5rem) and (max-aspect-ratio: 8/13) {
+  html:not(.is-still) .band {
+    --ride-reach: 0.1;
+  }
 }
 /* No live painting here (a phone, a tablet, reduced motion, no GPU): the still is the painting. */
 html.no-landscape :is(.plates__back, .plates__fore, .landscape) {

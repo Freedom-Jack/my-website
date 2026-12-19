@@ -36,8 +36,9 @@ export async function WorkIndex() {
   return (
     <PageMain page="work" ld={[collectionLd(open.projects)]}>
       <div className="folio">
-        {/* The river is the index: the page's opening at its head, every project moored on it by name, and the
-            one the stroke lies at open beside it (features/projects/Moorings). */}
+        {/* The projects as one object: the page's opening, every project by name under it, and the one the stroke
+            lies at open beside them. The river they are moored on is the painting's own, which rides along the
+            town as the stroke goes (features/projects/Moorings). */}
         <div className={moor.moor}>
           <header className={`opening ${styles.opening}`}>
             <h1 id="work-title">{work.title}</h1>

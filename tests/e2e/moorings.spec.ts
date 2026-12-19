@@ -4,15 +4,40 @@ import { selection } from '../../content/projects/selection';
 import { settle } from './support/pages';
 
 /**
- * THE MOORINGS (features/projects/Moorings.tsx): Work's open projects along the river. Every project is named on
- * the water, one is open beside it as a leaf, and the header's stroke lies under the open one. The stroke is
- * pulled along the river by hand, sent by a press or a key, and rests exactly at a mooring. The geometry and the
- * law are tests/unit/river.test.ts and scroll-law.test.ts; here, the hand on the real page.
+ * THE MOORINGS (features/projects/Moorings.tsx): Work's open projects along the river, which is the painting's
+ * own. Every project is named in one column on the paper, one is open beside it as a leaf, and the header's stroke
+ * lies under the open one. The stroke is pulled along the names by hand, sent by a press or a key, and rests
+ * exactly at a name; the painting rides along the town's waterfront with it, to that project's own view. The
+ * views and the law are tests/unit/river.test.ts and scroll-law.test.ts; here, the hand on the real page.
  */
 const REPOS = Object.keys(selection.projects);
 const river = (page: Page) => page.getByRole('navigation', { name: work.intro, exact: true });
 const names = (page: Page) => river(page).locator('a');
 const leaf = (page: Page, repo: string) => page.locator(`#leaf-${repo}`);
+
+/** The ride on show: where the painting's still stands sideways (CSS px), the share of the reach the page asks
+ *  for, and how much of it the navigation keeps. */
+const ridden = (page: Page) =>
+  page.evaluate(() => {
+    const band = document.querySelector<HTMLElement>('.band')!;
+    const still = document.querySelector<HTMLElement>('.band__still:not(.is-waiting)')!;
+    const keep = band.style.getPropertyValue('--ride-keep');
+    return {
+      x: Math.round((parseFloat(getComputedStyle(still).translate) || 0) * 10) / 10,
+      at: Number(band.style.getPropertyValue('--ride-at')) || 0,
+      keep: keep === '' ? 1 : Number(keep),
+    };
+  });
+/** One stretch of the scroll here (CSS px). */
+const stretch = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement('i');
+    probe.style.cssText = 'position:absolute;width:var(--band-scale)';
+    document.querySelector('.band')!.append(probe);
+    const width = probe.offsetWidth;
+    probe.remove();
+    return width;
+  });
 
 /** Which project is open, by the leaf in sight and by the name that carries the stroke. */
 const opened = (page: Page) =>
@@ -40,7 +65,7 @@ async function read(page: Page, path = '/work/') {
   });
 }
 
-/** Take the water and pull it `dy` px down the page, leaving the button down. */
+/** Take the names' column beside a name and pull it `dy` px down the page, leaving the button down. */
 async function pull(page: Page, dy: number, { steps = 12, ms = 16, at = 0.2 } = {}) {
   const box = (await river(page).boundingBox())!;
   const x = box.x + box.width * 0.82;
@@ -64,7 +89,7 @@ for (const size of [
   test.describe(`${size.width} × ${size.height}`, () => {
     test.use({ viewport: size });
 
-    test('every project is named on the river, one is open, and the whole object stands in one window', async ({
+    test('every project is named beside the leaf, one is open, and the whole object stands in one window', async ({
       page,
     }) => {
       await read(page);
@@ -91,7 +116,7 @@ for (const size of [
         expect(part.left).toBeGreaterThanOrEqual(0);
         expect(part.right).toBeLessThanOrEqual(size.width);
       }
-      // The river lies beside the leaf, not above it, and every name is on it.
+      // The names stand beside the leaf, not above it, each large enough to press.
       expect(boxes.river.right).toBeLessThanOrEqual(boxes.leaf.left);
       for (const name of await names(page).all()) {
         const b = (await name.boundingBox())!;
@@ -103,15 +128,17 @@ for (const size of [
   });
 }
 
-test.describe('the hand on the river', () => {
+test.describe('the hand on the names', () => {
   test.use({ viewport: { width: 1512, height: 777 } });
 
-  test('a pull moves the stroke with the hand, lets the leaf go into the mist, and settles at a mooring', async ({
+  test('a pull moves the stroke and the painting with the hand, lets the leaf go into the mist, and settles at a name', async ({
     page,
   }) => {
     await read(page);
     const before = await page.evaluate(() => scrollY);
-    await pull(page, 60);
+    const home = await ridden(page);
+    expect(home).toMatchObject({ at: 0, keep: 1 });
+    await pull(page, 40);
     // In the hand: the one travelling stroke stands in for the name's own, part of the way to the next name.
     const held = await page.evaluate(() => {
       const nav = document.querySelector('nav[aria-label="Projects"]')!;
@@ -130,10 +157,16 @@ test.describe('the hand on the river', () => {
     expect(held).toMatchObject({ moving: true, held: true, seen: 'visible', own: 'hidden', between: true });
     expect(held.mist).toBeLessThan(1);
     expect(held.mist).toBeGreaterThan(0.2);
-    // Let go before half-way, the hand at rest: it comes back.
+    // The painting is in the hand with it: part of the way to the next project's view, further east.
+    const riding = await ridden(page);
+    expect(riding.at).toBeGreaterThan(0.04);
+    expect(riding.at).toBeLessThan(0.3);
+    expect(riding.x).toBeLessThan(home.x - 10);
+    // Let go before half-way, the hand at rest: stroke and painting come back.
     await page.waitForTimeout(140);
     await page.mouse.up();
     await rested(page, REPOS[0]!);
+    expect(await ridden(page)).toEqual(home);
     // A longer pull settles at the next mooring; its leaf is open and its drawing inks itself in once.
     await pull(page, 110);
     await page.waitForTimeout(140);
@@ -142,23 +175,26 @@ test.describe('the hand on the river', () => {
     await expect(page).toHaveURL(new RegExp(`#row-${REPOS[1]}$`));
     await expect(leaf(page, REPOS[1]!).locator('figure img')).toHaveAttribute('src', /^data:image\/svg\+xml/);
     await expect(page.locator('#open')).not.toHaveAttribute('style', /opacity/);
-    // A quick flick goes one mooring on, and no further.
+    expect((await ridden(page)).x).toBeLessThan(riding.x);
+    // A quick flick goes one name on, and no further.
     await pull(page, 46, { steps: 4, ms: 8 });
     await page.mouse.up();
     await rested(page, REPOS[2]!);
-    // Past the last mooring the river gives a little and brings the stroke back.
+    // Past the last name the column gives a little and brings the stroke back.
     await pull(page, 380, { at: 0.1 });
     await page.mouse.up();
     await rested(page, REPOS.at(-1)!);
-    // The page itself never moved, and a wheel over the river still scrolls it.
+    // A pull on the paper swallows nothing: the next press may come from the keyboard.
+    await names(page).nth(0).focus();
+    await page.keyboard.press('Enter');
+    await rested(page, REPOS[0]!);
+    // The page itself never moved, and a wheel over the names still scrolls it.
     expect(await page.evaluate(() => scrollY)).toBe(before);
     await page.mouse.wheel(0, 240);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
   });
 
-  test('a press on a name, a press on the water and the arrow keys send the stroke along the river', async ({
-    page,
-  }) => {
+  test('a press on a name, a press beside one and the arrow keys send the stroke along the names', async ({ page }) => {
     await read(page);
     await names(page).nth(3).click();
     await rested(page, REPOS[3]!);
@@ -172,7 +208,7 @@ test.describe('the hand on the river', () => {
     await rested(page, REPOS[0]!);
     await page.keyboard.press('End');
     await rested(page, REPOS.at(-1)!);
-    // The water beside the second name.
+    // The paper beside the second name.
     const second = (await names(page).nth(1).boundingBox())!;
     const box = (await river(page).boundingBox())!;
     await page.mouse.click(box.x + box.width * 0.86, second.y + second.height / 2);
@@ -186,16 +222,51 @@ test.describe('the hand on the river', () => {
     await rested(page, REPOS[1]!);
   });
 
-  test('an address that names a project opens it, from outside and from the page itself', async ({ page }) => {
+  test('each project has its own view of the town, and the painting rests there with the stroke', async ({ page }) => {
+    await read(page);
+    const home = await ridden(page);
+    expect(home).toMatchObject({ at: 0, keep: 1 });
+    const views = [home.x];
+    for (let i = 1; i < REPOS.length; i++) {
+      await names(page).nth(i).click();
+      await rested(page, REPOS[i]!);
+      views.push((await ridden(page)).x);
+    }
+    // Each next view lies the same step further east along the waterfront, and the last is still in the town.
+    const step = views[0]! - views[1]!;
+    expect(step).toBeGreaterThan(40);
+    for (let i = 1; i < views.length; i++) expect(Math.abs(views[i - 1]! - views[i]! - step)).toBeLessThan(1);
+    expect(views[0]! - views.at(-1)!).toBeLessThan((await stretch(page)) * 0.3);
+    // It rests: the view is the same a moment later, and back at the first project it is the place's own.
+    const there = await ridden(page);
+    await page.waitForTimeout(300);
+    expect(await ridden(page)).toEqual(there);
+    await names(page).nth(0).click();
+    await rested(page, REPOS[0]!);
+    expect(await ridden(page)).toEqual(home);
+    // At the page's top, where the painting stands tall, the same ride.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await names(page)
+      .nth(1)
+      .evaluate((a: HTMLAnchorElement) => a.click());
+    await rested(page, REPOS[1]!);
+    expect((await ridden(page)).x).toBe(views[1]);
+  });
+
+  test('an address that names a project opens it on its own view, from outside and from the page itself', async ({
+    page,
+  }) => {
     const repo = REPOS[2]!;
     await read(page, `/work/#row-${repo}`);
     await rested(page, repo);
     await expect(leaf(page, repo).locator('figure img')).toHaveAttribute('src', /figure\.still\.svg/);
+    await expect.poll(async () => (await ridden(page)).at, { timeout: 3000 }).toBeCloseTo(2 / 3, 3);
     // (as an answer's link does it: the same address, another project)
     await page.evaluate((to) => {
       location.hash = `#row-${to}`;
     }, REPOS[0]!);
     await rested(page, REPOS[0]!);
+    await expect.poll(async () => (await ridden(page)).at, { timeout: 3000 }).toBe(0);
   });
 
   test('nothing runs once the stroke has settled', async ({ page }) => {
@@ -231,10 +302,11 @@ test.describe('the hand on the river', () => {
 test.describe('motion off', () => {
   test.use({ viewport: { width: 1512, height: 777 }, reducedMotion: 'reduce' });
 
-  test('nothing is pulled, the names do everything and the leaf changes at once, its drawing whole', async ({
+  test('nothing is pulled, the names do everything, the leaf changes at once and the painting stays', async ({
     page,
   }) => {
     await read(page);
+    const home = (await ridden(page)).x;
     await pull(page, 200);
     expect(await opened(page)).toEqual({ leaves: [REPOS[0]], named: [REPOS[0]], moving: false });
     await page.mouse.up();
@@ -243,6 +315,120 @@ test.describe('motion off', () => {
     await expect(leaf(page, REPOS[2]!).locator('figure img')).toHaveAttribute('src', /figure\.still\.svg/);
     await page.keyboard.press('ArrowDown');
     expect(await opened(page)).toEqual({ leaves: [REPOS[3]], named: [REPOS[3]], moving: false });
+    // The painting is where the page puts it, whichever project is open.
+    expect((await ridden(page)).x).toBe(home);
+  });
+});
+
+test.describe('the ride and the way to the other places', () => {
+  test.use({ viewport: { width: 1512, height: 777 } });
+
+  /** Every frame from here on: the page on show, the pull's state, and how much of the open view is on show. */
+  const watch = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __ride: { page: string; pull: string; share: number }[] };
+      w.__ride = [];
+      const band = document.querySelector<HTMLElement>('.band')!;
+      const tick = () => {
+        const keep = band.style.getPropertyValue('--ride-keep');
+        w.__ride.push({
+          page: document.getElementById('main')?.dataset.page ?? '',
+          pull: document.documentElement.dataset.pull ?? '',
+          share: (Number(band.style.getPropertyValue('--ride-at')) || 0) * (keep === '' ? 1 : Number(keep)),
+        });
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+  const watched = (page: Page) =>
+    page.evaluate(() => (window as unknown as { __ride: { page: string; pull: string; share: number }[] }).__ride);
+  const quiet = (page: Page) =>
+    expect
+      .poll(
+        () => page.evaluate(() => document.documentElement.className + (document.documentElement.dataset.pull ?? '')),
+        { timeout: 8000 },
+      )
+      .not.toMatch(/is-pulling|is-marking|held|free|arriving|seating/);
+
+  async function atTop(page: Page, project: number) {
+    await page.goto('/work/');
+    await settle(page);
+    await expect(page.locator('html')).toHaveClass(/controls-ready/);
+    await expect(page.locator('#open')).toHaveAttribute('data-live', '');
+    await names(page)
+      .nth(project)
+      .evaluate((a: HTMLAnchorElement) => a.click());
+    await rested(page, REPOS[project]!);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  }
+
+  for (const [to, dx] of [
+    ['writing', -260],
+    ['about', 260],
+  ] as const) {
+    test(`a pull of the painting from an open view goes to ${to} without a jump`, async ({ page }) => {
+      await atTop(page, REPOS.length - 1);
+      const open = await ridden(page);
+      expect(open.at).toBeCloseTo(1, 3);
+      await watch(page);
+      // In the hand the whole view is kept: the painting is pulled from where it stands.
+      const size = page.viewportSize()!;
+      await page.mouse.move(size.width * 0.55, size.height * 0.34);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(size.width * 0.55 + (dx * i) / 6, size.height * 0.34);
+        await page.waitForTimeout(8);
+      }
+      await expect(page.locator('html')).toHaveClass(/is-pulling/);
+      expect(await ridden(page)).toMatchObject({ at: open.at, keep: 1 });
+      await page.mouse.up();
+      await expect(page.locator(`main[data-page='${to}']`)).toBeVisible({ timeout: 10_000 });
+      await quiet(page);
+      const frames = await watched(page);
+      // Let go, the view is given up as the scroll runs to the next place, never taken back...
+      const free = frames.findIndex((f) => f.pull === 'free');
+      expect(free).toBeGreaterThan(0);
+      for (const f of frames.slice(0, free)) expect(f.share).toBeCloseTo(open.at, 3);
+      for (let i = free + 1; i < frames.length; i++) expect(frames[i]!.share).toBeLessThanOrEqual(frames[i - 1]!.share);
+      // ...so that nothing of it is left when that place's page arrives: the painting has nowhere to jump from.
+      const arrived = frames.find((f) => f.page === to)!;
+      expect(arrived.share).toBeLessThan(0.005);
+      expect(await ridden(page)).toMatchObject({ at: 0, keep: 1 });
+      // Back brings Work with that project open, on its own view.
+      await page.goBack();
+      await rested(page, REPOS.at(-1)!);
+      await expect.poll(async () => (await ridden(page)).at, { timeout: 4000 }).toBeCloseTo(1, 3);
+      expect((await ridden(page)).keep).toBe(1);
+    });
+  }
+
+  test('a pull let go short of half-way comes back to the open view, whole', async ({ page }) => {
+    await atTop(page, 2);
+    const open = await ridden(page);
+    const size = page.viewportSize()!;
+    await page.mouse.move(size.width * 0.55, size.height * 0.34);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) {
+      await page.mouse.move(size.width * 0.55 - 25 * i, size.height * 0.34);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+    await quiet(page);
+    await expect(page.locator("main[data-page='work']")).toBeVisible();
+    expect(await ridden(page)).toEqual(open);
+    await rested(page, REPOS[2]!);
+  });
+
+  test('a pressed name leaves from the open view, and the next place has its own', async ({ page }) => {
+    await page.goto('/writing/');
+    await settle(page);
+    const own = (await ridden(page)).x;
+    await atTop(page, REPOS.length - 1);
+    await page.locator(".site-nav a[href='/writing/']").click();
+    await expect(page).toHaveURL(/\/writing\/$/, { timeout: 10_000 });
+    await quiet(page);
+    await expect.poll(() => ridden(page), { timeout: 4000 }).toEqual({ x: own, at: 0, keep: 1 });
   });
 });
 
@@ -253,29 +439,42 @@ for (const size of [
   test.describe(`a phone, ${size.width} × ${size.height}`, () => {
     test.use({ viewport: size, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 
-    test('the leaf comes first, every name can be pressed under it, and nothing crosses the window', async ({
-      page,
-    }) => {
+    test('the names come first, a line each, with the open leaf’s head in the same window', async ({ page }) => {
       await read(page);
-      const boxes = await page.evaluate(() => ({
-        leaf: document.querySelector('#open')!.getBoundingClientRect().top,
-        river: document.querySelector('nav[aria-label="Projects"]')!.getBoundingClientRect().top,
-        wide: document.documentElement.scrollWidth,
-      }));
-      expect(boxes.leaf).toBeLessThan(boxes.river);
+      const boxes = await page.evaluate(() => {
+        const box = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+        };
+        return {
+          header: box(document.querySelector('.site-header')!).bottom,
+          names: [...document.querySelectorAll('nav[aria-label="Projects"] a')].map(box),
+          head: box(document.querySelector('#open > article[data-open] h2')!),
+          wide: document.documentElement.scrollWidth,
+          top: scrollY,
+        };
+      });
       expect(boxes.wide).toBe(size.width);
-      for (const name of await names(page).all()) {
-        const b = (await name.boundingBox())!;
-        expect(b.x).toBeGreaterThanOrEqual(0);
-        expect(b.x + b.width).toBeLessThanOrEqual(size.width);
+      // Every name is whole in the window, one under the other, each large enough to press; nothing is cut at
+      // the window's foot, and the open leaf's head stands right under them.
+      let last = boxes.header;
+      for (const b of boxes.names) {
+        expect(b.top).toBeGreaterThanOrEqual(last - 1);
+        expect(b.left).toBeGreaterThanOrEqual(0);
+        expect(b.right).toBeLessThanOrEqual(size.width);
         expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.height).toBeLessThan(64);
+        last = b.bottom;
       }
+      expect(boxes.head.top).toBeGreaterThan(last);
+      expect(boxes.head.bottom).toBeLessThanOrEqual(size.height);
+      const home = (await ridden(page)).x;
       await names(page).nth(3).tap();
       await rested(page, REPOS[3]!);
-      // The leaf it opened is brought back into the window.
-      await expect
-        .poll(() => page.evaluate(() => document.querySelector('#open')!.getBoundingClientRect().top))
-        .toBeLessThan(size.height * 0.5);
+      // The page stays where it is: the leaf under the names is the one that changed, and the painting has ridden
+      // a little way along the town.
+      expect(await page.evaluate(() => scrollY)).toBe(boxes.top);
+      expect((await ridden(page)).x).toBeLessThan(home - 20);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
     });
   });
