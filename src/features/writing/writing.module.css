@@ -118,10 +118,6 @@
 .month article p + p {
   margin-top: 0.6em;
 }
-/* A direct link can land below the page-wide sample notice. */
-.month article:not(:target, [data-return-target]) .date[data-draft='target'] small {
-  display: none;
-}
 /* Keep a day beside each entry even when a picture separates two from the same day. */
 @media screen {
   .month {
@@ -203,6 +199,45 @@
     grid-area: 1 / 3;
     width: 100%;
     margin: 0;
+  }
+}
+/* On a laptop the months keep the narrow column under the page's name and the entries the wide one. The latest
+   entry is the page's first thing: it stands on the name's line and is as tall as the room the first window has
+   left, its drawing made to that room, so the sentence and the drawing are whole in that window and the next
+   entry begins under it. */
+@media screen and (min-width: 62rem) and (min-height: 35.01rem) {
+  /* (with no entry yet, the empty desk stands there in the same way, drawn to that room) */
+  .blank {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 3rem);
+    margin-inline-start: calc(var(--open-side) + var(--open-gutter));
+    border-top: 0;
+    padding-top: 0;
+  }
+  .blank img {
+    width: auto;
+    max-width: 100%;
+    height: max(7rem, var(--open-room) - var(--open-foot));
+  }
+  .month {
+    grid-template-columns: var(--open-side) minmax(0, 1fr);
+    gap: var(--open-gutter);
+  }
+  .month:first-of-type article:first-child {
+    --first-top: 0.5rem;
+    min-block-size: var(--open-room);
+    padding-block: var(--first-top) var(--open-foot);
+    border-top: 0;
+  }
+  .month:first-of-type article:first-child[data-illustrated] {
+    grid-template-columns: var(--date-width) minmax(0, 1fr) auto;
+  }
+  .month:first-of-type article:first-child .print {
+    width: auto;
+  }
+  .month:first-of-type article:first-child .print > img {
+    width: auto;
+    height: max(7rem, var(--open-room) - var(--open-foot) - var(--first-top) - 2.75rem);
   }
 }
 @media (max-width: 52rem) {

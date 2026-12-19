@@ -46,13 +46,11 @@ async function get(path: string, status = 200, rsc = false) {
 // Read the review copy from content even while checking a public server. This affects this process only.
 process.env.NEXT_PUBLIC_INK_QA = '1';
 const { inscriptions } = await import('../content/inscriptions.ts');
-const { coverChoice, interests } = await import('../content/personal.ts');
+const { coverChoice } = await import('../content/personal.ts');
 const { about } = await import('../content/pages/about.ts');
-const { contact } = await import('../content/pages/contact.ts');
 const review = new Map<string, string[]>([
-  ['/', [...inscriptions.lines.home.en, coverChoice, interests.replace(/[{}]/g, '')]],
-  ['/about/', [...about.hello, about.outside.line, about.outside.game, about.outside.invite].filter(Boolean)],
-  ['/contact/', contact.intro],
+  ['/', [...inscriptions.lines.home.en, coverChoice]],
+  ['/about/', [about.outside.line, about.outside.game, about.outside.invite].filter(Boolean)],
 ]);
 
 // A draft can be a single word, even a label elsewhere on the site. Check its

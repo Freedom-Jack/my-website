@@ -1,12 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hand } from './support/hand';
 import { fontsReady, ROUTES, settle } from './support/pages';
 
 /**
  * THE OPENING (components/page/Opening, styles/opening.css, styles/tokens.css ONE PLACE): the six places' pages open
- * as one object. One height of painting and one horizon, the place's name at one left edge on one baseline, the
- * page's first component on one line. And when a page arrives, by the hand or by a pressed name, the painting and
- * the title stand where they stood: every page once opened in its own format, and the painting moved at each
- * arrival ("every page's first component is different ... that is what makes it move").
+ * as one object. One height of painting and one horizon, the place's name at one left edge on one baseline, and
+ * nothing said beside it: on the name's line the page's own first thing begins, in one column on all six, whole in
+ * the first window. And when a page arrives, by the hand or by a pressed name, the painting and the title stand
+ * where they stood: every page once opened in its own format, and the painting moved at each arrival ("every
+ * page's first component is different ... that is what makes it move").
  *
  * Everything here is measured in CSS px on the real pages, and nothing is lined up first: a frame is compared with
  * the next as it stands.
@@ -22,19 +24,29 @@ const SIZES = [
 ];
 
 interface Opening {
-  /** the title's first letter, and the line its letters stand on */
+  /** the title's first letter, the line its letters stand on, and its box's top */
   left: number;
   baseline: number;
+  top: number;
   size: string;
   face: string;
   /** the painting's box at the page's top, and where the river's waterline lies in it */
   band: { top: number; height: number; clip: number };
   water: number;
-  /** where the page's first line begins under the painting, and its first component under the opening */
+  /** where the page's first line begins under the painting */
   flow: number;
-  first: number;
-  line: string | null;
-  ways: string | null;
+  /** what the opening says besides the place's name and its handles */
+  said: string;
+  /** the page's first thing (.open-rise): where it begins, and where its head is (its index, where it has one) */
+  thing: { top: number; left: number; head: number };
+  /** the form of every handle on the page */
+  ways: string[];
+  /** what the window's foot cuts: words, pictures and controls of the page lying across it */
+  cut: string[];
+  /** from the last whole thing in the window to the window's foot */
+  foot: number;
+  /** the document's breadth */
+  wide: number;
 }
 
 /** The opening as it stands in the window now. */
@@ -51,16 +63,44 @@ const opening = (page: Page) =>
     probe.remove();
     const anchor = document.querySelector('.band-anchor')!.getBoundingClientRect();
     const root = getComputedStyle(document.documentElement);
-    const form = (sel: string) => {
-      const el = document.querySelector(sel);
-      if (!el) return null;
-      const cs = getComputedStyle(el);
-      return [cs.fontFamily, cs.fontSize, cs.fontWeight, cs.lineHeight, cs.letterSpacing].join(' | ');
-    };
     const cs = getComputedStyle(title);
+    const head = title.closest('.open')!.cloneNode(true) as HTMLElement;
+    head.querySelectorAll('h1, .open__ways').forEach((el) => el.remove());
+    const risen = document.querySelector('main .open-rise')!;
+    const thing = risen.getBoundingClientRect();
+    // Work's first thing is its index and its open leaf: beside one another on a laptop, the index first on a phone.
+    const index = risen.previousElementSibling?.tagName === 'NAV' ? risen.previousElementSibling : risen;
+    const ways = [...document.querySelectorAll('main .handles :is(a, button)')].map((el) => {
+      const f = getComputedStyle(el);
+      return [f.fontFamily, f.fontSize, f.fontWeight, f.letterSpacing].join(' | ');
+    });
+    // What lies across the window's foot. A sheet's own paper may run under it; a word, a picture or a control
+    // may not.
+    const H = innerHeight;
+    const folio = document.querySelector('main .folio')!;
+    const cut: string[] = [];
+    let last = 0;
+    const shown = (el: Element) =>
+      !el.closest('.visually-hidden') && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    const note = (b: DOMRect, what: string) => {
+      if (b.width < 1 || b.height < 1 || b.right <= 0 || b.left >= innerWidth) return;
+      if (b.top < H - 0.5 && b.bottom > H + 0.5) cut.push(what);
+      else if (b.bottom <= H + 0.5) last = Math.max(last, b.bottom);
+    };
+    const walker = document.createTreeWalker(folio, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent?.trim();
+      if (!text || !n.parentElement || !shown(n.parentElement)) continue;
+      const words = document.createRange();
+      words.selectNodeContents(n);
+      for (const b of words.getClientRects()) note(b, `“${text.slice(0, 28)}”`);
+    }
+    for (const el of folio.querySelectorAll('img, svg, canvas, video, input, button'))
+      if (shown(el)) note(el.getBoundingClientRect(), `<${el.tagName.toLowerCase()}>`);
     return {
       left: r1(range.getBoundingClientRect().left),
       baseline: r1(baseline),
+      top: r1(title.getBoundingClientRect().top),
       size: cs.fontSize,
       face: [cs.fontFamily, cs.fontWeight, cs.fontStyle].join(' | '),
       band: {
@@ -70,9 +110,16 @@ const opening = (page: Page) =>
       },
       water: r1(anchor.height * parseFloat(root.getPropertyValue('--band-water'))),
       flow: r1(parseFloat(getComputedStyle(document.querySelector('main')!).paddingTop)),
-      first: r1(document.querySelector('main .open')!.nextElementSibling!.getBoundingClientRect().top),
-      line: form('main .open__line'),
-      ways: form('main .open__ways'),
+      said: (head.textContent ?? '').trim(),
+      thing: {
+        top: r1(thing.top),
+        left: r1(thing.left),
+        head: r1(Math.min(thing.top, index.getBoundingClientRect().top)),
+      },
+      ways: [...new Set(ways)],
+      cut: [...new Set(cut)],
+      foot: r1(H - last),
+      wide: document.documentElement.scrollWidth,
     };
   });
 
@@ -92,13 +139,12 @@ function expectOne(all: { id: string; at: Opening }[]) {
     near(at.band.clip, ref!.at.band.clip, `${id}: the band's height`);
     near(at.water, ref!.at.water, `${id}: the waterline`);
     near(at.flow, ref!.at.flow, `${id}: where the page begins`);
-    near(at.first, ref!.at.first, `${id}: where the first component begins`);
   }
-  // (a part a page does not have is absent; where it is there, it is in one form)
-  for (const part of ['line', 'ways'] as const) {
-    const forms = new Set(all.map(({ at }) => at[part]).filter(Boolean));
-    expect(forms.size, `the ${part}'s form: ${[...forms].join(' / ')}`).toBeLessThanOrEqual(1);
-  }
+  // Nothing is said beside a place's name: the opening holds the name and, where the page keeps one there, a
+  // handle. And every handle on the six pages has the one form.
+  for (const { id, at } of all) expect(at.said, `${id}: words in the opening besides its name and handles`).toBe('');
+  const forms = new Set(all.flatMap(({ at }) => at.ways));
+  expect(forms.size, `the handles' form: ${[...forms].join(' / ')}`).toBe(1);
 }
 
 for (const size of SIZES) {
@@ -111,8 +157,25 @@ for (const size of SIZES) {
       all.push({ id: r.id, at: await opening(page) });
       // the place's name is the page's one <h1>, and it is whole in the first window with the page's first line
       await expect(page.locator('main h1')).toHaveCount(1);
-      expect(all[all.length - 1]!.at.baseline, `${r.id}: the title's baseline`).toBeLessThan(size.height * 0.84);
-      expect(all[all.length - 1]!.at.first, `${r.id}: the first component`).toBeLessThan(size.height);
+      const at = all[all.length - 1]!.at;
+      expect(at.baseline, `${r.id}: the title's baseline`).toBeLessThan(size.height * 0.84);
+      await expect(page.locator('main .open__line')).toHaveCount(0);
+      expect(at.wide, `${r.id}: nothing runs off sideways`).toBe(size.width);
+      if (size.width >= 992) {
+        // The page's first thing begins on its name's line, in the one wide column...
+        near(at.thing.top, at.top, `${r.id}: the first thing begins on the name's line`, 4);
+        near(at.thing.top, all[0]!.at.thing.top, `${r.id}: the first thing's top, against Home's`);
+        near(at.thing.left, all[0]!.at.thing.left, `${r.id}: the first thing's column, against Home's`);
+        expect(at.thing.left, `${r.id}: the first thing stands beside the name`).toBeGreaterThan(size.width * 0.3);
+        // ...and the first window ends on something whole: nothing of the page lies across its foot.
+        expect(at.cut, `${r.id}: cut by the window's foot`).toEqual([]);
+        expect(at.foot, `${r.id}: paper above the window's foot`).toBeGreaterThanOrEqual(8);
+      } else {
+        // A phone: the name, then the thing's head right under it, in the first window.
+        expect(at.thing.head, `${r.id}: the first thing comes under the name`).toBeGreaterThan(at.baseline);
+        expect(at.thing.head, `${r.id}: the first thing's head is in the first window`).toBeLessThan(size.height - 100);
+        expect(at.thing.top, `${r.id}: the first thing has begun in the first window`).toBeLessThan(size.height - 40);
+      }
     }
     expectOne(all);
     // the painting keeps the window: seven to eight tenths of a laptop's, more than half of a phone's
@@ -191,17 +254,22 @@ async function open(page: Page, path: string, live = true) {
     );
 }
 
-/** A mouse drag across the painting: `dx` px in `steps` moves, `ms` apart. Leaves the button down. */
-async function drag(page: Page, dx: number, { steps = 12, ms = 16 } = {}) {
+/**
+ * A flick across the painting, let go at once: `dx` px in seven moves 8 ms apart by the hand's own clock
+ * (support/hand.ts), so a busy machine that delivers them late still reads a flick and not a hand at rest.
+ */
+async function flick(page: Page, dx: number) {
   const size = page.viewportSize()!;
   const x0 = size.width * (dx < 0 ? 0.7 : 0.3);
   const y0 = size.height * 0.34;
   await page.mouse.move(x0, y0);
-  await page.mouse.down();
-  for (let i = 1; i <= steps; i++) {
-    await page.mouse.move(x0 + (dx * i) / steps, y0);
-    await page.waitForTimeout(ms);
+  const h = await hand(page);
+  await h.press(x0, y0);
+  for (let i = 1; i <= 7; i++) {
+    await h.move(x0 + (dx * i) / 7, y0, 8 * i);
+    await page.waitForTimeout(8);
   }
+  await h.lift(x0 + dx, y0, 60);
 }
 
 const state = (page: Page) =>
@@ -343,8 +411,7 @@ test.describe('when a page arrives, the painting and the title stand where they 
       await open(page, from.path);
       const start = await sight(page);
       await watchSight(page);
-      await drag(page, east ? -280 : 280, { steps: 7, ms: 10 });
-      await page.mouse.up();
+      await flick(page, east ? -280 : 280);
       await expect.poll(() => state(page), { timeout: 10_000 }).toMatch(/arriving/);
       await page.waitForTimeout(350); // (the last few pixels of the camera's own way)
       const before = await sight(page);
@@ -474,17 +541,28 @@ test.describe('under the hand', () => {
     const start = await sight(page);
     const body = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll('main .open__line, main .open__ways, main .open + *')].map((el) => {
+        [...document.querySelectorAll('main .open__ways, main .open + *, main .open-rise')].map((el) => {
           const b = el.getBoundingClientRect();
           return [Math.round(b.left), Math.round(b.top)];
         }),
       );
     const still = await body();
+    // The page's first thing stands on the names' line. It does not blink as the hand takes the painting: it goes
+    // into the mist with the hand's first tenth of the way, before a name reaches it, and comes back with the hand.
+    const thing = () => page.locator('main .open-rise').evaluate((el) => Number(getComputedStyle(el).opacity));
     const x0 = 180;
     const y0 = LAPTOP.height * 0.34;
     await page.mouse.move(x0, y0);
     await page.mouse.down();
-    await page.mouse.move(x0 + 420, y0, { steps: 21 });
+    await page.mouse.move(x0 + 40, y0, { steps: 2 });
+    await page.waitForTimeout(120);
+    expect(await thing(), 'the first thing under the hand, 40 px in').toBeGreaterThan(0.85);
+    await page.mouse.move(x0 + 110, y0, { steps: 4 });
+    await page.waitForTimeout(120);
+    const going = await thing();
+    expect(going, 'the first thing under the hand, 110 px in').toBeGreaterThan(0.05);
+    expect(going).toBeLessThan(0.85);
+    await page.mouse.move(x0 + 420, y0, { steps: 16 });
     await page.waitForTimeout(160);
     const first = (await sight(page)).names.find((n) => n.name === 'About')!;
     // (the hand has the paper from its first sideways move, one step of this drag in)
@@ -497,8 +575,7 @@ test.describe('under the hand', () => {
     near(about.left - first.left, 100, 'the name goes as far as the hand', 1.5);
     near(about.top, start.names[0]!.top, 'on its own line', 0.5);
     expect(await body()).toEqual(still);
-    // the page's line steps back from the name's line while names pass along it
-    await expect(page.locator('main .open__line')).toHaveCSS('opacity', '0');
+    expect(await thing(), 'the first thing, with a name on its line').toBe(0);
     // on toward Home: its name comes in from the west while About's is still in the window
     await page.mouse.move(x0 + 1180, y0, { steps: 30 });
     await page.waitForTimeout(160);
@@ -513,7 +590,7 @@ test.describe('under the hand', () => {
     await expect(page.locator('main')).toHaveAttribute('data-page', 'about');
     const back = await sight(page);
     expect(back.names).toEqual(start.names);
-    await expect(page.locator('main .open__line')).toHaveCSS('opacity', '1');
+    await expect(page.locator('main .open-rise')).toHaveCSS('opacity', '1');
     await expect(page.locator('.open-ride')).toBeHidden();
   });
 });

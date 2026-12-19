@@ -224,7 +224,11 @@ for (const size of [
         const wordsOver = () =>
           page.evaluate(() => {
             const band = document.querySelector('.band')!.getBoundingClientRect();
-            for (const el of document.querySelectorAll<HTMLElement>('main :is(p, li, h2, h3, dt, dd, td)')) {
+            // (a figure's own words count: on a phone About's marks and what is said of them come before its
+            // few sentences, which a short page never brings up over the painting)
+            for (const el of document.querySelectorAll<HTMLElement>(
+              'main :is(p, li, h2, h3, dt, dd, td, legend, figcaption)',
+            )) {
               if (el.closest('.inscription') || !el.innerText.trim() || !el.checkVisibility()) continue;
               const b = el.getBoundingClientRect();
               const y = Math.max(b.top + 3, 90);
@@ -359,7 +363,7 @@ const openingNow = (page: Page) =>
     const head = title.closest('header, section') ?? title;
     return {
       title: box(title),
-      head: box(title.closest('[data-page="home"]') ? head.querySelector('p')! : head),
+      head: box(head),
       art: art ? box(art) : null,
       bar: document.querySelector('.site-header')!.getBoundingClientRect().bottom,
       band: document.querySelector('.band-anchor')!.getBoundingClientRect().bottom,

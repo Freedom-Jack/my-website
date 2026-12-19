@@ -153,7 +153,6 @@
 }
 @media screen {
   .choice input:checked ~ .reading,
-  .intro:has([value='seal']:checked) .family,
   .plate:has([value='xu']:checked) .xu,
   .plate:has([value='xing']:checked) .xing {
     color: var(--cinnabar);
@@ -165,6 +164,80 @@
     max-height: clamp(15rem, 38svh, 19.5rem);
   }
 }
+/* On a laptop the marks and the poem are the page's first thing: they stand on its name's line, across the wide
+   column, the three marks drawn large at its near edge, each with its reading beside it, and the poem at the
+   page's far edge, as tall as the room the first window has left, so all of it is whole in that window. What is
+   said (what to do with the marks, how the poem reads, and the few words about his life) comes under them: no
+   sentence stands beside the page's name. */
+@media screen and (min-width: 62rem) and (min-height: 35.01rem) {
+  .intro {
+    grid-template-columns: var(--open-side) minmax(0, 1fr);
+    grid-template-areas: 'head head' '. signature' '. copy';
+    grid-template-rows: auto auto auto;
+    column-gap: var(--open-gutter);
+    justify-content: normal;
+  }
+  .copy {
+    margin-block-start: 1.25rem;
+  }
+  .plate {
+    max-width: none;
+    margin-left: 0;
+  }
+  .study {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+    margin-block-end: var(--open-foot);
+  }
+  .choices {
+    --mark: clamp(4.5rem, min(9vw, var(--open-room) - var(--open-foot) - 3.5rem), 9.5rem);
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 0.875rem 1rem;
+  }
+  /* Floated, a legend is laid out as any other child: here in the row under the marks. */
+  .choices legend {
+    float: left;
+    grid-area: 2 / 1 / auto / -1;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    text-align: start;
+  }
+  .choice {
+    grid-template-columns: var(--mark) auto;
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: clamp(0.625rem, 1.1vw, 1rem);
+    justify-items: start;
+    text-align: start;
+  }
+  .sample {
+    grid-area: 1 / 1 / -1 / 2;
+    width: var(--mark);
+    max-width: none;
+    margin: 0;
+  }
+  .sample :global(.seal) {
+    justify-self: start;
+  }
+  .reading {
+    grid-area: 2 / 2;
+    font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  }
+  .meaning {
+    grid-area: 3 / 2;
+  }
+  .origin {
+    width: auto;
+    height: max(11rem, var(--open-room) - var(--open-foot));
+    max-height: none;
+  }
+  .plate > figcaption {
+    margin-top: 0;
+    max-width: 47ch;
+  }
+}
 @media screen and (min-width: 42.01rem) and (max-width: 57rem) {
   .choices legend {
     font-size: 1rem;
@@ -174,23 +247,36 @@
   }
 }
 
-/* One column: the name, a few words about his life, then one rule and the poem under it. */
+/* One column: the page's name, the marks and the poem right under it, then one rule and a few words about his
+   life. (For a keyboard and a screen reader the words still come first: only the eye's order changes.) */
 @media screen and (max-width: 42rem) {
   .intro {
-    display: block;
+    display: flex;
+    flex-direction: column;
   }
   .plate {
+    order: 1;
     max-width: none;
-    margin: 1.75rem 0 0;
+    margin: 0;
+  }
+  .copy {
+    order: 2;
+    margin-top: 1.5rem;
     border-top: 1px solid var(--line);
-    padding-top: 1.5rem;
+    padding-top: 1.25rem;
   }
   .study {
     max-width: 24rem;
     margin-inline: auto;
   }
+  .choices {
+    row-gap: 0.875rem;
+  }
   .choices legend {
-    margin-bottom: 0.875rem;
+    float: left;
+    grid-area: 2 / 1 / auto / -1;
+    max-width: none;
+    margin: 0;
     font-size: 1rem;
   }
   .sample {
