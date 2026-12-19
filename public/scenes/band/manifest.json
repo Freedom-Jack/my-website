@@ -20,7 +20,7 @@
      ],
      "bytes": [
       41952,
-      75148
+      75146
      ]
     },
     "b": {
@@ -52,7 +52,7 @@
       1075
      ],
      "bytes": [
-      25036
+      25022
      ]
     },
     "b": {
@@ -90,8 +90,8 @@
       1018
      ],
      "bytes": [
-      53418,
-      96070
+      53430,
+      95978
      ]
     },
     "b": {
@@ -106,8 +106,8 @@
       1018
      ],
      "bytes": [
-      35484,
-      61470
+      35470,
+      61428
      ]
     }
    },
@@ -123,7 +123,7 @@
       1075
      ],
      "bytes": [
-      35156
+      35132
      ]
     },
     "b": {
@@ -137,7 +137,7 @@
       1075
      ],
      "bytes": [
-      31972
+      31966
      ]
     }
    },
@@ -177,8 +177,8 @@
       1018
      ],
      "bytes": [
-      31286,
-      55922
+      31276,
+      55920
      ]
     }
    },
@@ -303,8 +303,8 @@
       1018
      ],
      "bytes": [
-      41204,
-      76000
+      41218,
+      75992
      ]
     },
     "b": {
@@ -336,7 +336,7 @@
       1075
      ],
      "bytes": [
-      24868
+      24858
      ]
     },
     "b": {
@@ -374,8 +374,8 @@
       1018
      ],
      "bytes": [
-      41224,
-      75126
+      41256,
+      75082
      ]
     },
     "b": {
@@ -390,8 +390,8 @@
       1018
      ],
      "bytes": [
-      27754,
-      51792
+      27764,
+      51822
      ]
     }
    },
@@ -407,7 +407,7 @@
       1075
      ],
      "bytes": [
-      25332
+      25310
      ]
     },
     "b": {
@@ -421,7 +421,7 @@
       1075
      ],
      "bytes": [
-      28628
+      28574
      ]
     }
    },
@@ -445,8 +445,8 @@
       1018
      ],
      "bytes": [
-      41270,
-      75752
+      41276,
+      75762
      ]
     },
     "b": {
@@ -516,8 +516,8 @@
       1018
      ],
      "bytes": [
-      35756,
-      68854
+      35692,
+      68864
      ]
     },
     "b": {
@@ -526,14 +526,14 @@
       "not-found-wide-b@2x.webp"
      ],
      "x": 0.9986,
-     "w": 0.8223,
+     "w": 0.7175,
      "size": [
-      1184,
+      1033,
       1018
      ],
      "bytes": [
-      15544,
-      31062
+      13400,
+      27432
      ]
     }
    },
@@ -549,7 +549,7 @@
       1075
      ],
      "bytes": [
-      21174
+      21250
      ]
     },
     "b": {
@@ -557,13 +557,13 @@
       "not-found-phone-b.webp"
      ],
      "x": 0.9654,
-     "w": 0.7843,
+     "w": 0.7507,
      "size": [
-      1193,
+      1142,
       1075
      ],
      "bytes": [
-      16204
+      15470
      ]
     }
    },
@@ -647,7 +647,7 @@
    4968,
    509
   ],
-  "bytes": 50590,
+  "bytes": 50584,
   "from": 0,
   "to": 6.9,
   "water": 0.44,
@@ -708,7 +708,7 @@
    }
   }
  },
- "inputs": "f93977486f86c61a008d41a615a68f8cf516fddf1b47706bcf1457ba806a6764",
+ "inputs": "a51e1ab3152e368822639e4c7c7dd3b0b37933afe59bb495a61b597c74fb2bdb",
  "inputList": {
   "src/features/landscape/band-geometry.ts": "a144c54498cf46e9c7f1a02dbfe2d16f35928674b5ff9ee46521f22966d66059",
   "src/features/landscape/band.ts": "8ceb91ca5e920d5643aa0a605d73597af4bb3a2120366b9bb17f6b25e4449c03",
@@ -720,7 +720,7 @@
   "src/features/landscape/engine/figures.ts": "4a9f0eb7427940ab1a50ab87af596577488ca32a81bc2790b70b92d6a7f857fd",
   "src/features/landscape/engine/figures.worker.ts": "e78143c062279d6ef0875c7373e1671e2bfd765e942990b05dc02af28cdeaff5",
   "src/features/landscape/engine/gl.ts": "5c9c0b61b28f5c5bb864fdc7f022b5248413175593895cccc60976fac1d99608",
-  "src/features/landscape/engine/index.ts": "a242310ef393134646adda668547a475ae9ebde662e85e53b445a8772ef1e39d",
+  "src/features/landscape/engine/index.ts": "01e39859b213acbec3ff6b2d3cd016a9b00cb7be99f7e82eda5c3dbf87001b0e",
   "src/features/landscape/engine/lights.ts": "6e5871e1af8af5bec620b7b849aaab0ea29a3d96e60e37a07cadd74b31201a2a",
   "src/features/landscape/engine/palette.ts": "7b70e78e31aaf27d6c6f494abc769330b6686f90badb01f1622a821a1a05d227",
   "src/features/landscape/engine/renderer.ts": "743f9df82b3befaeac113a1bc2236913aa79e01be79f9c30f0e205dc052b92c8",
