@@ -42,5 +42,38 @@
         "height": 718
       }
     ]
+  },
+  "sweep": {
+    "w": 1240,
+    "h": 142,
+    "sheet": {
+      "w": 1360,
+      "h": 236,
+      "x": 60,
+      "y": 64
+    },
+    "ms": 3150,
+    "tip": 1600,
+    "tau": 1050,
+    "dry": 1300,
+    "dryWash": 500,
+    "cut": "bfff2967",
+    "files": [
+      {
+        "name": "sweep-1360.webp",
+        "width": 1360,
+        "height": 236
+      },
+      {
+        "name": "sweep-2720.webp",
+        "width": 2720,
+        "height": 472
+      }
+    ],
+    "field": {
+      "name": "sweep-field.png",
+      "width": 680,
+      "height": 118
+    }
   }
 }
