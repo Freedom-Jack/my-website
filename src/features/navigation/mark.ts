@@ -60,14 +60,19 @@ const lay = (el: HTMLElement, b: Box) => {
 };
 const frame = (b: Box) => ({ translate: `${b.x.toFixed(2)}px ${b.y.toFixed(2)}px`, width: `${b.w.toFixed(2)}px` });
 
+/** Whatever still runs on the stroke is called off: its own box is the one laid on it. */
+function still(el: HTMLElement) {
+  moving = null;
+  after = null;
+  for (const a of el.getAnimations?.() ?? []) a.cancel();
+}
+
 /** The stroke stands where the scroll is: `at` in places, a whole number under a name. */
 export function showMark(at: number) {
   const el = mark();
   const b = el && boxAt(at);
   if (!el || !b) return;
-  moving?.cancel();
-  moving = null;
-  after = null;
+  still(el);
   lay(el, b);
   root().classList.add('is-marking');
 }
@@ -83,10 +88,12 @@ export function travelMark(from: number, to: number, ms: number, easing = 'cubic
   const a = now ? { translate: now.translate, width: now.width } : boxAt(from) && frame(boxAt(from)!);
   const b = boxAt(to);
   if (!a || !b) return;
-  moving?.cancel();
+  still(el);
+  // (the stroke's own box is laid at the end first: the animation only carries it there and, once done, holds
+  // nothing, so a later pull lays the stroke where the scroll is)
   lay(el, b);
   root().classList.add('is-marking');
-  const run = el.animate([a, frame(b)], { duration: Math.max(0, ms), easing, fill: 'both' });
+  const run = el.animate([a, frame(b)], { duration: Math.max(0, ms), easing });
   moving = run;
   void run.finished.then(
     () => {
@@ -112,9 +119,12 @@ export function restMark() {
 
 /** Nothing may move (reduced motion, Still): the stroke is simply under the current name. */
 export function cutMark() {
-  moving?.cancel();
-  moving = null;
-  after = null;
+  const el = mark();
+  if (el) still(el);
+  else {
+    moving = null;
+    after = null;
+  }
   root().classList.remove('is-marking');
   boxes = null;
 }

@@ -44,6 +44,8 @@ const RECENT = 90;
 interface Surface {
   /** CSS px a place. */
   scale: number;
+  /** The live camera, which can go on the last of the way by itself once the scroll is seated (THE TAIL). */
+  tail: boolean;
   /** World x (places) at the window's left edge when the scroll stands at `at`. */
   leftAt(at: number): number;
   /** Where the river's waterline stands in the window (CSS px from its top) with the scroll at `at`; 0 where the
@@ -101,11 +103,76 @@ function bandHeights(now: number): number[] | null {
       `min(var(--band-target-${p.still}, var(--band-target)), ` +
       'var(--band-scale) * var(--band-above) / var(--band-water), ' +
       'var(--band-scale) * var(--band-below) / (1 + var(--band-extra) - var(--band-water)))';
-    return probe.offsetHeight;
+    return probe.getBoundingClientRect().height;
   });
   probe.remove();
   return heights.every((h) => h > 0) && heights.some((h) => Math.abs(h - now) <= 1) ? heights : null;
 }
+
+/**
+ * THE MIST at the painting's foot (styles/band.css .band__mist and its bank) is drawn from its place's sky: how far
+ * down the mist begins, where the page's opening stands in it, how high its bank rises, each a share of that sky
+ * (styles/tokens.css, by place). So it too goes from the page the scroll was taken from to the next place's as the
+ * scroll goes there, and stands where that place's page will have it when the page comes in.
+ */
+interface Mist {
+  flow: number;
+  mist: number;
+  open: number;
+}
+const MIST_VARS = ['--band-h', '--band-mist', '--band-sea', '--band-flow', '--open-mist'] as const;
+/** Each place's mist shares, by the places' tokens; null where the places share one mist (or it is not read). */
+function mistShares(): Mist[] | null {
+  if (matchMedia('(forced-colors: active)').matches) return null;
+  const css = getComputedStyle(document.documentElement);
+  const num = (name: string) => parseFloat(css.getPropertyValue(name));
+  const shared = { flow: num('--band-flow-at'), mist: num('--band-mist-at'), open: num('--open-mist-at') };
+  if (!Object.values(shared).every(Number.isFinite)) return null;
+  return SCROLL_MAP.map((p) => ({
+    flow: num(`--band-flow-at-${p.still}`) || shared.flow,
+    mist: num(`--band-mist-at-${p.still}`) || shared.mist,
+    open: num(`--open-mist-at-${p.still}`) || shared.open,
+  }));
+}
+const theMist = () => document.querySelector<HTMLElement>('.band__mist');
+const clearMist = () => {
+  const el = theMist();
+  if (!el) return;
+  for (const v of MIST_VARS) el.style.removeProperty(v);
+  el.style.removeProperty('translate');
+};
+
+/**
+ * THE PAPER over the painting's foot (styles/band.css --paper-wash-*) is laid by each place's page: how strong, and
+ * from how far above its opening. Under the hand it is the painting's, not the words': one place's gives way to the
+ * next's as the scroll goes there, each going into the mist with the distance as the words do, so the page that
+ * comes in finds its own paper laid.
+ */
+interface Wash {
+  paint: string;
+  rise: string;
+}
+function washes(): Wash[] | null {
+  const css = getComputedStyle(document.documentElement);
+  const has = (name: string) => css.getPropertyValue(name).trim() !== '';
+  if (!has('--paper-wash')) return null;
+  return SCROLL_MAP.map((p) => ({
+    paint: has(`--paper-wash-${p.still}`) ? `var(--paper-wash-${p.still})` : 'var(--paper-wash)',
+    rise: has(`--paper-wash-rise-${p.still}`) ? `var(--paper-wash-rise-${p.still})` : 'var(--paper-wash-rise)',
+  }));
+}
+const WASH_VARS = ['a', 'b'].flatMap((s) => ['', '-top', '-ink'].map((k) => `--pull-wash-${s}${k}`));
+const clearWash = () => {
+  const html = document.documentElement;
+  html.classList.remove('is-washing');
+  for (const v of WASH_VARS) html.style.removeProperty(v);
+};
+
+/** How much of the page's ink is left with the painting `d` places from its place: into the mist by half-way. */
+const inkAt = (d: number) => {
+  const away = Math.min(1, Math.abs(d) / 0.5);
+  return 1 - 0.72 * away * away * (3 - 2 * away);
+};
 
 const theBand = () => document.querySelector<HTMLElement>('.band');
 /** The band's own sideways rest (CSS px): a pointer lying on the painting gives it a hair west (styles/band.css). */
@@ -148,17 +215,76 @@ function engineSurface(land: LandscapeHandle, origin: number, base: number): Sur
   const share = waterShare();
   const heights = bandHeights(box.height);
   const here = heights?.[origin] ?? box.height;
-  /** How far the band is carried up (CSS px, never down) with the scroll at `at`. */
-  const rise = (at: number) => {
-    if (!heights) return 0;
+  /** Between which two places the scroll stands at `at`, and how far from the first (eased as framings blend). */
+  const leg = (at: number): [number, number] => {
     const a = Math.min(LAST, Math.max(0, at));
     const k = Math.min(LAST - 1, Math.floor(a));
     const f = a - k;
-    const h = heights[k]! + (heights[k + 1]! - heights[k]!) * f * f * (3 - 2 * f);
+    return [k, f * f * (3 - 2 * f)];
+  };
+  /** How far the band is carried up (CSS px, never down) with the scroll at `at`. */
+  const rise = (at: number) => {
+    if (!heights) return 0;
+    const [k, w] = leg(at);
+    const h = heights[k]! + (heights[k + 1]! - heights[k]!) * w;
     return Math.min(0, (h - here) * share);
+  };
+  // The mist: each place's, in CSS px, and where the band will stand when that place's page comes in (up, where it
+  // then eases down to the place's line: easeWater).
+  const shares = heights ? mistShares() : null;
+  const extra = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--band-extra')) || 0;
+  const mists =
+    heights && shares
+      ? heights.map((h, i) => ({
+          h,
+          mist: shares[i]!.mist * h,
+          sea: extra * h,
+          flow: shares[i]!.flow * h,
+          open: shares[i]!.open * h,
+          from: Math.min(0, (here - h) * share),
+        }))
+      : null;
+  const mistEl = theMist();
+  // (the places share one sky here, a short window: the mist has nowhere to go)
+  const one =
+    !mists || mists.every((m) => ['h', 'mist', 'flow', 'open'].every((k) => m[k as 'h'] === mists[0]![k as 'h']));
+  const mistAt = (at: number) => {
+    if (one || !mistEl) return;
+    const [k, w] = leg(at);
+    const a = mists![k]!;
+    const b = mists![k + 1]!;
+    const mix = (p: number, q: number) => (p + (q - p) * w).toFixed(2) + 'px';
+    mistEl.style.setProperty('--band-h', mix(a.h, b.h));
+    mistEl.style.setProperty('--band-mist', mix(a.mist, b.mist));
+    mistEl.style.setProperty('--band-sea', mix(a.sea, b.sea));
+    mistEl.style.setProperty('--band-flow', mix(a.flow, b.flow));
+    mistEl.style.setProperty('--open-mist', mix(a.open, b.open));
+    // (in the band's own frame: the band is carried up by `rise`, the mist stands where the next page will have it)
+    const y = a.from + (b.from - a.from) * w - rise(at);
+    mistEl.style.translate = `0 ${y.toFixed(2)}px`;
+  };
+  const wash = mists ? washes() : null;
+  const html = document.documentElement;
+  let washed = -1; // (the leg whose two papers are laid)
+  const washAt = (at: number) => {
+    if (!wash) return;
+    const [k, w] = leg(at);
+    const a = Math.min(LAST, Math.max(0, at));
+    const lay = (side: 'a' | 'b', i: number, ink: number) => {
+      if (washed !== k) {
+        html.style.setProperty(`--pull-wash-${side}`, wash[i]!.paint);
+        html.style.setProperty(`--pull-wash-${side}-top`, `calc(${mists![i]!.flow.toFixed(2)}px - ${wash[i]!.rise})`);
+      }
+      html.style.setProperty(`--pull-wash-${side}-ink`, ink.toFixed(3));
+    };
+    lay('a', k, (1 - w) * inkAt(a - k));
+    lay('b', k + 1, w * inkAt(k + 1 - a));
+    washed = k;
+    html.classList.add('is-washing');
   };
   return {
     scale,
+    tail: true,
     leftAt: blend(offs),
     water: (at) => box.height * share + rise(at),
     show(at) {
@@ -167,6 +293,8 @@ function engineSurface(land: LandscapeHandle, origin: number, base: number): Sur
       const on = Math.min(LAST + MOST_GIVE, Math.max(0, at));
       land.hold(on);
       setBand(base - (at - on) * scale, rise(at));
+      mistAt(at);
+      washAt(at);
     },
     // (settled on a place: the band keeps its line until that place's page is in)
     land() {},
@@ -180,6 +308,7 @@ function stripSurface(from: PageId, base: number): Surface | null {
   if (!strip) return null;
   return {
     scale: strip.scale,
+    tail: false,
     leftAt: strip.leftAt,
     // (the strip finds the new page's waterline by itself: styles/band.css)
     water: () => 0,
@@ -218,9 +347,8 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
   let arriving = false;
   let base = 0; // the band's sideways rest when it was taken (CSS px)
   let water = 0; // where a pull that brings a page left the river's waterline (CSS px down the window)
-  let sky = 0; // and the height of the band's box on the page it left
-  let plated = false; // and whether the stage's plates stood then
-  let unhold: (() => void) | null = null; // the band's box, held for the frames after a page came in by the hand
+  let shown = 0; // where the painting was last shown (places)
+  let tail: { at: number; to: number; scale: number; clock: number; raf: number } | null = null;
   let late: ReturnType<typeof setTimeout> | 0 = 0;
   // the hand
   let pointer: { id: number; x: number; y: number; touch: boolean; grip: HTMLElement } | null = null;
@@ -235,18 +363,44 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     return place && place.stretch === stretch ? stretch : -1;
   };
 
-  const paint = () => {
-    surface?.show(scroll.at);
-    showMark(scroll.at);
+  const paint = (at = scroll.at) => {
+    shown = at;
+    surface?.show(at);
+    showMark(at);
     // (the page's own words go into the mist as the painting leaves their place)
-    const away = Math.min(1, Math.abs(scroll.at - origin) / 0.5);
-    html.style.setProperty('--pull-ink', (1 - 0.72 * away * away * (3 - 2 * away)).toFixed(3));
-    html.style.setProperty('--pull-at', scroll.at.toFixed(4));
+    html.style.setProperty('--pull-ink', inkAt(at - origin).toFixed(3));
+    html.style.setProperty('--pull-at', at.toFixed(4));
+  };
+
+  /**
+   * THE TAIL. The law puts the scroll exactly on its place once it is close and slow (scroll-law.ts NEAR, SLOW),
+   * which on a laptop can be a few pixels short of it, and the page comes at that moment. The painting is not
+   * snapped those pixels: the camera goes on the last of the way as it was going, eased out over a few frames,
+   * while the page comes in under it. Then nothing runs.
+   */
+  const TAIL_MS = 60;
+  const endTail = (seat = false) => {
+    const t = tail;
+    if (!t) return;
+    tail = null;
+    cancelAnimationFrame(t.raf);
+    if (seat) landscape.get()?.hold(t.to);
+    if (html.dataset.pull === 'seating') delete html.dataset.pull;
+  };
+  const tailStep = (now: number) => {
+    const t = tail;
+    if (!t) return;
+    t.at = t.to + (t.at - t.to) * Math.exp(-(t.clock ? now - t.clock : 1000 / 60) / TAIL_MS);
+    t.clock = now;
+    if (Math.abs(t.at - t.to) * t.scale < 0.2) return endTail(true);
+    landscape.get()?.hold(t.at);
+    t.raf = requestAnimationFrame(tailStep);
   };
 
   const clear = () => {
     const band = theBand();
-    unhold?.();
+    clearMist();
+    clearWash();
     // The band goes back to the page's own line at once, while nothing eases; only its sideways rest under a
     // pointer is eased, by the styles, once the pull is over.
     const held = !!band?.style.translate;
@@ -289,8 +443,6 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     const place = SCROLL_MAP[to]!;
     arriving = true;
     water = surface?.water(to) ?? 0;
-    sky = water ? anchorHeight() : 0;
-    plated = html.dataset.plates === 'on';
     surface?.land(place.still);
     surface = null;
     grabbed = null;
@@ -303,9 +455,18 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
 
   const frame = (now: number) => {
     raf = 0;
+    const dt = clock ? now - clock : 1000 / 60;
     if (scroll.mode === 'free') {
-      scroll = advance(scroll, clock ? (now - clock) / 1000 : 0);
+      scroll = advance(scroll, clock ? dt / 1000 : 0);
       clock = now;
+    }
+    if (scroll.mode === 'rest' && surface?.tail && Math.abs(shown - scroll.at) * surface.scale > 0.5) {
+      // (seated a few pixels short: the painting goes on the last of the way by itself, the page comes now)
+      const to = scroll.at;
+      tail = { at: to + (shown - to) * Math.exp(-dt / TAIL_MS), to, scale: surface.scale, clock: now, raf: 0 };
+      paint(tail.at);
+      tail.raf = requestAnimationFrame(tailStep);
+      return finish();
     }
     paint();
     if (scroll.mode === 'rest') return finish();
@@ -318,6 +479,7 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
   const begin = (x: number): boolean => {
     const from = page();
     if (!from || arriving || busy() || quiet()) return false;
+    endTail(true);
     if (!surface) {
       const land = landscape.get();
       base = bandRest();
@@ -436,6 +598,8 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     const was = origin;
     origin = here();
     const came = arriving && origin !== was;
+    // (the painting goes on the last of its way under the new page; anything else puts it on its place now)
+    if (!came || quiet()) endTail(true);
     if (arriving && !came && origin >= 0) {
       // (its page never came: the painting goes back to the page on show)
       dropGrip();
@@ -443,37 +607,18 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
       if (canPan(land)) land!.hold(origin);
     }
     const line = came && !quiet() ? water : 0;
-    const before = sky;
     water = 0;
-    sky = 0;
     arriving = false;
     scroll = rest(origin < 0 ? 0 : origin, LAST);
     restMark();
     clear();
-    if (!line) return;
-    easeWater(line, base);
-    // The page is in, with its own sky, and the stage has painted for it at once, but into the picture's old
-    // box: that box takes its new size when the stage's plates are developed again, a frame or two on. Until
-    // then the band is drawn at the old box's height, so the picture is never squeezed.
-    const band = theBand();
-    const now = anchorHeight();
-    if (!band || !plated || !before || !now || before === now || html.dataset.plates === 'on') return;
-    band.style.scale = `1 ${(before / now).toFixed(5)}`;
-    const watch = new MutationObserver(() => {
-      if (html.dataset.plates === 'on') unhold?.();
-    });
-    const timer = setTimeout(() => unhold?.(), 300);
-    unhold = () => {
-      unhold = null;
-      watch.disconnect();
-      clearTimeout(timer);
-      band.style.removeProperty('scale');
-    };
-    watch.observe(html, { attributes: true, attributeFilter: ['data-plates'] });
+    if (tail) html.dataset.pull = 'seating';
+    if (line) easeWater(line, base);
   }
 
   const cancel = () => {
     if (arriving) return;
+    endTail(true);
     pointer = null;
     if (!surface && scroll.mode === 'rest') return;
     scroll = settled(scroll);
@@ -495,6 +640,7 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     unbind() {
       cancel();
       stop();
+      endTail();
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
