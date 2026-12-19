@@ -45,35 +45,36 @@
   },
   "sweep": {
     "w": 1240,
-    "h": 142,
+    "h": 210,
     "sheet": {
-      "w": 1360,
-      "h": 236,
-      "x": 60,
-      "y": 64
+      "w": 1560,
+      "h": 304,
+      "x": 160,
+      "y": 70
     },
-    "ms": 3150,
-    "tip": 1600,
-    "tau": 1050,
-    "dry": 1300,
+    "ms": 3000,
+    "tip": 1500,
+    "tau": 1000,
+    "dry": 1200,
     "dryWash": 500,
-    "cut": "3183158c",
+    "read": "xiāo yáo",
+    "cut": "287f9038",
     "files": [
       {
-        "name": "sweep-1360.webp",
-        "width": 1360,
-        "height": 236
+        "name": "sweep-1560.webp",
+        "width": 1560,
+        "height": 304
       },
       {
-        "name": "sweep-2720.webp",
-        "width": 2720,
-        "height": 472
+        "name": "sweep-3120.webp",
+        "width": 3120,
+        "height": 608
       }
     ],
     "field": {
       "name": "sweep-field.png",
-      "width": 680,
-      "height": 118
+      "width": 780,
+      "height": 152
     }
   }
 }
