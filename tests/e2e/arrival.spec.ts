@@ -186,18 +186,39 @@ function steps(list: { ms: number; change: number }[], from: number, to: number)
   });
 }
 
-/** A flick across the painting: the pointer laid on it first (its slight give settled), then a hand's quick pull. */
+/**
+ * A flick across the painting: the pointer laid on it first (its slight give settled), then a hand's quick pull, 320
+ * px in 64 ms and let go at once. The moves are sent a few ms apart, so an idle machine takes them one by one as
+ * before; and each carries the time the hand made it, so a busy machine that delivers them late, or several in one
+ * frame as one move, still gives the law this flick (it once read such a flick as a hand at rest, and no page came).
+ * The whole of it is shorter than the hand's last moves the law reads its speed over (pull.ts RECENT), so the press
+ * and the last move always lie inside.
+ */
 async function flick(page: Page) {
   const x = LAPTOP.width * 0.55;
   const y = LAPTOP.height * 0.34;
   await page.mouse.move(x, y);
   await page.waitForTimeout(700);
-  await page.mouse.down();
+  const cdp = await page.context().newCDPSession(page);
+  // (stamped a little in the past, so no event is dated after the moment it is sent)
+  const t0 = Date.now() / 1000 - 0.1;
+  const send = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', px: number, ms: number) =>
+    cdp.send('Input.dispatchMouseEvent', {
+      type,
+      x: px,
+      y,
+      button: 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount: 1,
+      timestamp: t0 + ms / 1000,
+    });
+  await send('mousePressed', x, 0);
   for (let i = 1; i <= 8; i++) {
-    await page.mouse.move(x - 40 * i, y);
+    await send('mouseMoved', x - 40 * i, 8 * i);
     await page.waitForTimeout(8);
   }
-  await page.mouse.up();
+  await send('mouseReleased', x - 320, 68);
+  await cdp.detach();
 }
 
 const report = (list: { ms: number; change: number }[], rec: Arrival) =>
@@ -205,6 +226,9 @@ const report = (list: { ms: number; change: number }[], rec: Arrival) =>
 
 test.describe('a page arrives, and the painting does not flicker', () => {
   test.use({ viewport: LAPTOP, deviceScaleFactor: 2 });
+  // (one recording at a time: four painting and recording at once on one GPU fall behind, and their frames show
+  // steps no reader's single window has)
+  test.describe.configure({ mode: 'default' });
 
   for (const [from, to] of [
     ['/', '/about/'],
