@@ -663,31 +663,21 @@ body:has(> main:is([data-page='work'], [data-page='resume'])) .band-veil {
     animation-timeline: scroll(root block);
     animation-range: 0px min(100%, var(--band-run));
   }
+  /* (gone before his name, rising with the page, reaches the script's foot: the name stands a little higher in
+     the painting's foot than it did, as on every place) */
   html:not(.is-still) .inscription {
-    animation-range-end: calc(var(--band-run) * 0.39);
+    animation-range-end: calc(var(--band-run) * 0.32);
   }
-  /* (each place's paper over the painting's foot, by name: the page on show lays its own, and the pull lays its
-     neighbours' before their pages are in: features/navigation/pull.ts) */
+  /* (the paper over the painting's foot: one on the six places, so the foot of the painting is the same picture
+     on every page; the pull lays it as the scroll goes: features/navigation/pull.ts) */
   :root {
     --paper-wash: linear-gradient(
       transparent,
-      rgb(248 248 243 / 0.78) 20svh,
-      rgb(248 248 243 / 0.78) 36svh,
-      rgb(248 248 243 / 0.17) 70svh
+      rgb(248 248 243 / 0.84) 14svh,
+      rgb(248 248 243 / 0.86) 44svh,
+      rgb(248 248 243 / 0.19) 79svh
     );
-    --paper-wash-rise: 19svh;
-    --paper-wash-work: linear-gradient(
-      transparent,
-      rgb(248 248 243 / 0.84) 19svh,
-      rgb(248 248 243 / 0.86) 49svh,
-      rgb(248 248 243 / 0.19) 84svh
-    );
-    --paper-wash-resume: var(--paper-wash-work);
-    --paper-wash-home:
-      radial-gradient(ellipse 47vw 26svh at 12% 39svh, rgb(248 248 243 / 0.97) 24%, transparent),
-      radial-gradient(ellipse 46vw 18svh at 80% 58svh, rgb(248 248 243 / 0.96) 31%, transparent),
-      linear-gradient(transparent 13svh, rgb(248 248 243 / 0.23) 32svh, rgb(248 248 243 / 0.4) 48svh, transparent 75svh);
-    --paper-wash-rise-home: 32svh;
+    --paper-wash-rise: 14svh;
   }
   html:not(.is-still) main::before {
     content: '';
@@ -696,13 +686,6 @@ body:has(> main:is([data-page='work'], [data-page='resume'])) .band-veil {
     inset: calc(var(--band-flow) - var(--paper-wash-rise)) 0 0;
     pointer-events: none;
     background: var(--paper-wash);
-  }
-  html:not(.is-still) main:is([data-page='work'], [data-page='resume'])::before {
-    background: var(--paper-wash-work);
-  }
-  html:not(.is-still) main[data-page='home']::before {
-    inset-block-start: calc(var(--band-flow) - var(--paper-wash-rise-home));
-    background: var(--paper-wash-home);
   }
   /* The colophon shares the last screen with all eight leaves closed. */
   html:not(.is-still) main[data-page='home'] {

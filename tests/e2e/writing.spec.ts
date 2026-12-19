@@ -30,7 +30,8 @@ for (const viewport of [{ width: 1440, height: 900 }, PHONE.viewport, { width: 3
     await expect(main.locator('figure button[aria-haspopup="dialog"]')).toHaveCount(
       expected.filter((e) => e.picture).length,
     );
-    if (samples) await expect(main.locator('header small')).toHaveText('Sample entries');
+    // (said in the page's line, beside its title: components/page/Opening)
+    if (samples) await expect(main.locator('header .open__line')).toHaveText('Sample entries');
     const months = [...new Set(expected.map((p) => p.date.slice(0, 7)))];
     expect(
       await main.locator('h2 time').evaluateAll((nodes) => nodes.map((el) => el.getAttribute('datetime'))),

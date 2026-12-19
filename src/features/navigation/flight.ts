@@ -308,6 +308,16 @@ export function placeLefts(): number[] | null {
   return lefts.every((u) => typeof u === 'number') ? (lefts as number[]) : null;
 }
 
+/** How far west the strip goes between two places' views (CSS px), where a flight between them can be flown. */
+export function flightSpan(from: PageId, to: PageId): number | null {
+  const img = box?.firstElementChild as HTMLElement | null;
+  const a = view(from);
+  const b = view(to);
+  if (!T || !box?.isConnected || !img || !ready || !a || !b || a.k !== 1 || b.k !== 1) return null;
+  const s = img.offsetWidth / (T.to - T.from);
+  return s > 0 ? (b.u - a.u) * s : null;
+}
+
 let held: { drop(): void } | null = null;
 export const dropGrip = () => held?.drop();
 

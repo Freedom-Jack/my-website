@@ -2,6 +2,7 @@ import { home } from '@content/pages/home';
 import { coverChoice, interests } from '@content/personal';
 import { site } from '@content/site';
 import { Inscription } from '@/components/page/Inscription';
+import { Opening } from '@/components/page/Opening';
 import { PageMain } from '@/components/page/PageMain';
 import { Inline } from '@/lib/inline';
 import { monthYear } from '@/lib/dates';
@@ -26,12 +27,7 @@ export function HomePage() {
     <PageMain page="home" ld={[websiteLd(), profilePageLd()]}>
       <Inscription place="home" />
       <div className={`folio ${styles.front}`}>
-        <header className={styles.opening}>
-          <h1 id="name">{site.name}</h1>
-          <p className={styles.interests}>
-            <Inline text={interests} />
-          </p>
-        </header>
+        <Opening id="name" name={site.name} line={[<Inline key="interests" text={interests} />]} />
         <section className={styles.collection} aria-labelledby="games-title">
           <GameShelf
             note={coverChoice}

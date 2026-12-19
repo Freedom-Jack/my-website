@@ -1,5 +1,5 @@
 /* THE MOORINGS (features/projects/Moorings.tsx): Work's open projects as one object.
-     .moor      the object: the page's opening, the names under it, the open leaf beside both
+     .moor      the object, under the page's opening: the names, the open leaf beside them
      .index     every project by name, in one column on the paper; the header's stroke lies under the open one
                 and travels between them. The river they are moored on is the painting's own, behind the page:
                 it rides along the town's waterfront as the stroke goes (styles/band.css THE RIDE)
@@ -9,31 +9,14 @@
 .moor {
   display: grid;
   grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
   column-gap: clamp(1.25rem, 2.6vw, 2.75rem);
   padding-bottom: clamp(2.25rem, 4.2vw, 4.25rem);
 }
 
-/* ---------- the page's opening, over the names ---------- */
-.moor > :global(.opening) {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin-bottom: 0;
-}
-.moor > :global(.opening) > p {
-  font-size: clamp(1.25rem, 1.59vw, 1.5rem);
-  line-height: 1.28;
-}
-
 /* ---------- the names ---------- */
 .index {
-  grid-area: 2 / 1;
+  grid-area: 1 / 1;
   position: relative;
-  padding-top: clamp(1.5rem, 3.4vw, 3.25rem);
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -140,7 +123,7 @@
 
 /* ---------- the leaves ---------- */
 .leaves {
-  grid-area: 1 / 2 / span 2;
+  grid-area: 1 / 2;
   min-width: 0;
   align-self: start;
 }
@@ -237,8 +220,7 @@
     grid-template-rows: auto;
   }
   .index {
-    grid-area: 2 / 1;
-    padding-top: 0.5rem;
+    grid-area: 1 / 1;
     cursor: auto;
   }
   :global(html:not(.js)) .index {
@@ -263,7 +245,7 @@
     flex: none;
   }
   .leaves {
-    grid-area: 3 / 1;
+    grid-area: 2 / 1;
     margin-top: 1rem;
   }
   .plate {
@@ -271,16 +253,6 @@
   }
 }
 @media (max-width: 40rem) {
-  .moor > :global(.opening) {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 0.875rem clamp(0.625rem, 4.5vw, 1.875rem);
-  }
-  .moor > :global(.opening) > p {
-    font-size: clamp(1.125rem, 4.95vw, 1.5rem);
-    justify-self: end;
-    line-height: 1.22;
-  }
   .leaf {
     --leaf-pad: 0.875rem;
     --foot: 0.75rem;
@@ -314,15 +286,6 @@
   }
 }
 @media (max-width: 22.5rem) {
-  .moor > :global(.opening) {
-    column-gap: 0.625rem;
-  }
-  .moor > :global(.opening) h1 {
-    font-size: var(--display-size);
-  }
-  .moor > :global(.opening) > p {
-    font-size: 1rem;
-  }
   .index a {
     column-gap: 0.75rem;
   }

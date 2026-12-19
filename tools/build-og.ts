@@ -85,10 +85,6 @@ interface Words {
   signature: string;
 }
 
-function pageHeading(place: Place, label: string | undefined) {
-  return place === 'resume' ? site.name : label;
-}
-
 /** Use just the page heading and, for an old case, its archive label. No personal prose, role or results. */
 function inscription(c: Card, html: string): Words {
   const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '';
@@ -101,12 +97,10 @@ function inscription(c: Card, html: string): Words {
       throw new Error(`${c.route}: missing archive warning`);
     return { title, under, signature: '' };
   }
-  // The résumé opens with the person's name on screen and on paper. Its card keeps
-  // the navigation label as its title and the name as the signature, just once.
+  // Each place's page is named by its heading (components/page/Opening): the header's own word, and on Home
+  // his name. The card takes that as its title, with the name as the signature, just once.
   const label = c.place === 'home' ? site.name : site.nav.find((p) => p.href === c.route)?.label;
-  const heading = pageHeading(c.place, label);
-  if (!label || title !== heading)
-    throw new Error(`${c.route}: expected the page heading "${heading}", got "${title}"`);
+  if (!label || title !== label) throw new Error(`${c.route}: expected the page heading "${label}", got "${title}"`);
   return { title: label, under, signature: c.place === 'home' ? '' : site.name };
 }
 
@@ -185,7 +179,7 @@ async function compose(page: Page, c: Card, w: Words) {
     css: CSS,
     place: c.place,
     words: w,
-    expected: pageHeading(c.place, w.title),
+    expected: w.title,
     src: still(c.place),
     label: work.archive.label,
   };

@@ -1,12 +1,3 @@
-.title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.9rem;
-  flex-wrap: wrap;
-  margin-block-end: clamp(1.5rem, 2vw, 2rem);
-}
-.title small,
 .date small {
   color: var(--ink-3);
   font: 400 var(--caption)/1.4 var(--font-text);
@@ -221,9 +212,6 @@
   }
 }
 @media (max-width: 40rem) {
-  .title {
-    margin-bottom: 1.4375rem;
-  }
   .month {
     --date-width: 2.375rem;
     display: block;

@@ -1,6 +1,7 @@
 import { about } from '@content/pages/about';
 import { inscriptions } from '@content/inscriptions';
 import { Surname } from '@/components/page/Inscription';
+import { Opening } from '@/components/page/Opening';
 import { PageMain } from '@/components/page/PageMain';
 import { Seal } from '@/components/ui/Seal';
 import styles from './about.module.css';
@@ -87,14 +88,12 @@ export function AboutPage() {
   return (
     <PageMain page="about">
       <div className={`folio ${styles.intro}`}>
-        <header className={styles.head}>
-          <h1 className="folio-label" id="about-title">
-            {about.title}
-          </h1>
-          <p>
-            <Name line={about.hello[0]!} /> <i>{about.hello[1]}</i>
-          </p>
-        </header>
+        <Opening
+          id="about-title"
+          name={about.title}
+          line={[<Name key="name" line={about.hello[0]!} />, about.hello[1]]}
+          className={styles.head}
+        />
         <p className={styles.copy}>{[outside.line, outside.game, outside.invite].filter(Boolean).join(' ')}</p>
         <Signature />
       </div>

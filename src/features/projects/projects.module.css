@@ -1,32 +1,8 @@
-/* Work's projects: the page's opening, a project's words and ways out, its drawing with the labels, keys and
+/* Work's projects: a project's words and ways out, its drawing with the labels, keys and
    Replay, and the essays under them. How the projects stand together (the river, the moorings, the open leaf) is
    moorings.module.css. */
-.opening .ask {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32em;
-  min-height: 2.75rem;
-  margin: -0.56rem 0 -0.375rem 0.7em;
-  color: var(--indigo);
-  text-underline-offset: 0.22em;
-  text-decoration-thickness: 1px;
-}
-.opening .ask svg {
-  width: 0.74em;
-  height: 0.74em;
+.ask svg {
   rotate: 90deg;
-}
-@media print {
-  .opening .ask {
-    display: none;
-  }
-}
-.opening time {
-  display: block;
-  font: 400 var(--caption)/1.45 var(--font-text);
-  color: var(--ink-2);
-  letter-spacing: 0.015em;
-  margin-top: 0.375rem;
 }
 .facts,
 .plate figcaption {
@@ -208,10 +184,6 @@
   }
 }
 @media (max-width: 40rem) {
-  .opening time {
-    margin-top: 0.25rem;
-    line-height: 1.22;
-  }
   .actions {
     margin-top: 0.25rem;
   }
@@ -232,11 +204,6 @@
   }
   .essays summary::after {
     grid-area: 1 / 2 / span 2;
-  }
-}
-@media (max-width: 22.5rem) {
-  .opening .ask {
-    margin-left: 0.55em;
   }
 }
 

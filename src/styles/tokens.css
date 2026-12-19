@@ -209,12 +209,21 @@
     --tail-space: 2.5rem;
   }
 }
-/* A common horizon along the river. Give the lake and ferry more sky
-   than the bridge. Detail pages keep their closer framing. */
+/* ONE PLACE. The six places share one opening (components/page/Opening, styles/opening.css): on all six the
+   painting has one height, one horizon and one foot of mist, at every window size, so the eye's line does not
+   move when a page arrives and the page's title stands where the last one stood. The pull reads the same numbers
+   (features/navigation/pull.ts). Detail pages keep their closer framing. */
 @media screen and (min-height: 35.01rem) {
+  :root {
+    --band-target-place: min(53vw, 78svh);
+    --band-flow-at: 0.9;
+    --band-mist-at: 0.19;
+    --open-mist-at: 0.105;
+  }
   :root:has(
     > body
       > main:is(
+        [data-page='home'],
         [data-page='about'],
         [data-page='work'],
         [data-page='writing'],
@@ -222,48 +231,14 @@
         [data-page='contact']
       )
   ) {
+    --band-target: var(--band-target-place);
     --band-flow: calc(var(--band-h) * var(--band-flow-at));
     --band-mist: calc(var(--band-h) * var(--band-mist-at));
     --open-mist: calc(var(--band-h) * var(--open-mist-at));
   }
-  /* Each place's own sky, by name: the page on show takes its own, and the pull reads its neighbours' before
-     their pages are in (features/navigation/pull.ts). So too the mist at its foot, a share of that sky. */
-  :root {
-    --band-flow-at: 0.942;
-    --band-mist-at: 0.19;
-    --open-mist-at: 0.1;
-    --band-flow-at-home: 0.925;
-    --band-mist-at-home: 0.215;
-    --open-mist-at-home: 0.075;
-    --band-target-home: 84svh;
-    --band-target-about: min(53vw, 77svh);
-    --band-target-work: min(48vw, 72svh);
-    --band-target-writing: min(56vw, 79svh);
-    --band-target-resume: min(49vw, 74svh);
-    --band-target-contact: min(53vw, 80svh);
-  }
-  :root:has(> body > main[data-page='about']) {
-    --band-target: var(--band-target-about);
-  }
-  :root:has(> body > main[data-page='work']) {
-    --band-target: var(--band-target-work);
-  }
-  :root:has(> body > main[data-page='writing']) {
-    --band-target: var(--band-target-writing);
-  }
-  :root:has(> body > main[data-page='resume']) {
-    --band-target: var(--band-target-resume);
-  }
-  :root:has(> body > main[data-page='contact']) {
-    --band-target: var(--band-target-contact);
-  }
-  /* The signature sits in the mist. The distance to the paper is
-     independent of both the height of the painting and the collection. */
+  /* Home's own is how it is read, never how it opens: its mountain goes into the paper over three quarters of a
+     window, under a slightly lighter veil. */
   :root:has(> body > main[data-page='home']) {
-    --band-target: var(--band-target-home);
-    --band-flow: calc(var(--band-h) * var(--band-flow-at-home));
-    --band-mist: calc(var(--band-h) * var(--band-mist-at-home));
-    --open-mist: calc(var(--band-h) * var(--open-mist-at-home));
     --band-run: 76svh;
     --band-veil: 0.87;
   }
@@ -274,16 +249,25 @@
   }
 }
 @media screen and (max-width: 74.99rem) and (min-height: 35.01rem) {
+  :root {
+    --band-target-place: min(62vw, 76svh);
+  }
   :root:has(> body > main[data-page='home']) {
-    --band-target: min(75vw, 81svh);
-    --band-flow: calc(var(--band-h) * 0.955);
     --band-run: min(68svh, 78vw);
   }
 }
-@media screen and (max-width: 59.99rem) and (min-height: 35.01rem) {
+/* (narrower than a small laptop the opening is not lifted: its title stands right under the painting) */
+@media screen and (max-width: 61.99rem) and (min-height: 35.01rem) {
+  :root {
+    --band-target-place: min(70vw, 70svh);
+    --band-flow-at: 0.965;
+  }
+}
+@media screen and (max-width: 32.5rem) and (min-height: 35.01rem) {
   :root:has(
     > body
       > main:is(
+        [data-page='home'],
         [data-page='about'],
         [data-page='work'],
         [data-page='writing'],
@@ -291,13 +275,18 @@
         [data-page='contact']
       )
   ) {
-    --band-target: min(68vw, 68svh);
+    --band-scale: 115vw;
+    --band-water: 0.64;
   }
 }
 @media screen and (max-width: 32.5rem) and (max-aspect-ratio: 8/13) and (min-height: 35.01rem) {
+  :root {
+    --band-target-place: min(128vw, 59svh);
+  }
   :root:has(
     > body
       > main:is(
+        [data-page='home'],
         [data-page='about'],
         [data-page='work'],
         [data-page='writing'],
@@ -306,16 +295,9 @@
       )
   ) {
     --band-scale: 217vw;
-    --band-water: 0.682;
-    --band-target: min(110vw, 49svh);
-  }
-  :root:has(> body > main:is([data-page='writing'], [data-page='about'], [data-page='contact'])) {
-    --band-target: min(116vw, 53svh);
+    --band-water: 0.69;
   }
   :root:has(> body > main[data-page='home']) {
-    --band-scale: 217vw;
-    --band-target: min(139vw, 65svh);
-    --band-water: 0.695;
     --band-run: min(55svh, 117vw);
   }
 }
