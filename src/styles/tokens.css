@@ -219,13 +219,19 @@
         [data-page='contact']
       )
   ) {
-    --band-flow: calc(var(--band-h) * 0.942);
-    --band-mist: calc(var(--band-h) * 0.19);
-    --open-mist: calc(var(--band-h) * 0.1);
+    --band-flow: calc(var(--band-h) * var(--band-flow-at));
+    --band-mist: calc(var(--band-h) * var(--band-mist-at));
+    --open-mist: calc(var(--band-h) * var(--open-mist-at));
   }
   /* Each place's own sky, by name: the page on show takes its own, and the pull reads its neighbours' before
-     their pages are in (features/navigation/pull.ts). */
+     their pages are in (features/navigation/pull.ts). So too the mist at its foot, a share of that sky. */
   :root {
+    --band-flow-at: 0.942;
+    --band-mist-at: 0.19;
+    --open-mist-at: 0.1;
+    --band-flow-at-home: 0.925;
+    --band-mist-at-home: 0.215;
+    --open-mist-at-home: 0.075;
     --band-target-home: 84svh;
     --band-target-about: min(53vw, 77svh);
     --band-target-work: min(48vw, 72svh);
@@ -252,9 +258,9 @@
      independent of both the height of the painting and the collection. */
   :root:has(> body > main[data-page='home']) {
     --band-target: var(--band-target-home);
-    --band-flow: calc(var(--band-h) * 0.925);
-    --band-mist: calc(var(--band-h) * 0.215);
-    --open-mist: calc(var(--band-h) * 0.075);
+    --band-flow: calc(var(--band-h) * var(--band-flow-at-home));
+    --band-mist: calc(var(--band-h) * var(--band-mist-at-home));
+    --open-mist: calc(var(--band-h) * var(--open-mist-at-home));
     --band-run: 76svh;
     --band-veil: 0.87;
   }

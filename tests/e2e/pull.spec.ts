@@ -55,7 +55,29 @@ const rested = (page: Page) =>
         timeout: 8000,
       },
     )
-    .not.toMatch(/is-pulling|is-marking|held|free|arriving/);
+    .not.toMatch(/is-pulling|is-marking|held|free|arriving|seating/);
+
+/** How far the header's stroke stands from one name toward the next (0 under `from`, 1 under `to`). */
+const strokeShare = (page: Page, from: string, to: string) =>
+  page.evaluate(
+    ([a, b]) => {
+      const mid = (el: Element | null) => {
+        const r = el!.getBoundingClientRect();
+        return r.left + r.width / 2;
+      };
+      const at = mid(document.querySelector('.site-nav__mark'));
+      const x = mid(document.querySelector(`.site-nav a[href='${a}']`));
+      return (at - x) / (mid(document.querySelector(`.site-nav a[href='${b}']`)) - x);
+    },
+    [from, to],
+  );
+
+/** A pressed name, all the way to its page. */
+async function press(page: Page, path: string) {
+  await page.locator(`.site-nav a[href='${path}']`).click();
+  await expect(page).toHaveURL(new RegExp(`${path}$`), { timeout: 10_000 });
+  await rested(page);
+}
 
 test.describe('the painting in the hand, on a laptop with the engine live', () => {
   test.use({ viewport: LAPTOP });
@@ -75,12 +97,14 @@ test.describe('the painting in the hand, on a laptop with the engine live', () =
       expect(Math.sign(held - at)).toBe(east ? 1 : -1);
       await expect(page.locator('html')).toHaveClass(/is-pulling/);
       await expect(page.locator('.site-nav__mark')).toBeVisible();
-      expect(Number(await page.locator('main').evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.9);
+      expect(Number(await page.locator('main > .folio').evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(
+        0.9,
+      );
       await page.mouse.up();
       await rested(page);
       expect(await inkOf(page)).toBe(at);
       await expect(page).toHaveURL(new RegExp(`${route.path}$`));
-      await expect(page.locator('main')).toHaveCSS('opacity', '1');
+      await expect(page.locator('main > .folio')).toHaveCSS('opacity', '1');
       await expect(page.locator(`.site-nav a[href='${route.path}']`)).toHaveAttribute('aria-current', 'page');
     });
   }
@@ -200,6 +224,44 @@ test.describe('the painting in the hand, on a laptop with the engine live', () =
     await rested(page);
     await expect.poll(() => inkOf(page), { timeout: 8000 }).toBe(3);
     await expect(page.locator(".site-nav a[href='/writing/']")).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('after a far name and then another, the stroke goes with the hand from the page it came to', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    await press(page, '/contact/');
+    await press(page, '/work/');
+    await expect.poll(() => inkOf(page), { timeout: 8000 }).toBe(2);
+    await drag(page, -300, { ms: 30 });
+    await page.waitForTimeout(250);
+    const share = await strokeShare(page, '/work/', '/writing/');
+    expect(share, 'the stroke stayed under the name while the painting moved').toBeGreaterThan(0.08);
+    expect(share).toBeLessThan(0.6);
+    await page.mouse.up();
+    await rested(page);
+  });
+
+  test('after Pause motion, a name and Resume motion, the stroke goes with the hand', async ({ page }) => {
+    await open(page, '/');
+    await press(page, '/contact/');
+    const toggle = page.locator('.tail button.still-toggle');
+    await toggle.click();
+    await expect(page.locator('html')).toHaveClass(/is-still/);
+    await press(page, '/work/');
+    await toggle.click();
+    await expect(page.locator('html')).not.toHaveClass(/is-still/);
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(() => inkOf(page), { timeout: 8000 }).toBe(2);
+    await drag(page, -300, { ms: 30 });
+    await page.waitForTimeout(250);
+    await expect(page.locator('html')).toHaveClass(/is-pulling/);
+    const share = await strokeShare(page, '/work/', '/writing/');
+    expect(share, 'the stroke stood under another name while the painting moved').toBeGreaterThan(0.08);
+    expect(share).toBeLessThan(0.6);
+    await page.mouse.up();
+    await rested(page);
   });
 
   test('nothing is left running once it has settled', async ({ page }) => {

@@ -465,15 +465,9 @@ export function Navigation() {
     if (land) {
       // Keep a still-compiling engine at the destination. Its first frame must match the strip that flew there.
       if (kind === 'push' && p?.pulled && canPan(land) && place.stretch === p.dest.stretch) {
-        // The hand has set the camera on this place already. A pan of no length ends the hold as a travel ends:
-        // the place's figures keep their full strength and the stage is measured for the new page.
-        void land.panTo(place.stretch, {
-          duration: 1,
-          ease: 'cubic-out',
-          distance: place.distance,
-          presence: place.presence,
-          cloud: false,
-        });
+        // The hand has set the camera on this place already, and the stage's plates are on show: nothing travels
+        // and nothing is cut, the stage is only measured for the new page (below). Any pan, even one of no length,
+        // takes the plates down for a frame or two and shows the engine's own canvas: the picture flickered so.
       } else if (quiet() || !livePan) cut(land, place);
       else if (kind === 'pop') travel(land, place, { back: true });
       else if (

@@ -634,33 +634,43 @@ body:has(> main:is([data-page='work'], [data-page='resume'])) .band-veil {
   html:not(.is-still) .inscription {
     animation-range-end: calc(var(--band-run) * 0.39);
   }
-  html:not(.is-still) main::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: calc(var(--band-flow) - 19svh) 0 0;
-    pointer-events: none;
-    background: linear-gradient(
+  /* (each place's paper over the painting's foot, by name: the page on show lays its own, and the pull lays its
+     neighbours' before their pages are in: features/navigation/pull.ts) */
+  :root {
+    --paper-wash: linear-gradient(
       transparent,
       rgb(248 248 243 / 0.78) 20svh,
       rgb(248 248 243 / 0.78) 36svh,
       rgb(248 248 243 / 0.17) 70svh
     );
-  }
-  html:not(.is-still) main:is([data-page='work'], [data-page='resume'])::before {
-    background: linear-gradient(
+    --paper-wash-rise: 19svh;
+    --paper-wash-work: linear-gradient(
       transparent,
       rgb(248 248 243 / 0.84) 19svh,
       rgb(248 248 243 / 0.86) 49svh,
       rgb(248 248 243 / 0.19) 84svh
     );
-  }
-  html:not(.is-still) main[data-page='home']::before {
-    inset-block-start: calc(var(--band-flow) - 32svh);
-    background:
+    --paper-wash-resume: var(--paper-wash-work);
+    --paper-wash-home:
       radial-gradient(ellipse 47vw 26svh at 12% 39svh, rgb(248 248 243 / 0.97) 24%, transparent),
       radial-gradient(ellipse 46vw 18svh at 80% 58svh, rgb(248 248 243 / 0.96) 31%, transparent),
       linear-gradient(transparent 13svh, rgb(248 248 243 / 0.23) 32svh, rgb(248 248 243 / 0.4) 48svh, transparent 75svh);
+    --paper-wash-rise-home: 32svh;
+  }
+  html:not(.is-still) main::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--band-flow) - var(--paper-wash-rise)) 0 0;
+    pointer-events: none;
+    background: var(--paper-wash);
+  }
+  html:not(.is-still) main:is([data-page='work'], [data-page='resume'])::before {
+    background: var(--paper-wash-work);
+  }
+  html:not(.is-still) main[data-page='home']::before {
+    inset-block-start: calc(var(--band-flow) - var(--paper-wash-rise-home));
+    background: var(--paper-wash-home);
   }
   /* The colophon shares the last screen with all eight leaves closed. */
   html:not(.is-still) main[data-page='home'] {
@@ -730,8 +740,26 @@ html.is-pulling {
   -webkit-user-select: none;
 }
 /* The page's words do not travel with the painting: they go into the mist as it leaves their place. */
-html.is-pulling main {
+html.is-pulling main > *,
+html.is-pulling main::before {
   opacity: var(--pull-ink, 1);
+}
+/* The paper over the painting's foot is the painting's: on the live stage it goes from place to place with it, one
+   place's giving way to the next's, so the page that comes finds its own paper laid (features/navigation/pull.ts). */
+html.is-pulling.is-washing main::before,
+html.is-pulling.is-washing main::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--pull-wash-a-top) 0 0;
+  pointer-events: none;
+  background: var(--pull-wash-a);
+  opacity: var(--pull-wash-a-ink);
+}
+html.is-pulling.is-washing main::after {
+  inset-block-start: var(--pull-wash-b-top);
+  background: var(--pull-wash-b);
+  opacity: var(--pull-wash-b-ink);
 }
 /* A slight give under a pointer that rests on the painting: the whole band eases a hair west, as paper does
    under a hand laid on it. One translate on the band's own layer, and only while the pointer is there. */
