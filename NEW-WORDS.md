@@ -19,7 +19,9 @@ The public build retains the prior rendering, “Never mind the rain beating thr
 
 > Of the three covers for Wuthering Waves, I kept the one with the Chinese title.
 
-The short line under the name reads “Basketball, Arknights, and very long xianxia novels.”
+Withdrawn on 2026-12-19: the short line under the name, “Basketball, Arknights, and very long xianxia novels.”
+He does not want a phrase or a sentence beside a title. Nothing stands beside his name now; the shelf begins there.
+
 The [games](content/pages/home.ts) and their groups come from the existing collection. Their credits identify the art.
 December 2026 dates the collection. The detail view uses the same credited art. Its opening frame on
 Wuthering Waves shows the title mentioned above. Selecting the game’s name in that sentence opens its cover.
@@ -28,12 +30,14 @@ Wuthering Waves shows the title mentioned above. Selecting the game’s name in 
 
 [The introduction](content/pages/about.ts)
 
-> I’m Qijin Xu. I also go by Jack.
->
 > I read both wuxia and xianxia. I’m on the Chinese servers for Wuthering Waves, Arknights and Azur Promilia.
 
-These words come right under the name, before the calligraphy. The Wuthering Waves cover and its studio credit
-open on Home only.
+These words come first for a keyboard and a screen reader. On a laptop they stand under the calligraphy, which
+begins beside the page’s name; on a phone they follow it. The Wuthering Waves cover and its studio credit open on
+Home only.
+
+Withdrawn on 2026-12-19: the two lines that stood beside the page’s name, “I’m Qijin Xu. I also go by Jack.”
+He does not want a phrase or a sentence beside a title, and his name returns in no other form.
 
 A separate trial closes that paragraph in the local preview only, with no link.
 
@@ -47,6 +51,9 @@ on China’s servers. If you play one too, come find me.” Approve or drop it a
 > Read down the right column, then the left. The last two characters, xú xíng, mean “walk slowly.”
 
 ## Journal
+
+Withdrawn on 2026-12-19: the notice “Sample entries” beside the page’s name. Each sample entry carries the word
+“Draft” by its date.
 
 [Four short entries](content/journal.ts) are examples. Their dates test the page with two entries on one day and
 two separate months. Approve, replace or discard each entry independently, including its date.
@@ -66,9 +73,8 @@ While its entry is a draft, a public build withholds the drawing: its address an
 
 ## Contact
 
-[The invitation](content/pages/contact.ts)
-
-> Tell me what you’re reading. Or just say hello.
+Withdrawn on 2026-12-19: the invitation beside the page’s name, “Tell me what you’re reading. Or just say hello.”
+He does not want a phrase or a sentence beside a title. The address begins there now, with its two ways to use it.
 
 ## Work and Résumé
 

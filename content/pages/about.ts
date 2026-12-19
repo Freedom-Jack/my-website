@@ -1,5 +1,4 @@
 import { reviewing } from '../personal.ts';
-import { site } from '../site.ts';
 import type { PageWords } from './types';
 
 export const about = {
@@ -8,9 +7,6 @@ export const about = {
     description: 'Qijin Xu, also known as Jack. Wuxia and xianxia novels, games and a poem by Su Shi.',
   },
   title: 'About',
-  hello: reviewing
-    ? [`I’m ${site.name}.`, `I also go by ${site.goesBy}.`]
-    : [`${site.name},`, `also known as ${site.goesBy}.`],
   signature: {
     guide: 'Find each mark in Su Shi’s poem.',
     seal: { reading: 'Xu', meaning: 'surname', location: 'In white on the seal below the left column.' },

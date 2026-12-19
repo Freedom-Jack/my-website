@@ -40,12 +40,6 @@ export async function WorkIndex() {
         <Opening
           id="work-title"
           name={work.title}
-          line={[
-            open.live ? work.open.title : work.intro,
-            <time key="read" dateTime={open.read}>
-              {snapshot}
-            </time>,
-          ]}
           ways={
             !open.live && (
               <a data-js-only className={styles.ask} href="#questions-title" aria-label={work.jump}>
@@ -55,14 +49,15 @@ export async function WorkIndex() {
             )
           }
         />
-        {/* The projects as one object: every project by name, and the one the stroke lies at open beside them.
+        {/* The projects as one object: every project by name under the page's name, and the one the stroke lies at
+            open beside them, on the name's line.
             The river they are moored on is the painting's own, which rides along the town as the stroke goes
             (features/projects/Moorings). */}
         <div className={moor.moor}>
           <Moorings
             label={work.intro}
             heading={work.open.title}
-            className={notes && styles.illustrated}
+            className={notes ? `open-rise ${styles.illustrated}` : 'open-rise'}
             items={open.projects.map((p) => ({
               repo: p.repo,
               title: p.title,
@@ -72,6 +67,10 @@ export async function WorkIndex() {
               <ProjectLeaf key={project.repo} project={project} notes={notes?.[index]} />
             ))}
           />
+          {/* when the projects were read: the object's own date, at its foot */}
+          <p className={moor.read}>
+            <time dateTime={open.read}>{snapshot}</time>
+          </p>
         </div>
         <Essays />
         {!open.live && <WorkQuestions snapshot={snapshot} drawings={drawings} />}
@@ -106,7 +105,7 @@ function ProjectLeaf({ project: p, notes }: { project: Project; notes?: DrawingN
       <div className={`${styles.facts} ${moor.where}`}>
         {[p.language, p.since, state(p)].filter(Boolean).join(' · ')}
       </div>
-      <div className={`${styles.actions} ${moor.ways}`}>
+      <div className={`handles ${styles.actions} ${moor.ways}`}>
         {links.map(
           ({ label, url }) =>
             url && (

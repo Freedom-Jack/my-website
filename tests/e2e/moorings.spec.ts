@@ -97,6 +97,15 @@ async function flick(page: Page, dy: number, at = 0.2) {
   await h.lift(x, y + dy, 36);
 }
 
+/** From one name to the next (CSS px): what a pull is measured in. */
+const pitch = (page: Page) =>
+  page.evaluate(() => {
+    const [a, b] = [...document.querySelectorAll('nav[aria-label="Projects"] a')].map(
+      (el) => el.getBoundingClientRect().top,
+    );
+    return b! - a!;
+  });
+
 const rested = async (page: Page, repo: string) => {
   await expect.poll(() => opened(page), { timeout: 5000 }).toEqual({ leaves: [repo], named: [repo], moving: false });
 };
@@ -115,16 +124,11 @@ for (const size of [
       await expect(names(page)).toHaveCount(REPOS.length);
       for (const [i, repo] of REPOS.entries()) await expect(names(page).nth(i)).toHaveAttribute('href', `#row-${repo}`);
       await rested(page, REPOS[0]!);
-      // (the page's title is the opening's, above the object as on every page: the object is the names and the
-      // leaf, read with the names' head under the header)
+      // (the object is the page's first thing: the names stand under the page's title and the leaf begins on the
+      // title's own line. Read with the title under the header, the whole of it is in the window)
       const title = (await page.locator('#work-title').boundingBox())!;
       expect(title.y).toBeGreaterThanOrEqual(0);
       expect(title.y + title.height).toBeLessThanOrEqual(size.height);
-      await page.evaluate(() => {
-        const river = document.querySelector('nav[aria-label="Projects"]')!;
-        const header = document.querySelector('.site-header')!.getBoundingClientRect().bottom;
-        scrollTo({ top: river.getBoundingClientRect().top + scrollY - header - 8, behavior: 'instant' });
-      });
       const boxes = await page.evaluate(() => {
         const box = (sel: string) => {
           const r = document.querySelector(sel)!.getBoundingClientRect();
@@ -144,14 +148,31 @@ for (const size of [
         expect(part.left).toBeGreaterThanOrEqual(0);
         expect(part.right).toBeLessThanOrEqual(size.width);
       }
-      // The names stand beside the leaf, not above it, each large enough to press.
+      // The names stand beside the leaf, under the title, each a row of its own for the pointer (a finger's
+      // row is 44 px: features/projects/moorings.module.css, pointer: coarse).
       expect(boxes.river.right).toBeLessThanOrEqual(boxes.leaf.left);
+      expect(boxes.river.top).toBeGreaterThanOrEqual(title.y + title.height - 24);
+      expect(Math.abs(boxes.leaf.top - title.y)).toBeLessThanOrEqual(4);
       for (const name of await names(page).all()) {
         const b = (await name.boundingBox())!;
         expect(b.y).toBeGreaterThanOrEqual(boxes.river.top);
         expect(b.y + b.height).toBeLessThanOrEqual(boxes.river.bottom);
-        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.height).toBeGreaterThanOrEqual(28);
       }
+      // And at the page's top, the painting over it: the title, every name and the open leaf's head (its name,
+      // its line and its ways) are in the first window, nothing of them under its foot.
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      const first = await page.evaluate(() => {
+        const foot = (sel: string) =>
+          Math.max(...[...document.querySelectorAll(sel)].map((el) => el.getBoundingClientRect().bottom));
+        return {
+          title: foot('#work-title'),
+          names: foot('nav[aria-label="Projects"] a'),
+          head: foot('#open > article[data-open] :is(h2, .handles)'),
+        };
+      });
+      for (const [what, y] of Object.entries(first))
+        expect(y, `${what} in the first window`).toBeLessThanOrEqual(size.height);
     });
   });
 }
@@ -166,7 +187,8 @@ test.describe('the hand on the names', () => {
     const before = await page.evaluate(() => scrollY);
     const home = await ridden(page);
     expect(home).toMatchObject({ at: 0, keep: 1 });
-    await pull(page, 40);
+    const u = await pitch(page);
+    await pull(page, 0.4 * u);
     // In the hand: the one travelling stroke stands in for the name's own, part of the way to the next name.
     const held = await page.evaluate(() => {
       const nav = document.querySelector('nav[aria-label="Projects"]')!;
@@ -196,7 +218,7 @@ test.describe('the hand on the names', () => {
     await rested(page, REPOS[0]!);
     expect(await ridden(page)).toEqual(home);
     // A longer pull settles at the next mooring; its leaf is open and its drawing inks itself in once.
-    await pull(page, 110);
+    await pull(page, 1.1 * u);
     await page.waitForTimeout(140);
     await page.mouse.up();
     await rested(page, REPOS[1]!);
@@ -205,10 +227,10 @@ test.describe('the hand on the names', () => {
     await expect(page.locator('#open')).not.toHaveAttribute('style', /opacity/);
     expect((await ridden(page)).x).toBeLessThan(riding.x);
     // A quick flick goes one name on, and no further.
-    await flick(page, 46);
+    await flick(page, 0.46 * u);
     await rested(page, REPOS[2]!);
     // Past the last name the column gives a little and brings the stroke back.
-    await pull(page, 380, { at: 0.1 });
+    await pull(page, 3.8 * u, { at: 0.1 });
     await page.mouse.up();
     await rested(page, REPOS.at(-1)!);
     // A pull on the paper swallows nothing: the next press may come from the keyboard.
@@ -314,7 +336,7 @@ test.describe('the hand on the names', () => {
     const idle = await frames();
     await page.waitForTimeout(500);
     expect(await frames()).toBe(idle);
-    await pull(page, 90);
+    await pull(page, 0.9 * (await pitch(page)));
     await page.waitForTimeout(140);
     await page.mouse.up();
     await rested(page, REPOS[1]!);

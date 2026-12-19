@@ -16,16 +16,20 @@ export function ContactPage() {
   return (
     <PageMain page="contact">
       <div className={`folio ${styles.letter}`}>
-        <Opening name={contact.title} line={contact.intro} />
-        <div className={styles.addresses}>
+        <Opening name={contact.title} />
+        {/* The address is the page's first thing: on a laptop it stands on the page's name's line, its two ways
+            with it and the two profiles under it, all in the first window. */}
+        <div className={`open-rise ${styles.addresses}`}>
           <section className={styles.mail}>
             <h2 className="visually-hidden">{ways.email}</h2>
             <p className={styles.address}>{site.email}</p>
-            <a href={`mailto:${site.email}`}>
-              {contact.compose}
-              <Arrow />
-            </a>
-            <CopyAddress label={contact.copyEmail} value={site.email} />
+            <div className={`handles ${styles.write}`}>
+              <a href={`mailto:${site.email}`}>
+                {contact.compose}
+                <Arrow />
+              </a>
+              <CopyAddress label={contact.copyEmail} value={site.email} />
+            </div>
           </section>
           {profiles.map(({ label, name, href }) => (
             <section key={href} className={styles.profile}>

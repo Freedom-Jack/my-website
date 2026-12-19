@@ -10,27 +10,27 @@ import styles from './writing.module.css';
 
 export function WritingIndex() {
   const posts = entries(journal, reviewing);
-  const samples = posts.length > 0 && posts.every((entry) => entry.draft);
   const months = byMonth(posts);
   return (
     <PageMain page="writing">
       <div className="folio">
-        <Opening name={writing.title} line={[samples && writing.samples]} />
+        <Opening name={writing.title} />
         {months.length === 0 && (
-          <div className={styles.blank}>
+          <div className={`open-rise ${styles.blank}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- original vector drawing */}
             <img src="/images/desk/blank.svg" alt="" width="484" height="208" />
             <p>{writing.empty}</p>
           </div>
         )}
-        {months.map(([month, posts]) => (
+        {months.map(([month, posts], at) => (
           <section className={styles.month} key={month} aria-labelledby={`month-${month}`}>
             <h2 id={`month-${month}`}>
               <time dateTime={month}>
                 <i>{monthYear(month).split(' ')[0]}</i> <span>{month.slice(0, 4)}</span>
               </time>
             </h2>
-            <div>
+            {/* (the latest entry is the page's first thing: on a laptop it stands on the page's name's line) */}
+            <div className={at === 0 ? 'open-rise' : undefined}>
               {posts.map(({ id, date, paragraphs, picture, draft }, i) => (
                 <article
                   key={id}
@@ -38,7 +38,7 @@ export function WritingIndex() {
                   data-illustrated={picture ? true : undefined}
                   data-same-day={continuesDay(posts[i - 1], { date, draft }) || undefined}
                 >
-                  <div className={styles.date} data-draft={draft ? (samples ? 'target' : 'always') : undefined}>
+                  <div className={styles.date} data-draft={draft ? 'always' : undefined}>
                     <time dateTime={date} aria-label={longDate(date)}>
                       <span>{Number(date.slice(-2))}</span> {shortMonthYear(date).slice(0, 3)}
                     </time>

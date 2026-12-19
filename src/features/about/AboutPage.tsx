@@ -9,19 +9,6 @@ import styles from './about.module.css';
 const { signature, outside } = about;
 const marks = ['seal', 'xu', 'xing'] as const;
 
-function Name({ line }: { line: string }) {
-  const surname = signature.seal.reading;
-  const start = line.indexOf(surname);
-  if (start < 0) return line;
-  return (
-    <>
-      {line.slice(0, start)}
-      <span className={styles.family}>{surname}</span>
-      {line.slice(start + surname.length)}
-    </>
-  );
-}
-
 /** The two brush details come from adjacent squares on the original sheet. */
 function Detail({ mark }: { mark: (typeof marks)[number] }) {
   if (mark === 'seal') return <Seal />;
@@ -37,7 +24,7 @@ function Detail({ mark }: { mark: (typeof marks)[number] }) {
  * gives the location that the red circle shows to a sighted reader. */
 function Signature() {
   return (
-    <figure className={styles.plate}>
+    <figure className={`open-rise ${styles.plate}`}>
       <div className={styles.study}>
         <fieldset className={styles.choices}>
           <legend>{signature.guide}</legend>
@@ -82,18 +69,13 @@ function Signature() {
   );
 }
 
-/** The person comes first in the document, for the eye, a keyboard and a screen reader.
- * The marks in the poem follow as something to find. */
+/** The person comes first in the document, for a keyboard and a screen reader, and stands under the page's name.
+ * The marks from the poem are the page's first thing for the eye: they stand on the name's line. */
 export function AboutPage() {
   return (
     <PageMain page="about">
       <div className={`folio ${styles.intro}`}>
-        <Opening
-          id="about-title"
-          name={about.title}
-          line={[<Name key="name" line={about.hello[0]!} />, about.hello[1]]}
-          className={styles.head}
-        />
+        <Opening id="about-title" name={about.title} className={styles.head} />
         <p className={styles.copy}>{[outside.line, outside.game, outside.invite].filter(Boolean).join(' ')}</p>
         <Signature />
       </div>

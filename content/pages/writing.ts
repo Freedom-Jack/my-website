@@ -8,7 +8,6 @@ export const writing = {
   },
   title: 'Journal',
   draft: 'Unpublished draft',
-  samples: 'Sample entries',
   sample: 'Draft',
   empty: 'No entries yet.',
   picture: {

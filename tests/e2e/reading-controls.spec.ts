@@ -262,7 +262,7 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1512, height: 777 },
 ]) {
-  test(`About introduces the person before the marks in the poem at ${viewport.width} × ${viewport.height}`, async ({
+  test(`About names the person first in the document and shows the marks first, at ${viewport.width} × ${viewport.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -281,7 +281,10 @@ for (const viewport of [
       const first = sentence.getBoundingClientRect();
       const words = story.getBoundingClientRect();
       const study = marks.closest('figure')!.getBoundingClientRect();
+      const shown = marks.getBoundingClientRect();
       return {
+        marks: [shown.top, shown.bottom],
+        title: main.querySelector('h1')!.getBoundingClientRect().bottom,
         order: [
           after(main.querySelector('h1')!, story),
           after(main.querySelector('header')!, story),
@@ -292,22 +295,26 @@ for (const viewport of [
         bar: document.querySelector('.site-header')!.getBoundingClientRect().bottom,
         window: [innerWidth, innerHeight],
         sentence: [first.left, first.top, first.right, first.bottom],
-        apart: words.bottom <= study.top || words.right <= study.left,
+        apart: words.bottom <= study.top || words.right <= study.left || words.top >= study.bottom,
         columns: words.right <= study.left,
         wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
     expect(seen.order).toEqual([true, true, true, true]);
     expect(seen.scroll).toBe(0);
-    const [left, top, right, bottom] = seen.sentence as [number, number, number, number];
+    const [left, top, right] = seen.sentence as [number, number, number, number];
+    // No sentence stands beside the page's name: a tablet upright keeps the words in their own column beside the
+    // study; on a laptop and on a phone the marks come first for the eye and the words follow under them. (For a
+    // keyboard and a screen reader the words still come first: `order`, above.)
+    const beside = viewport.width > 672 && viewport.width < 992;
     expect(top, 'the first sentence about reading starts under the header').toBeGreaterThanOrEqual(seen.bar);
-    expect(bottom, 'and ends inside the first window').toBeLessThanOrEqual(seen.window[1]!);
+    expect(top, 'and under the page’s name').toBeGreaterThanOrEqual(seen.title);
     expect(left).toBeGreaterThanOrEqual(0);
     expect(right).toBeLessThanOrEqual(seen.window[0]!);
     expect(seen.apart, 'the words about his life stand clear of the study').toBe(true);
-    expect(seen.columns, 'one column on a phone, the person at the left beside the poem otherwise').toBe(
-      viewport.width > 672,
-    );
+    expect(seen.columns, 'the person at the left beside the poem on a tablet, under the marks otherwise').toBe(beside);
+    if (!beside) expect(top, 'the words follow the marks').toBeGreaterThanOrEqual(seen.marks[1]!);
+    expect(seen.marks[1], 'the three marks are whole in the first window').toBeLessThanOrEqual(seen.window[1]!);
     expect(seen.wide).toBeLessThanOrEqual(0);
 
     // The marks are the page's only stop, after the words: one group, moved through with the arrows.
@@ -359,7 +366,9 @@ test('Work presents the dated selection with its own references and accessible d
   const items = page.locator('#open > article');
   await expect(items).toHaveCount(Object.keys(selection.projects).length);
   await expect(page.locator('[aria-labelledby="name"]')).toHaveCount(0);
-  await expect(page.locator('#work-title').locator('..').locator('time')).toHaveAttribute('datetime', selection.date);
+  // (the day the selection was read stands at the object's foot, under the names: nothing is said beside the title)
+  await expect(page.locator('nav[aria-label="Projects"] ~ p time')).toHaveAttribute('datetime', selection.date);
+  await expect(page.locator('main header.open time')).toHaveCount(0);
   const moorings = page.getByRole('navigation', { name: 'Projects', exact: true }).getByRole('link');
   await expect(moorings).toHaveCount(Object.keys(selection.projects).length);
   for (const [index, [repo, entry]] of Object.entries(selection.projects).entries()) {
@@ -552,9 +561,10 @@ for (const viewport of [
       const gap = await page.evaluate(async (fraction) => {
         scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * fraction, behavior: 'instant' });
         await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+        // (the note is the shelf's caption: it never comes up under his name as a line of its own)
         const choice = document.querySelector('[data-cover-note]')!.closest('p')!;
-        const words = document.querySelector('main h1')!.closest('header')!.querySelector('p')!;
-        return choice.getBoundingClientRect().top - words.getBoundingClientRect().bottom;
+        const name = document.querySelector('main h1')!;
+        return choice.getBoundingClientRect().top - name.getBoundingClientRect().bottom;
       }, portion);
       expect(gap).toBeGreaterThan(16);
     }

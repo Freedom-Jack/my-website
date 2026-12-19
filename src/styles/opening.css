@@ -2,29 +2,46 @@
    opening.css — THE OPENING (components/page/Opening): one object on the six places' pages.
 
    It stands in the mist at the painting's foot (tokens.css ONE PLACE: one height of painting, one horizon and one
-   place for the page's first line on all six), three parts on one grid:
+   place for the page's first line on all six). Nothing is said beside a place's name: on its line the page's own
+   first thing begins.
 
+     .open         the name's column: the place's name and, where the page keeps one there, a handle at its far end
      .open__name   the place's name, the page's <h1>: large, in the ink face and the full ink
-     .open__line   the words the page opens with: one or two short parts, each on its own line
-     .open__ways   the page's first handles, at the row's far end, in the header's own type
+     .open-rise    the page's first thing (the page marks it): on a laptop it comes up to begin on the name's line,
+                   in the wide column beside it, and is made to the room the first window has left (--open-room),
+                   so that window ends on something whole
+     .handles      the page's first handles, wherever they stand: one form on every page
 
-   The box has one height whatever it holds, so the page's first component begins on one line on every page.
    The name belongs to the scroll: while the painting moves, .open-ride carries the names with it
    (features/navigation/titles.ts) and the page's own stays out of sight until the painting rests.
    ========================================================================== */
 :root {
   --open-size: clamp(2.75rem, 4.6vw, 4.75rem);
-  --open-line: clamp(1.1875rem, 1.52vw, 1.4375rem);
-  --open-line-lh: 1.3;
   --open-h: var(--open-size);
   --open-gap: clamp(1.75rem, 3vw, 2.75rem);
+  /* the two columns each of the six pages keeps from its name down, on a laptop: the name's, and the wide one */
+  --open-side: 32%;
+  --open-gutter: clamp(1.25rem, 2.6vw, 2.75rem);
+  /* how far the first thing comes up (nothing, until the name and it stand side by side), the room the first
+     window has from the name's line to its foot, and the paper kept clear above that foot */
+  --open-rise: 0px;
+  --open-room: auto;
+  --open-foot: clamp(0.875rem, 2.6svh, 1.5rem);
+  --handle-size: clamp(1.125rem, 1.4vw, 1.3125rem);
+}
+@media screen and (min-width: 62rem) and (min-height: 35.01rem) {
+  :root {
+    --open-gap: clamp(1.25rem, 1.9vw, 1.875rem);
+    --open-rise: calc(var(--open-h) + var(--open-gap));
+    --open-room: calc(100svh - var(--band-flow));
+  }
 }
 .open {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: end;
   align-items: last baseline;
-  column-gap: clamp(1.5rem, 2.9vw, 3rem);
+  column-gap: 1rem;
   block-size: var(--open-h);
   margin-block-end: var(--open-gap);
 }
@@ -38,110 +55,112 @@
 .open__name {
   margin-inline-start: -0.035em;
 }
-.open__line {
-  grid-column: 2;
-  max-inline-size: 31ch;
-  font: 500 var(--open-line) / var(--open-line-lh) var(--font-ink);
-  letter-spacing: -0.02em;
-  color: var(--ink-2);
-}
-.open__part {
-  white-space: nowrap;
-}
-/* (one part alone may take two lines) */
-.open__part:only-child {
-  white-space: normal;
-  text-wrap: balance;
-}
-.open__part + .open__part,
-.open__part > i {
-  color: var(--indigo);
-}
-.open__part > i {
-  font-style: normal;
-}
 .open__ways {
-  grid-column: 3;
-  display: flex;
-  align-items: baseline;
-  gap: clamp(1.25rem, 2.2vw, 2rem);
-  font: 500 0.9375rem/1.2 var(--font-text);
-  letter-spacing: 0.005em;
-  color: var(--ink);
+  justify-self: end;
 }
-/* One form for every handle, and for a link in the line: the site's underline, ink, the deep wash under the
-   pointer. Its tap box is 44 px tall without moving the row's one baseline. */
-.open :is(a, button) {
+@media screen and (min-width: 62rem) and (min-height: 35.01rem) {
+  .open {
+    inline-size: var(--open-side);
+  }
+  .open-rise {
+    margin-block-start: calc(-1 * var(--open-rise));
+  }
+}
+
+/* ---------- the handle ----------
+   What a page gives the hand first (Work's way to its questions, the résumé's PDF and its print, Contact's two
+   ways to write) has one form: its words in the ink face at reading size, the site's underline, the site's one
+   chevron where it leads somewhere. Taken (under the pointer, focused) it wears the breath of azurite a taken
+   ledger row wears and its mark moves on; the one in force (pressed, open, just copied) has the header's stroke
+   under its words. Nothing lies under its words at rest: the wash is hidden, not only clear, until it is taken. */
+.handles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  /* (where they wrap, a line is a tap box apart from the next: 44 px from one to the other) */
+  gap: calc(2.75rem - 1.3 * var(--handle-size)) clamp(1.25rem, 2.2vw, 2rem);
+}
+.handles :is(a, button) {
   position: relative;
   display: inline-flex;
   align-items: baseline;
-  gap: 0.36em;
-  font: inherit;
-  letter-spacing: inherit;
-  color: inherit;
+  gap: 0.42em;
+  min-height: 0;
+  font: 500 var(--handle-size) / 1.3 var(--font-ink);
+  letter-spacing: -0.018em;
+  color: var(--ink);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-decoration-color: var(--line-2);
-  text-underline-offset: 0.26em;
+  text-underline-offset: 0.3em;
   white-space: nowrap;
+  cursor: pointer;
 }
-.open :is(a, button)::after {
+/* (its tap box is 44 px tall without moving the line it stands on) */
+.handles :is(a, button)::after {
   content: '';
   position: absolute;
   inset: 50% -0.375rem auto;
   height: 2.75rem;
   translate: 0 -50%;
 }
-.open :is(a, button):is(:hover, :focus-visible) {
+.handles :is(a, button)::before {
+  content: '';
+  position: absolute;
+  inset: -0.3em -0.7em -0.42em -0.55em;
+  background: linear-gradient(to right, rgb(46 121 176 / 0.12), rgb(46 121 176 / 0.05) 52%, rgb(46 121 176 / 0) 96%);
+  visibility: hidden;
+  pointer-events: none;
+}
+.handles :is(a, button):is(:hover, :focus-visible) {
   color: var(--indigo);
   text-decoration-color: currentColor;
 }
-.open__ways svg {
+.handles :is(a, button):is(:hover, :focus-visible)::before {
+  visibility: visible;
+}
+.handles :is(a, button) > span[data-label] {
+  text-decoration: inherit;
+}
+.handles svg {
   flex: none;
-  width: 0.62em;
-  height: 0.62em;
+  align-self: center;
+  width: 0.9em;
+  height: 0.9em;
+}
+.handles svg.arrow {
+  align-self: baseline;
+  width: 0.56em;
+  height: 0.7em;
   fill: currentColor;
 }
+.handles :is([aria-current], [aria-pressed='true'], [aria-expanded='true'], [data-copied]) {
+  text-decoration-color: transparent;
+}
+.handles :is([aria-current], [aria-pressed='true'], [aria-expanded='true'], [data-copied])::before {
+  inset: calc(100% + 1px) 0 auto;
+  height: 3px;
+  background: var(--azure);
+  transform: rotate(-1deg);
+  clip-path: var(--stroke-cut);
+  visibility: visible;
+}
+@media (forced-colors: active) {
+  .handles :is(a, button) {
+    color: LinkText;
+  }
+}
 
-/* Narrower than a small laptop the three parts stand one under the other, the same way on all six: the name right
-   under the painting, the line, and the handles at the line's far end. */
+/* Narrower than a small laptop the name stands right under the painting, a handle of its column at the line's far
+   end, and the page's first thing right under it. */
 @media (max-width: 61.99rem) {
   :root {
     --open-size: clamp(2.125rem, 10.6vw, 3.5rem);
-    --open-line: clamp(1.0625rem, 4.4vw, 1.3125rem);
-    --open-row: 0.5rem;
-    --open-h: calc(var(--open-size) + var(--open-row) + 2 * var(--open-line) * var(--open-line-lh));
-    --open-gap: clamp(1.5rem, 5.4vw, 2.25rem);
+    --open-gap: clamp(1.125rem, 4.4vw, 1.75rem);
+    --handle-size: clamp(1.0625rem, 4.6vw, 1.1875rem);
   }
   .open {
     grid-template-columns: minmax(0, 1fr) max-content;
-    grid-template-rows: var(--open-size) auto;
-    align-content: start;
-    column-gap: 0.875rem;
-    row-gap: var(--open-row);
-  }
-  .open__name {
-    grid-column: 1 / -1;
-    align-self: start;
-  }
-  .open__line {
-    grid-area: 2 / 1 / auto / -1;
-    align-self: start;
-  }
-  .open__line:not(:last-child) {
-    grid-column: 1;
-  }
-  .open__ways {
-    grid-area: 2 / 2;
-    align-self: start;
-    gap: clamp(0.75rem, 4vw, 1.25rem);
-    /* (on the line's first line: its second has the whole breadth) */
-    line-height: calc(var(--open-line) * var(--open-line-lh));
-  }
-}
-@media (max-width: 22.5rem) {
-  .open__ways {
-    font-size: 0.8125rem;
   }
 }
 
@@ -171,21 +190,21 @@ html:is(.is-titling, .is-title-fade) .open-ride {
 html.is-titling main .open__name {
   opacity: 0;
 }
-/* (where the page's line and handles stand on the name's own line, a laptop, that line is clear while names pass
-   along it: they step back, and come in again once the name stands. Narrower they stand under the name, and stay) */
+/* On a laptop the page's first thing stands on the name's own line, and that line is the names' while the
+   painting moves. Under the hand the thing goes into the mist as the page's words do (styles/band.css --pull-ink),
+   only sooner: it is gone by a tenth of the way, before a name reaches it, and comes back with the hand. On a
+   pressed name it steps back and comes in again once the name stands. Narrower it stands under the name, and stays. */
 @media (min-width: 62rem) {
-  html.is-titling main :is(.open__line, .open__ways) {
+  html.is-pulling main :is(.open__ways, .open-rise) {
+    opacity: clamp(0, (var(--pull-ink, 1) - 0.925) / 0.075, 1);
+  }
+  html.is-titling:not(.is-pulling) main :is(.open__ways, .open-rise) {
     opacity: 0;
   }
 }
 @media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
-  html:not(.is-still) main :is(.open__line, .open__ways) {
+  html:not(.is-still, .is-pulling) main :is(.open__ways, .open-rise) {
     transition: opacity 140ms linear;
-  }
-}
-@media (forced-colors: active) {
-  .open :is(a, button) {
-    color: LinkText;
   }
 }
 @media print {
@@ -198,17 +217,7 @@ html.is-titling main .open__name {
     font-size: 30pt;
     white-space: normal;
   }
-  .open__line {
-    max-inline-size: none;
-    font-size: 13pt;
-    margin-top: 4pt;
-  }
-  .open__part {
-    white-space: normal;
-  }
-  .open__ways {
-    display: none;
-  }
+  .open__ways,
   .open-ride {
     display: none;
   }

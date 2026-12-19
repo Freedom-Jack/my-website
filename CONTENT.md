@@ -4,8 +4,8 @@ Use Node 24 and `npm run dev` while editing. Run `npm run preview` for a local r
 `http://127.0.0.1:3106/`. Keep the review list in [NEW-WORDS.md](NEW-WORDS.md) in sync with each draft.
 Only the header changes pages. Its order is Home, About, Work, Journal, Résumé and Contact.
 Work, skills and employment belong on Work and Résumé. Home gives the inscription and signature room.
-Keep the interests and the note beside the covers short. Let readers discover the marks in the poem on About.
-The cover choice, interests and other personal drafts use the review flag in `content/personal.ts`.
+Keep the note beside the covers short. Let readers discover the marks in the poem on About.
+The cover choice and other personal drafts use the review flag in `content/personal.ts`.
 
 | What to change                                               | Source                                                         |
 | ------------------------------------------------------------ | -------------------------------------------------------------- |

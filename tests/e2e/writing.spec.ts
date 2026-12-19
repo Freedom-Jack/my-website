@@ -16,8 +16,6 @@ const archive = mdxFiles('content/writing').map(({ slug, data }) => ({
 const publicPosts = archive.filter((p) => !p.draft);
 const expected = [...journal].sort((a, b) => b.date.localeCompare(a.date));
 
-const samples = expected.length > 0 && expected.every((e) => e.draft);
-
 for (const viewport of [{ width: 1440, height: 900 }, PHONE.viewport, { width: 320, height: 568 }]) {
   test(`short notes, dates and pictures are readable in place at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -30,8 +28,8 @@ for (const viewport of [{ width: 1440, height: 900 }, PHONE.viewport, { width: 3
     await expect(main.locator('figure button[aria-haspopup="dialog"]')).toHaveCount(
       expected.filter((e) => e.picture).length,
     );
-    // (said in the page's line, beside its title: components/page/Opening)
-    if (samples) await expect(main.locator('header .open__line')).toHaveText('Sample entries');
+    // nothing is said beside the page's name: a sample entry carries its own mark, by its date
+    await expect(main.locator('header.open')).toHaveText('Journal');
     const months = [...new Set(expected.map((p) => p.date.slice(0, 7)))];
     expect(
       await main.locator('h2 time').evaluateAll((nodes) => nodes.map((el) => el.getAttribute('datetime'))),
@@ -46,8 +44,8 @@ for (const viewport of [{ width: 1440, height: 900 }, PHONE.viewport, { width: 3
       // Each entry retains its own date, including the one below a same-day picture.
       await expect(article.locator('time')).toHaveCSS('clip-path', 'none');
       await expect(article.locator('time')).toBeVisible();
-      if (entry.draft && !samples) await expect(article.locator('small')).toBeVisible();
-      else await expect(article.locator('small')).toBeHidden();
+      if (entry.draft) await expect(article.locator('small')).toBeVisible();
+      else await expect(article.locator('small')).toHaveCount(0);
       await expect(article.locator('p')).toHaveText(entry.paragraphs);
       const { x, y, width, height } = await article.evaluate((el) => {
         const box = el.getBoundingClientRect();

@@ -231,7 +231,8 @@ async function pausePhoneFlight(page: Page) {
     const before = box(image);
     await swap;
     const title = document.querySelector('main[data-page="work"] h1')!;
-    const intro = document.querySelector('main[data-page="work"] header p')!;
+    // (what stands right under Work's name on a phone: its projects' names)
+    const intro = document.querySelector('main[data-page="work"] nav[aria-label="Projects"]')!;
     // (the place's name is the scroll's while the painting moves: it is on its way with the strip, and the page's
     // own title, laid out where it will stand, is out of sight until it has come: styles/opening.css)
     const coming = [...document.querySelectorAll('.open-ride > span')].find((el) => el.textContent === 'Work');
@@ -263,7 +264,7 @@ test('the phone waterline stays continuous as Work opens directly in its reading
   await expect(strip).toBeHidden();
   await expect(page.locator('main h1')).toHaveCSS('opacity', '1');
   expect(await page.locator('main h1').boundingBox()).toEqual(title);
-  expect(await page.locator('main header p').first().boundingBox()).toEqual(intro);
+  expect(await page.locator('main nav[aria-label="Projects"]').boundingBox()).toEqual(intro);
 });
 
 test('turning the phone mid-pan drops the portrait flight and covers the wide frame', async ({ page }) => {

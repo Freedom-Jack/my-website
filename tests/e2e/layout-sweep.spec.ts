@@ -48,8 +48,8 @@ const PAGES: { path: string; scope: string; least: number; states: State[] }[] =
   { path: '/about/', scope: OPEN, least: 6, states: HEADER },
   { path: '/work/', scope: MOORINGS, least: 12, states: WORK },
   { path: '/writing/', scope: OPEN, least: 6, states: HEADER },
-  // (the résumé's opening carries its handles: his address, the PDF, the print)
-  { path: '/resume/', scope: OPEN, least: 9, states: HEADER },
+  // (the résumé's handles stand with the current role, on its name's line: the PDF, the print)
+  { path: '/resume/', scope: `${OPEN}, main .handles`, least: 8, states: HEADER },
   { path: '/contact/', scope: '.site-header, main', least: 7, states: HEADER },
 ];
 
