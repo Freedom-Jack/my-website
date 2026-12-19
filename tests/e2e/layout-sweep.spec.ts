@@ -20,7 +20,7 @@ const SIZES = [
 
 type State = { name: string; reach?: (page: Page) => Promise<void> };
 const HEADER: State[] = [{ name: 'at rest' }];
-/** Work's projects (features/projects/Moorings): the river's names and the open leaf's own controls, with the
+/** Work's projects (features/projects/Moorings): the projects' names and the open leaf's own controls, with the
  *  first project open and with the last. */
 const MOORINGS = '.site-header, nav[aria-label="Projects"], #open';
 const WORK: State[] = [

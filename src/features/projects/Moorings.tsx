@@ -1,15 +1,16 @@
 'use client';
 
 import {
-  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { quiet } from '@/features/chrome/still';
+import { easeRide, rideTo } from '@/features/landscape/ride';
 import {
   NOTCH,
   advance,
@@ -21,25 +22,30 @@ import {
   rest,
   type Scroll,
 } from '@/features/navigation/scroll-law';
-import { BOX, berth, down, reach, water } from './river';
+import { view } from './river';
 import styles from './moorings.module.css';
 
 /**
- * THE MOORINGS: his open projects along the river. The river comes down the page in one bend, each project is
- * moored on it by name, and the header's stroke lies under the open one, as it lies under the current place's
- * name in the header: the boat at its mooring. The project it lies at is open beside the river as one leaf.
+ * THE MOORINGS: his open projects along the river, and the river is the painting's own. Every project is named in
+ * one column on the paper, the header's stroke lies under the open one, as it lies under the current place's name
+ * in the header, and the project it lies at is open beside the names as one leaf.
  *
- * At rest the stroke is the open name's own, drawn by the stylesheet with nothing measured. The water can be taken
- * in the hand anywhere and the stroke pulled along the bend: it moves with the hand, carries on when let go and
- * settles at a mooring, by the handscroll's own law (features/navigation/scroll-law.ts, a mooring for a place).
- * A press on a name, on the water, or an arrow key sends it there along the river. While it is between two
- * moorings the leaf's words keep their place and go a little into the mist; the leaf of the mooring it is bound
- * for stands there, and when the stroke arrives its drawing inks itself in once.
+ * Each project has its own view of the river town (./river.ts): going from one name to the next is a short ride
+ * along the waterfront, and it is the painting that moves (features/landscape/ride.ts), at the page's top and
+ * behind the page as it is read. The words never move: the leaf changes in place.
+ *
+ * At rest the stroke is the open name's own, drawn by the stylesheet with nothing measured. The names' column can
+ * be taken in the hand anywhere and the stroke pulled along it: stroke and painting move with the hand, carry on
+ * when let go and settle at a name, by the handscroll's own law (features/navigation/scroll-law.ts, a name for a
+ * place). A press on a name, or an arrow key, sends them there. While the stroke is between two names the leaf's
+ * words keep their place and go a little into the mist; the leaf of the name it is bound for stands there, and
+ * when the stroke arrives its drawing inks itself in once.
  *
  * The hand is never taken from the reader: the wheel and a finger's vertical swipe scroll the page (a finger
- * presses a name; only a mouse pulls a river that runs down the page). Where nothing may move (reduced motion,
- * Pause motion) the names do everything and the leaf changes at once. Without script every leaf stands in order
- * and the names are plain links to them. Nothing runs when nothing moves.
+ * presses a name; only a mouse pulls a column that runs down the page). Where nothing may move (reduced motion,
+ * Pause motion) the names do everything, the leaf changes at once and the painting stays where the page puts it.
+ * Without script every leaf stands in order and the names are plain links to them. Nothing runs when nothing
+ * moves.
  */
 export interface Mooring {
   repo: string;
@@ -65,19 +71,21 @@ const SLOP = 5;
 /** The hand's speed is read over its last moves, this far back (ms). */
 const RECENT = 90;
 /**
- * The law's throw was made for places a window apart; the moorings lie a hand's width apart. So a throw is
- * reckoned against a hand's reach (this many moorings to one of the law's places): the same flick of the wrist
- * that sends the painting one place on sends the stroke one mooring on, and no ordinary pull runs the river out.
- * Where the stroke is under the hand is never scaled: it moves with it, one for one.
+ * The law's throw was made for places a window apart; the names lie a hand's width apart. So a throw is reckoned
+ * against a hand's reach (this many names to one of the law's places): the same flick of the wrist that sends
+ * the painting one place on sends the stroke one name on, and no ordinary pull runs the column out. Where the
+ * stroke is under the hand is never scaled: it moves with it, one for one.
  */
 const REACH = 3;
-const WATER = water();
+/** The stroke lies this far under its name's letters (CSS px): the stylesheet's own, for the resting stroke. */
+const UNDER = 3;
 
-/** Where the stroke lies under a name, in the river's box (CSS px). */
+/** Where the stroke lies under a name, in the column's box (CSS px), and how tall the name's letters stand. */
 interface Box {
   x: number;
   y: number;
   w: number;
+  h: number;
 }
 
 interface Hand {
@@ -87,18 +95,18 @@ interface Hand {
 export function Moorings({ label, heading: title, items, leaves, className }: Props) {
   const count = items.length;
   const [open, setOpen] = useState(0);
-  const river = useRef<HTMLElement | null>(null);
+  const index = useRef<HTMLElement | null>(null);
   const stroke = useRef<HTMLSpanElement | null>(null);
   const sheet = useRef<HTMLElement | null>(null);
   const hand = useRef<Hand | null>(null);
-  // (a drag that began on a name ends in a click on it: that click is not a press)
+  // (a pull that began on a name ends in a click on it: that click is not a press)
   const dragged = useRef(false);
   const repos = items.map((p) => p.repo).join('|');
 
   useEffect(() => {
-    const water = river.current;
+    const column = index.current;
     const leaf = sheet.current;
-    if (!water || !leaf || !count) return;
+    if (!column || !leaf || !count) return;
     const names = repos.split('|');
     const last = count - 1;
     let scroll: Scroll = rest(0, last);
@@ -106,20 +114,27 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     let origin = 0;
     let raf = 0;
     let clock = 0;
-    let pointer: { id: number; x: number; y: number } | null = null;
+    let pointer: { id: number; x: number; y: number; named: boolean } | null = null;
     let grabbed: { y: number; at: number; unit: number } | null = null;
     let moves: { t: number; y: number }[] = [];
     // (the names' boxes, measured once a move and never while nothing moves)
     let boxes: Box[] | null = null;
 
     const measure = (): Box[] => {
-      const frame = water.getBoundingClientRect();
-      return Array.from(water.querySelectorAll<HTMLElement>('li a > span:first-child'), (name) => {
+      const frame = column.getBoundingClientRect();
+      return Array.from(column.querySelectorAll<HTMLElement>('li a > span:first-child'), (name) => {
         const r = name.getBoundingClientRect();
-        return { x: r.left - frame.left, y: r.bottom - frame.top + 3, w: r.width };
+        return { x: r.left - frame.left, y: r.bottom - frame.top + UNDER, w: r.width, h: r.height };
       });
     };
-    /** The travelling stroke, where the river's position is: under a name at a whole number, between two on the
+    /** From one name's stroke to the next (CSS px): the length of a place along the column. */
+    const pitch = () => {
+      boxes ??= measure();
+      const a = boxes[0];
+      const b = boxes[boxes.length - 1];
+      return a && b && b.y > a.y ? (b.y - a.y) / (boxes.length - 1) : 96;
+    };
+    /** The travelling stroke, where the column's position is: under a name at a whole number, between two on the
      *  way, and a little past the last when the hand pulls it there. */
     const lay = (at: number) => {
       const el = stroke.current;
@@ -127,7 +142,7 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
       if (!el || !boxes.length) return;
       const k = Math.min(Math.max(0, last - 1), Math.max(0, Math.floor(at)));
       const a = boxes[k]!;
-      const b = boxes[k + 1] ?? { ...a, y: a.y + water.offsetHeight * reach(count) };
+      const b = boxes[k + 1] ?? { ...a, y: a.y + pitch() };
       const f = at - k;
       const mix = (p: number, q: number) => p + (q - p) * f;
       el.style.translate = `${mix(a.x, b.x).toFixed(2)}px ${mix(a.y, b.y).toFixed(2)}px`;
@@ -141,13 +156,15 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     const paint = () => {
       const k = heading(scroll);
       lay(scroll.at);
+      // (the painting rides with the stroke: its view of the town is where the stroke is between two names)
+      rideTo(view(scroll.at, count));
       show(k);
-      // (the leaf keeps its place and goes into the mist as the stroke leaves its mooring)
+      // (the leaf keeps its place and goes into the mist as the stroke leaves its name)
       leaf.style.opacity = (1 - 0.74 * Math.min(1, Math.abs(scroll.at - k) * 2)).toFixed(3);
     };
     const moving = (on: boolean) => {
       if (!on) boxes = null;
-      water.toggleAttribute('data-moving', on);
+      column.toggleAttribute('data-moving', on);
       leaf.toggleAttribute('data-moving', on);
     };
     const remember = (k: number) => {
@@ -162,8 +179,9 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     const draw = (k: number) =>
       leaf.children[k]?.querySelector('figure')?.dispatchEvent(new CustomEvent('ink:draw-plate'));
 
-    /** The stroke lies at a mooring: nothing is left to run. */
-    const land = (inked: boolean) => {
+    /** The stroke lies at a name: nothing is left to run. `rode`: stroke and painting came there together;
+     *  else the project came by its address alone, and the painting eases to its view by itself. */
+    const land = (rode: boolean) => {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       clock = 0;
@@ -172,9 +190,11 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
       show(k);
       leaf.style.removeProperty('opacity');
       moving(false);
-      water.removeAttribute('data-held');
+      column.removeAttribute('data-held');
       remember(k);
-      if (inked && k !== origin && !quiet()) draw(k);
+      if (rode) rideTo(view(k, count));
+      else easeRide(view(k, count));
+      if (rode && k !== origin && !quiet()) draw(k);
       origin = k;
     };
     const frame = (now: number) => {
@@ -190,12 +210,12 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     const ask = () => {
       raf ||= requestAnimationFrame(frame);
     };
-    /** Put the stroke at a mooring at once: a fragment, or a reader who has asked for no motion. */
+    /** Put the stroke at a name at once: a fragment, or a reader who has asked for no motion. */
     const cut = (to: number) => {
       scroll = rest(to, last);
       land(false);
     };
-    /** Send it there along the river: the mooring's own notch has it from here. */
+    /** Send it there along the column: the name's own notch has it from here. */
     const go = (to: number) => {
       const k = Math.min(last, Math.max(0, to));
       if (quiet()) return cut(k);
@@ -209,24 +229,28 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     hand.current = { go };
 
     const begin = (y: number) => {
-      const height = water.offsetHeight;
-      if (!(height > 0)) return false;
+      if (!(column.offsetHeight > 0)) return false;
       scroll = hold(scroll);
-      grabbed = { y, at: scroll.at, unit: height * reach(count) };
       moving(true);
+      grabbed = { y, at: scroll.at, unit: pitch() };
       lay(scroll.at);
-      water.setAttribute('data-held', '');
+      column.setAttribute('data-held', '');
       return true;
     };
     const onDown = (e: PointerEvent) => {
-      // (a finger's vertical move is the page's own scroll: a river that runs down the page is pulled by a mouse)
+      // (a finger's vertical move is the page's own scroll: a column that runs down the page is pulled by a mouse)
       if (pointer || !e.isPrimary || e.pointerType !== 'mouse' || e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || quiet()) return;
-      pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      pointer = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        named: e.target instanceof Element && !!e.target.closest('a'),
+      };
       moves = [{ t: e.timeStamp, y: e.clientY }];
       dragged.current = false;
       // (a hand on a stroke that is still running catches it where it is)
-      if (scroll.mode === 'free' && begin(e.clientY)) water.setPointerCapture(e.pointerId);
+      if (scroll.mode === 'free' && begin(e.clientY)) column.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
       if (!pointer || e.pointerId !== pointer.id) return;
@@ -243,13 +267,15 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
           return;
         }
         try {
-          water.setPointerCapture(e.pointerId);
+          column.setPointerCapture(e.pointerId);
         } catch {
           /* the pointer is gone already */
         }
       }
       if (!grabbed) return;
-      dragged.current = true;
+      // (only a pull that began on a name is followed by a click on one: a pull on the paper beside them must not
+      // swallow the next press, which may come from the keyboard)
+      dragged.current = pointer.named;
       moves.push({ t: e.timeStamp, y: e.clientY });
       if (moves.length > 12) moves.shift();
       scroll = pullTo(scroll, grabbed.at + (e.clientY - grabbed.y) / grabbed.unit);
@@ -267,17 +293,23 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
         const thrown = still ? 0 : (b.y - a.y) / ((b.t - a.t) / 1000) / grabbed.unit / REACH;
         const travel = Math.abs(scroll.at - grabbed.at) / REACH;
         grabbed = null;
-        water.removeAttribute('data-held');
+        column.removeAttribute('data-held');
+        // (the click that ends this pull, if there is one, comes before this; no later press is taken for it)
+        setTimeout(() => {
+          dragged.current = false;
+        }, 0);
         scroll = release(scroll, thrown, travel);
         clock = 0;
         ask();
         return;
       }
-      // A press on the water itself sends the stroke to the mooring nearest it.
+      // A press on the column beside a name sends the stroke to the name nearest it.
       if (e.type !== 'pointerup' || (e.target instanceof Element && e.target.closest('a'))) return;
-      const box = water.getBoundingClientRect();
+      const box = column.getBoundingClientRect();
       if (!(box.height > 0) || Math.abs(e.clientY - start.y) > SLOP) return;
-      go(nearest(((e.clientY - box.top) / box.height - down(0, count)) / reach(count), last));
+      const y = e.clientY - box.top;
+      const off = measure().map((b) => Math.abs(y - (b.y - b.h / 2)));
+      go(off.indexOf(Math.min(...off)));
     };
 
     /** `#row-<repo>` (an answer's link, a shared address, Back): that project, open. */
@@ -291,7 +323,7 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     };
     const onLink = (e: Event) => {
       const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href*="#"]') : null;
-      if (!a || water.contains(a) || a.pathname !== location.pathname) return;
+      if (!a || column.contains(a) || a.pathname !== location.pathname) return;
       const k = named(a.hash);
       if (k >= 0) cut(k);
     };
@@ -306,10 +338,10 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     };
 
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
-    water.addEventListener('pointerdown', onDown);
-    water.addEventListener('pointermove', onMove);
-    water.addEventListener('pointerup', onUp);
-    water.addEventListener('pointercancel', onUp);
+    column.addEventListener('pointerdown', onDown);
+    column.addEventListener('pointermove', onMove);
+    column.addEventListener('pointerup', onUp);
+    column.addEventListener('pointercancel', onUp);
     document.addEventListener('click', onLink);
     document.addEventListener('ink:still', onQuiet);
     preference.addEventListener('change', onQuiet);
@@ -322,10 +354,10 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     return () => {
       if (raf) cancelAnimationFrame(raf);
       hand.current = null;
-      water.removeEventListener('pointerdown', onDown);
-      water.removeEventListener('pointermove', onMove);
-      water.removeEventListener('pointerup', onUp);
-      water.removeEventListener('pointercancel', onUp);
+      column.removeEventListener('pointerdown', onDown);
+      column.removeEventListener('pointermove', onMove);
+      column.removeEventListener('pointerup', onUp);
+      column.removeEventListener('pointercancel', onUp);
       document.removeEventListener('click', onLink);
       document.removeEventListener('ink:still', onQuiet);
       preference.removeEventListener('change', onQuiet);
@@ -335,6 +367,10 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
     };
   }, [count, repos]);
 
+  // The page leaves: the painting goes back to the place's own view (nothing, where a pull has taken it to the
+  // next place already).
+  useLayoutEffect(() => () => easeRide(0), []);
+
   function press(e: MouseEvent<HTMLAnchorElement>, index: number) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !hand.current) return;
     e.preventDefault();
@@ -343,12 +379,6 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
       return;
     }
     hand.current.go(index);
-    // Where the leaf stands above the names (a phone), bring it back into the window.
-    const leaf = sheet.current;
-    const box = leaf?.getBoundingClientRect();
-    if (!leaf || !box || (box.top >= 0 && box.top < innerHeight * 0.5)) return;
-    if (box.bottom > 0 && box.right <= e.currentTarget.getBoundingClientRect().left) return;
-    leaf.scrollIntoView({ block: 'start', behavior: quiet() ? 'instant' : 'smooth' });
   }
 
   function keys(e: KeyboardEvent<HTMLAnchorElement>, index: number) {
@@ -366,41 +396,23 @@ export function Moorings({ label, heading: title, items, leaves, className }: Pr
 
   return (
     <>
-      <nav
-        className={styles.river}
-        aria-label={label}
-        ref={river}
-        style={{ '--count': count } as CSSProperties}
-        data-many={count > 5 || undefined}
-      >
-        <svg className={styles.water} viewBox={`0 0 ${BOX} ${BOX}`} preserveAspectRatio="none" aria-hidden="true">
-          <path className={styles.wash} d={WATER.wash} />
-          <path className={styles.deep} d={WATER.deep} />
-          <path className={styles.shore} d={WATER.shore} />
-          {WATER.lights.map((d) => (
-            <path key={d} className={styles.light} d={d} />
-          ))}
-          <path className={styles.ripples} d={WATER.ripples} />
-        </svg>
+      <nav className={styles.index} aria-label={label} ref={index} data-many={count > 5 || undefined}>
         <span className={styles.boat} ref={stroke} aria-hidden="true" />
         <ol>
-          {items.map((p, i) => {
-            const y = down(i, count);
-            return (
-              <li key={p.repo} style={{ '--at': y.toFixed(4), '--berth': berth(y).toFixed(4) } as CSSProperties}>
-                <a
-                  href={`#row-${p.repo}`}
-                  aria-current={i === open ? 'true' : undefined}
-                  draggable={false}
-                  onClick={(e) => press(e, i)}
-                  onKeyDown={(e) => keys(e, i)}
-                >
-                  <span className={styles.name}>{p.title}</span>
-                  <span className={styles.since}>{p.facts}</span>
-                </a>
-              </li>
-            );
-          })}
+          {items.map((p, i) => (
+            <li key={p.repo}>
+              <a
+                href={`#row-${p.repo}`}
+                aria-current={i === open ? 'true' : undefined}
+                draggable={false}
+                onClick={(e) => press(e, i)}
+                onKeyDown={(e) => keys(e, i)}
+              >
+                <span className={styles.name}>{p.title}</span>
+                <span className={styles.since}>{p.facts}</span>
+              </a>
+            </li>
+          ))}
         </ol>
       </nav>
       <section
