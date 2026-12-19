@@ -45,6 +45,24 @@
         "export PATH=\"$HOME/.local/share/fnm/aliases/default/bin:$PATH\" NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_INK_QA=1 NEXT_DIST_DIR=.next-r02; exec node node_modules/next/dist/bin/next start -p 3100"
       ],
       "port": 3100
+    },
+    {
+      "name": "r03",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=\"$HOME/.local/share/fnm/aliases/default/bin:$PATH\" NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_INK_QA=1; exec node node_modules/next/dist/bin/next dev -p 3026"
+      ],
+      "port": 3026
+    },
+    {
+      "name": "r03-build",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=\"$HOME/.local/share/fnm/aliases/default/bin:$PATH\" NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_INK_QA=1 NEXT_DIST_DIR=.next-r03; exec node node_modules/next/dist/bin/next start -p 3120"
+      ],
+      "port": 3120
     }
   ]
 }

@@ -182,6 +182,11 @@ test('Back restores the selected cover, inscription and diagram without replayin
   const study = page.locator('input[data-reading-mark="xing"]');
   await study.check();
   await navigation('/work/').click();
+  // (its project is opened on the river first: only the open leaf is in sight)
+  const moored = page.locator('nav a[href="#row-northstar-agent-memory"]');
+  await moored.scrollIntoViewIfNeeded();
+  await moored.click();
+  await expect(moored).toHaveAttribute('aria-current', 'true');
   const figure = page.locator('#leaf-northstar-agent-memory figure');
   await figure.scrollIntoViewIfNeeded();
   const mark = figure.getByRole('button', { name: 'Maintenance' });
@@ -189,7 +194,9 @@ test('Back restores the selected cover, inscription and diagram without replayin
   await navigation('/contact/').click();
   await expect(page.locator('main[data-page="contact"]')).toBeVisible();
   await page.goBack();
+  await expect(moored).toHaveAttribute('aria-current', 'true');
   await expect(mark).toHaveAttribute('aria-pressed', 'true');
+  await expect(mark).toBeVisible();
   await page.goBack();
   await expect(study).toBeChecked();
   await page.goBack();
@@ -353,8 +360,16 @@ test('Work presents the dated selection with its own references and accessible d
   await expect(items).toHaveCount(Object.keys(selection.projects).length);
   await expect(page.locator('[aria-labelledby="name"]')).toHaveCount(0);
   await expect(page.locator('#work-title').locator('..').locator('time')).toHaveAttribute('datetime', selection.date);
-  for (const [repo, entry] of Object.entries(selection.projects)) {
+  const moorings = page.getByRole('navigation', { name: 'Projects', exact: true }).getByRole('link');
+  await expect(moorings).toHaveCount(Object.keys(selection.projects).length);
+  for (const [index, [repo, entry]] of Object.entries(selection.projects).entries()) {
+    // Every project is named on the river; a press on its name opens its leaf (at once, with motion off).
+    const moored = moorings.nth(index);
+    await expect(moored).toHaveAttribute('href', '#row-' + repo);
+    await moored.click();
+    await expect(moored).toHaveAttribute('aria-current', 'true');
     const row = page.locator('#leaf-' + repo);
+    await expect(row).toBeVisible();
     await expect(row).toContainText(entry.line);
     await expect(row.locator('figcaption')).toContainText(entry.caption);
     await expect(row.getByRole('link', { name: /^Repository/ })).toHaveAttribute(
@@ -370,10 +385,11 @@ test('Work presents the dated selection with its own references and accessible d
     await expect(key.getByRole('button')).toHaveCount(entry.notes.labels.length);
     await expect(key.locator('button[tabindex="0"]')).toHaveCount(1);
   }
+  await moorings.first().click();
   const essay = page.locator('details[id^="essay-"]').first();
   await essay.locator('summary').click();
   await expect(essay.locator('[data-prose] p').first()).toBeVisible();
-  await expect(page).toHaveURL('/work/');
+  await expect(page).toHaveURL('/work/#row-' + Object.keys(selection.projects)[0]);
 });
 
 test('diagram keys isolate a group in place and restore the overview without changing the page', async ({ page }) => {

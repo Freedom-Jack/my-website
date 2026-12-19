@@ -20,6 +20,9 @@
   --jade: #1c7d82; /* malachite: marks only (what is live) */
   --cinnabar: #a83323; /* the seal, and nothing else */
   --wash: rgb(46 121 176 / 0.07); /* a pale azurite wash under what the pointer rests on */
+  /* the one stroke of the brush that says "here": under the header's current name, and on Work's river
+     (features/projects/moorings.module.css). One drawing, cut from a plain bar */
+  --stroke-cut: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
 
   /* ---- The two voices (src/app/fonts.css). --font-brush and --font-record are the names the pieces were written
           with: the ink, and the text set small ---- */

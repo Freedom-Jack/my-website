@@ -6,7 +6,7 @@ import { settle } from './support/pages';
  * press it (its centre is hit-testable), nothing crosses the window's edge, and no two controls lie on each other.
  * The header is on every page, so it is swept on all six places, at rest and with the painting in the hand (the
  * grip lies under the page's own controls and takes none of them). A round that changes a page adds its own
- * scope and its opened states.
+ * scope and its opened states: Work's river and its open leaf are swept with the first and the last project open.
  */
 const SIZES = [
   { width: 1512, height: 777 },
@@ -20,11 +20,31 @@ const SIZES = [
 
 type State = { name: string; reach?: (page: Page) => Promise<void> };
 const HEADER: State[] = [{ name: 'at rest' }];
+/** Work's projects (features/projects/Moorings): the river's names and the open leaf's own controls, with the
+ *  first project open and with the last. */
+const MOORINGS = '.site-header, nav[aria-label="Projects"], #open';
+const WORK: State[] = [
+  { name: 'at rest' },
+  {
+    name: 'with the last project open',
+    reach: async (page) => {
+      const last = page.locator('nav[aria-label="Projects"] a').last();
+      await last.scrollIntoViewIfNeeded();
+      await last.click();
+      await expect(last).toHaveAttribute('aria-current', 'true');
+      await expect(page.locator('nav[aria-label="Projects"]')).not.toHaveAttribute('data-moving', '');
+      // (its drawing inks itself in on arrival; where it has labels they come back once the ink is in)
+      const leaf = page.locator('#open > article[data-open]');
+      const drawn = (await leaf.locator('[role="toolbar"]').count()) > 0;
+      if (drawn) await expect(leaf.locator('[role="toolbar"] button').first()).toBeVisible({ timeout: 15_000 });
+    },
+  },
+];
 const PAGES: { path: string; scope: string; least: number; states: State[] }[] = [
   // (Home's folded covers keep closed rows this sweep cannot press: they are the Home round's to sweep)
   { path: '/', scope: '.site-header', least: 6, states: HEADER },
   { path: '/about/', scope: '.site-header', least: 6, states: HEADER },
-  { path: '/work/', scope: '.site-header', least: 6, states: HEADER },
+  { path: '/work/', scope: MOORINGS, least: 12, states: WORK },
   { path: '/writing/', scope: '.site-header', least: 6, states: HEADER },
   { path: '/resume/', scope: '.site-header', least: 6, states: HEADER },
   { path: '/contact/', scope: '.site-header, main', least: 7, states: HEADER },
