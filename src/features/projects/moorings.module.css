@@ -1,0 +1,389 @@
+/* THE MOORINGS (features/projects/Moorings.tsx): Work's open projects as one object.
+     .moor      the object: the page's opening at the river's head, the river under it, the open leaf beside both
+     .river     the index: the water (one wash, in a slow bend), the stroke that lies at the open project, and
+                every project's name moored on the east bank (river.ts gives the course and each mooring)
+     .leaves    the projects' leaves, all in one place; with script only the open one is seen
+     .leaf      one project: its name, its question and line, where it stands, the ways out, its drawing
+   The water's colour is the painting's own (azurite, thin); the stroke is the header's (--stroke-cut). */
+.moor {
+  display: grid;
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: clamp(1.25rem, 2.6vw, 2.75rem);
+  padding-bottom: clamp(2.25rem, 4.2vw, 4.25rem);
+}
+
+/* ---------- the page's opening, at the river's head ---------- */
+.moor > :global(.opening) {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0;
+}
+.moor > :global(.opening) > p {
+  font-size: clamp(1.25rem, 1.59vw, 1.5rem);
+  line-height: 1.28;
+}
+
+/* ---------- the river ---------- */
+.river {
+  grid-area: 2 / 1;
+  position: relative;
+  min-height: calc(var(--count) * 4.5rem + 5rem);
+  margin-top: 0.25rem;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.river[data-held] {
+  cursor: grabbing;
+}
+:global(html.is-still) .river {
+  cursor: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .river {
+    cursor: auto;
+  }
+}
+/* the water: broad, soft at its banks, going into the mist where it comes and where it leaves
+   (its softness is counted in the drawing's own units, a thousand to the river's box: river.ts BOX) */
+.water {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  mask-image: linear-gradient(transparent, #000 11%, #000 86%, transparent);
+  pointer-events: none;
+}
+.wash {
+  fill: var(--azure);
+  fill-opacity: 0.19;
+  filter: blur(14px);
+}
+.deep {
+  fill: var(--azure);
+  fill-opacity: 0.07;
+  filter: blur(30px);
+}
+.shore {
+  fill: var(--indigo);
+  fill-opacity: 0.13;
+  filter: blur(9px);
+}
+.light {
+  fill: var(--paper);
+  fill-opacity: 0.3;
+  filter: blur(32px);
+}
+/* (the long low strokes on the painting's water: engine/shaders.ts STROKE) */
+.ripples {
+  fill: #6e94a8;
+  fill-opacity: 0.4;
+  filter: blur(1.2px);
+}
+.river ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.river li {
+  position: absolute;
+  left: calc(var(--berth) * 100% - 0.5rem);
+  right: 0;
+  top: calc(var(--at) * 100%);
+  translate: 0 -50%;
+}
+.river a {
+  display: inline-grid;
+  align-content: center;
+  row-gap: 0.4375rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.3125rem 0.75rem 0.3125rem 0.5rem;
+  border-radius: 2px;
+  color: var(--ink-3);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-user-drag: none;
+}
+.name {
+  position: relative;
+  justify-self: start;
+  font: 500 clamp(1.3125rem, 1.72vw, 1.625rem)/1.18 var(--font-ink);
+  letter-spacing: -0.022em;
+  overflow-wrap: anywhere;
+}
+.since {
+  font: 400 var(--caption)/1.3 var(--font-text);
+  letter-spacing: 0.01em;
+}
+.river[data-many] .name {
+  font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+}
+.river[data-many] .since {
+  font-size: 0.8125rem;
+}
+.river a[aria-current] {
+  color: var(--ink-2);
+}
+.river a[aria-current] .name {
+  color: var(--ink);
+}
+/* The stroke: the header's own (styles/shell.css), under the open project's name. At rest it is that name's,
+   drawn with nothing measured; while the river moves the one travelling stroke stands in for it (Moorings.tsx
+   sets its place and its length). */
+.river a[aria-current] .name::after,
+.boat {
+  height: 3px;
+  background: var(--azure);
+  transform: rotate(-1deg);
+  clip-path: var(--stroke-cut);
+  pointer-events: none;
+}
+.river a[aria-current] .name::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 3px);
+  inset-inline: 0;
+}
+.boat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  visibility: hidden;
+}
+.river[data-moving] .boat {
+  visibility: visible;
+  will-change: translate, width;
+}
+.river[data-moving] a[aria-current] .name::after,
+:global(html:not(.js)) .river a[aria-current] .name::after {
+  visibility: hidden;
+}
+.river a:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .river a:hover {
+    color: var(--ink);
+  }
+}
+
+/* ---------- the leaves ---------- */
+.leaves {
+  grid-area: 1 / 2 / span 2;
+  min-width: 0;
+  align-self: start;
+}
+.leaves[data-moving] {
+  will-change: opacity;
+}
+.leaf {
+  --leaf-pad: clamp(1.125rem, 2vw, 2rem);
+  --foot: clamp(0.75rem, 1.1vw, 1.125rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name where'
+    'words ways'
+    'plate plate';
+  column-gap: clamp(1rem, 2vw, 2rem);
+  align-content: start;
+  padding: clamp(0.875rem, 1.35vw, 1.375rem) var(--leaf-pad) var(--foot);
+  background: #fcfcfa;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--ink);
+}
+.leaf > h2 {
+  grid-area: name;
+  font-size: clamp(1.875rem, 2.45vw, 2.4375rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.words {
+  grid-area: words;
+  max-width: 60ch;
+  margin-block: 0.4em 0.7em;
+  font-size: var(--reading);
+  line-height: 1.48;
+  color: var(--ink-2);
+}
+.where {
+  grid-area: where;
+  align-self: end;
+  padding-bottom: 0.5em;
+  text-align: end;
+}
+.ways {
+  grid-area: ways;
+  align-self: start;
+  justify-content: flex-end;
+  margin-top: 0;
+}
+/* The drawing, as large as the leaf allows, and never so tall that the leaf leaves the window. */
+.plate {
+  grid-area: plate;
+  width: min(100%, max(22rem, (100svh - var(--header-h) - 19rem) * var(--shape, 1.7778)));
+  margin-inline: auto;
+}
+/* With script only the open leaf is seen. The others keep their place under it, so the leaf's box never changes
+   as one gives way to the next. */
+:global(html.js) .leaves {
+  display: grid;
+}
+:global(html.js) .leaf {
+  grid-area: 1 / 1;
+}
+/* (only ever hidden, never forced into sight: whatever hides the page's words hides the open leaf with them) */
+:global(html.js) .leaf:not([data-open]) {
+  visibility: hidden;
+}
+/* An address that names a project shows it before the script has it. */
+:global(html.js) .leaves:not([data-live]):has(:target) > .leaf[data-open]:not(:has(:target)) {
+  visibility: hidden;
+}
+:global(html.js) .leaves:not([data-live]) > .leaf:has(:target) {
+  visibility: inherit;
+}
+/* Without script every leaf stands in order, and the river stays beside them as they are read. */
+:global(html:not(.js)) .leaf + .leaf {
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+:global(html:not(.js)) .river {
+  position: sticky;
+  top: calc(var(--header-h) + 1rem);
+  align-self: start;
+  height: min(36rem, 100svh - var(--header-h) - 2rem);
+  cursor: auto;
+}
+
+/* ---------- a tablet upright and a phone: the leaf first, the river under it ---------- */
+@media (max-width: 61.99rem) {
+  .moor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .moor > :global(.opening) {
+    margin-bottom: clamp(0.875rem, 2.4vw, 1.25rem);
+  }
+  .leaves {
+    grid-area: 2 / 1;
+  }
+  .river {
+    grid-area: 3 / 1;
+    height: calc(var(--count) * 3.625rem + 3rem);
+    min-height: 0;
+    margin-top: 0.5rem;
+    cursor: auto;
+  }
+  :global(html:not(.js)) .river {
+    position: relative;
+    top: auto;
+    grid-area: 2 / 1;
+  }
+  :global(html:not(.js)) .leaves {
+    grid-area: 3 / 1;
+  }
+  .plate {
+    width: 100%;
+  }
+}
+@media (max-width: 40rem) {
+  .moor > :global(.opening) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.875rem clamp(0.625rem, 4.5vw, 1.875rem);
+  }
+  .moor > :global(.opening) > p {
+    font-size: clamp(1.125rem, 4.95vw, 1.5rem);
+    justify-self: end;
+    line-height: 1.22;
+  }
+  .leaf {
+    --leaf-pad: 0.875rem;
+    --foot: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'name' 'words' 'plate' 'where' 'ways';
+  }
+  .leaf > h2 {
+    font-size: 2rem;
+  }
+  /* The drawing takes the leaf's whole breadth, so its labels keep their room on the narrowest phone. */
+  .plate {
+    width: auto;
+    margin-inline: calc(-1 * var(--leaf-pad));
+  }
+  .plate figcaption {
+    padding-inline: var(--leaf-pad);
+  }
+  .words {
+    margin-block: 0.5rem 0.625rem;
+    line-height: 1.45;
+  }
+  .where {
+    align-self: start;
+    margin-top: 0.75rem;
+    padding-bottom: 0;
+    text-align: start;
+  }
+  .ways {
+    justify-content: flex-start;
+    margin-top: 0.125rem;
+  }
+  .name {
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 22.5rem) {
+  .moor > :global(.opening) {
+    column-gap: 0.625rem;
+  }
+  .moor > :global(.opening) h1 {
+    font-size: var(--display-size);
+  }
+  .moor > :global(.opening) > p {
+    font-size: 1rem;
+  }
+}
+
+@media print {
+  .moor {
+    display: block;
+  }
+  .river {
+    display: none;
+  }
+  .leaf,
+  :global(html.js) .leaf:not([data-open]) {
+    display: block;
+    visibility: inherit;
+    break-inside: avoid;
+    padding: 12pt 0;
+    border: 0;
+    border-top: 0.5pt solid #000;
+    background: none;
+  }
+  .leaf > h2 {
+    font-size: 18pt;
+  }
+  .words {
+    font-size: 11pt;
+  }
+}
+@media (forced-colors: active) {
+  .river a[aria-current] .name::after,
+  .boat {
+    background: Highlight;
+  }
+  .water {
+    display: none;
+  }
+}

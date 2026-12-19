@@ -1,8 +1,11 @@
+import type { CSSProperties } from 'react';
 import { work } from '@content/pages/work';
 import type { DrawingNotes } from '@content/projects/selection';
 import { PageMain } from '@/components/page/PageMain';
 import { CopyAddress } from '@/components/ui/CopyAddress';
 import { Arrow } from '@/components/ui/Arrow';
+import { Moorings } from '@/features/projects/Moorings';
+import moor from '@/features/projects/moorings.module.css';
 import { ProjectFigure } from '@/features/projects/ProjectFigure';
 import styles from '@/features/projects/projects.module.css';
 import { openProjects, type Project, selectionNotes } from '@/features/projects/source';
@@ -10,6 +13,8 @@ import { longDate } from '@/lib/dates';
 import { collectionLd } from './jsonld';
 import { WorkQuestions } from '@/features/ask/WorkQuestions';
 import { Essays } from './Essays';
+
+const state = (p: Project) => (p.state ? work.open.states[p.state] : null);
 
 export async function WorkIndex() {
   const open = await openProjects();
@@ -30,25 +35,37 @@ export async function WorkIndex() {
   });
   return (
     <PageMain page="work" ld={[collectionLd(open.projects)]}>
-      <div className={`folio ${styles.selection}`}>
-        <header className={`opening ${styles.opening}`}>
-          <h1 id="work-title">{work.title}</h1>
-          <p>
-            {open.live ? work.open.title : work.intro}
-            {!open.live && (
-              <a data-js-only className={styles.ask} href="#questions-title" aria-label={work.jump}>
-                {work.ask}
-                <Arrow className="arrow" />
-              </a>
-            )}
-            <time dateTime={open.read}>{snapshot}</time>
-          </p>
-        </header>
-        <section id="open" aria-label={work.open.title} className={notes && styles.illustrated}>
-          {open.projects.map((project, index) => (
-            <ProjectRow key={project.repo} project={project} notes={notes?.[index]} />
-          ))}
-        </section>
+      <div className="folio">
+        {/* The river is the index: the page's opening at its head, every project moored on it by name, and the
+            one the stroke lies at open beside it (features/projects/Moorings). */}
+        <div className={moor.moor}>
+          <header className={`opening ${styles.opening}`}>
+            <h1 id="work-title">{work.title}</h1>
+            <p>
+              {open.live ? work.open.title : work.intro}
+              {!open.live && (
+                <a data-js-only className={styles.ask} href="#questions-title" aria-label={work.jump}>
+                  {work.ask}
+                  <Arrow className="arrow" />
+                </a>
+              )}
+              <time dateTime={open.read}>{snapshot}</time>
+            </p>
+          </header>
+          <Moorings
+            label={work.intro}
+            heading={work.open.title}
+            className={notes && styles.illustrated}
+            items={open.projects.map((p) => ({
+              repo: p.repo,
+              title: p.title,
+              facts: [p.since, state(p)].filter(Boolean).join(' · '),
+            }))}
+            leaves={open.projects.map((project, index) => (
+              <ProjectLeaf key={project.repo} project={project} notes={notes?.[index]} />
+            ))}
+          />
+        </div>
         <Essays />
         {!open.live && <WorkQuestions snapshot={snapshot} drawings={drawings} />}
       </div>
@@ -56,7 +73,8 @@ export async function WorkIndex() {
   );
 }
 
-function ProjectRow({ project: p, notes }: { project: Project; notes?: DrawingNotes }) {
+/** One project's leaf: its name, its question and its line, where it stands, the ways out, and its drawing. */
+function ProjectLeaf({ project: p, notes }: { project: Project; notes?: DrawingNotes }) {
   const question = notes && p.line.match(/^[^.!?]+\?(?= )/)?.[0];
   const links = [
     { label: work.open.repo, url: p.url },
@@ -64,43 +82,45 @@ function ProjectRow({ project: p, notes }: { project: Project; notes?: DrawingNo
     { label: work.open.about, url: p.links.read },
   ];
   return (
-    <article className={styles.row} id={`leaf-${p.repo}`} aria-labelledby={`row-${p.repo}`}>
-      <div className={styles.description}>
-        <h2 className="section-name" id={`row-${p.repo}`}>
-          {p.title}
-        </h2>
-        <p>
-          {question ? (
-            <>
-              <span className={styles.question}>{question}</span>
-              {p.line.slice(question.length)}
-            </>
-          ) : (
-            p.line
-          )}
-        </p>
-        <div className={styles.facts}>
-          {[p.language, p.since, p.state ? work.open.states[p.state] : null].filter(Boolean).join(' · ')}
-        </div>
-        <div className={styles.actions}>
-          {links.map(
-            ({ label, url }) =>
-              url && (
-                <a
-                  href={url}
-                  key={label}
-                  aria-label={work.forProject.replace('{action}', label).replace('{name}', p.title)}
-                  rel="noopener"
-                >
-                  {label}
-                  <Arrow className="arrow arrow--out" />
-                </a>
-              ),
-          )}
-          <CopyAddress label={work.copyRepo} value={p.url} subject={p.title} />
-        </div>
+    <>
+      <h2 className="section-name" id={`row-${p.repo}`}>
+        {p.title}
+      </h2>
+      <p className={moor.words}>
+        {question ? (
+          <>
+            <span className={styles.question}>{question}</span>
+            {p.line.slice(question.length)}
+          </>
+        ) : (
+          p.line
+        )}
+      </p>
+      <div className={`${styles.facts} ${moor.where}`}>
+        {[p.language, p.since, state(p)].filter(Boolean).join(' · ')}
       </div>
-      {p.figure ? <ProjectFigure figure={p.figure} title={p.title} notes={notes} /> : null}
-    </article>
+      <div className={`${styles.actions} ${moor.ways}`}>
+        {links.map(
+          ({ label, url }) =>
+            url && (
+              <a
+                href={url}
+                key={label}
+                aria-label={work.forProject.replace('{action}', label).replace('{name}', p.title)}
+                rel="noopener"
+              >
+                {label}
+                <Arrow className="arrow arrow--out" />
+              </a>
+            ),
+        )}
+        <CopyAddress label={work.copyRepo} value={p.url} subject={p.title} />
+      </div>
+      {p.figure ? (
+        <div className={moor.plate} style={{ '--shape': p.figure.width / p.figure.height } as CSSProperties}>
+          <ProjectFigure figure={p.figure} title={p.title} notes={notes} />
+        </div>
+      ) : null}
+    </>
   );
 }

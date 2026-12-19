@@ -208,17 +208,25 @@ export function ProjectFigure({ figure, title, notes, besideAnswer }: Props) {
   const labelButton = useRef<HTMLButtonElement | null>(null);
   // Navigation restores the index before a lazy image necessarily exists.
   // Do not replay a click, steal focus or advance the scroll on history travel.
+  const again = useRef<(() => void) | null>(null);
   const register = useCallback(
     (plate: HTMLElement | null) => {
-      if (!plate || !notes || besideAnswer) return;
+      if (!plate || besideAnswer) return;
+      // The leaf this drawing stands on has just been opened by the reader's hand (features/projects/Moorings):
+      // it inks itself in once, as Replay does.
+      const draw = () => again.current?.();
       const restore = (e: Event) => {
         const index = (e as CustomEvent<number>).detail;
-        if (!Number.isInteger(index) || !notes.labels[index]) return;
+        if (!notes || !Number.isInteger(index) || !notes.labels[index]) return;
         labelButton.current = null;
         setSelected(index);
       };
+      plate.addEventListener('ink:draw-plate', draw);
       plate.addEventListener('ink:restore-plate', restore);
-      return () => plate.removeEventListener('ink:restore-plate', restore);
+      return () => {
+        plate.removeEventListener('ink:draw-plate', draw);
+        plate.removeEventListener('ink:restore-plate', restore);
+      };
     },
     [notes, besideAnswer],
   );
@@ -283,6 +291,9 @@ export function ProjectFigure({ figure, title, notes, besideAnswer }: Props) {
       if (!ctrl.signal.aborted) setFailed(true);
     }
   }
+  useEffect(() => {
+    again.current = figure.kind === 'film' ? null : play;
+  });
   const detail = notes && ready === src && selected !== null ? notes.labels[selected]?.[3].text : undefined;
   // A tap near the fold should bring its explanation into view, without
   // scrolling a label away or centring an already readable diagram.

@@ -81,7 +81,7 @@
   height: 3px;
   background: var(--azure);
   transform: rotate(-1deg);
-  clip-path: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
+  clip-path: var(--stroke-cut);
 }
 /* The pointer of the scroll. At rest the stroke above is the mark, drawn with nothing measured. While the painting
    moves (a hand on it, a pressed name's travel, Back) this one stroke stands in for it and goes between the six
@@ -97,7 +97,7 @@
   height: 3px;
   background: var(--azure);
   transform: rotate(-1deg);
-  clip-path: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
+  clip-path: var(--stroke-cut);
   visibility: hidden;
   pointer-events: none;
 }

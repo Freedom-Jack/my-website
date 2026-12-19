@@ -67,8 +67,9 @@ for (const size of SIZES) {
         expect(await page.locator('a[href*="github.com"][href*="my-website" i]').count()).toBe(0);
 
         // The six destinations live in the header. Downloads and on-page fragments stay usable.
+        // (Work's river marks its open project as the current one of its own list, never as a page)
         const current = await page
-          .locator('[aria-current]')
+          .locator('[aria-current]:not([href^="#row-"])')
           .evaluateAll((els) => els.map((e) => [e.closest('.site-nav') !== null, e.getAttribute('href')]));
         expect(current).toEqual(r.current === null ? [] : [[true, r.current]]);
         await expect(page.locator('.site-nav a')).toHaveCount(6);
