@@ -2,16 +2,17 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { normPath, type Place, PLACES, placeForPath } from '@/features/landscape/places';
+import { normPath, type Place, PLACES, placeForPath, SCROLL_MAP } from '@/features/landscape/places';
 import { connection, spareTransfers } from '@/features/landscape/probe';
 import { canPan, landscape } from '@/features/landscape/store';
 import { currentMain, placeOf, targetsOf } from '@/features/landscape/targets';
 import { afterFirstScreen } from '@/features/chrome/first-screen';
 import { quiet } from '@/features/chrome/still';
 import { bindReadingMotion, liftBand } from './band';
-import { cancelFlight, coverFlight, fly, inFlight, skipsPlace, warmFlight } from './flight';
+import { cancelFlight, coverFlight, flightSpan, fly, inFlight, skipsPlace, warmFlight } from './flight';
 import { cutMark, travelMark } from './mark';
-import { bindPull, type Pull } from './pull';
+import { bindPull, cameraRule, type Pull, warmCamera } from './pull';
+import { arriveTitles, cutTitles, fadeTitles, travelTitles } from './titles';
 import { cut, travel } from './transition';
 
 /** The header's names and the painting itself change page: a pressed name travels there, and a hand on the
@@ -107,6 +108,27 @@ function restoreFocus(main: HTMLElement, reading: Reading) {
   const focus = link ?? summary ?? (reading.top ? header.find((a) => a.hasAttribute('aria-current')) : null);
   if (focus) focus.focus({ preventScroll: true });
   else focusTitle(main, null);
+}
+
+/** Is this one of the six places on the scroll (never a case, a note or the 404)? Its page opens on its name. */
+const onScroll = (page: string | undefined) => SCROLL_MAP.some((p) => p.still === page);
+
+/** The names go with the live camera between two neighbours: its own way (cubic-out, as the engine pans), sampled. */
+function panTitles(from: number, to: number, ms: number, arrived = false) {
+  const rule = cameraRule();
+  if (!rule) return;
+  const a = rule.leftAt(from);
+  const shifts = Array.from({ length: 17 }, (_, k) => {
+    const e = 1 - Math.pow(1 - k / 16, 3);
+    return (rule.leftAt(from + (to - from) * e) - a) * rule.scale;
+  });
+  travelTitles(from, to, shifts, { ms, arrived });
+}
+
+/** The names go with the strip between two neighbours (./flight.ts: one transform, its own easing). */
+function flyTitles(from: Place, to: Place, ms: number, arrived = false) {
+  const span = flightSpan(from.page, to.page);
+  if (span) travelTitles(from.stretch, to.stretch, [0, span], { ms, easing: 'cubic-bezier(.45, .05, .2, 1)', arrived });
 }
 
 interface Pending {
@@ -234,14 +256,19 @@ export function Navigation() {
       if (!spareTransfers()) prepare(dest);
       if (!quiet() && !pulled) {
         const from = main ? placeOf(main).stretch : -1;
+        const here = PLACES[(main?.dataset.page as Place['page']) ?? 'home'];
+        // (the place's name goes with the painting where both ends are places on the scroll, from a page's top)
+        const named = !!main && adjacent && scrollY === 0 && onScroll(main.dataset.page) && onScroll(dest.page);
         if (p.livePan) {
           travel(land, dest);
           // (the header's stroke goes with the painting, in its time)
           travelMark(from, dest.stretch, 600);
+          if (named) panTitles(from, dest.stretch, 600);
         } else {
           // Adjacent places travel along the river. More distant ones dissolve directly.
           fly((main?.dataset.page as Place['page']) ?? 'home', dest.page);
           travelMark(from, dest.stretch, adjacent ? 600 : 420);
+          if (named && inFlight()) flyTitles(here, dest, 600);
         }
       }
       link.setAttribute('aria-busy', 'true');
@@ -312,6 +339,8 @@ export function Navigation() {
       if (hover || (e.type === 'focusin' && link.matches(':focus-visible'))) router.prefetch(url.pathname + url.search);
       const dest = placeForPath(url.pathname);
       prepare(dest);
+      // (the camera's own rule, so the place's name can go with a pressed name's travel)
+      if (!quiet() && canPan(landscape.get())) warmCamera();
       if (
         !quiet() &&
         (scrollY > 0 || !canPan(landscape.get()) || skipsPlace(placeForPath(location.pathname).stretch, dest.stretch))
@@ -362,6 +391,7 @@ export function Navigation() {
       lift.current?.cancel();
       pull.current?.cancel();
       cutMark();
+      cutTitles();
     };
     // The painting in the hand: settled on another place, that place's page comes as a pressed name's would.
     pull.current = bindPull({
@@ -462,6 +492,13 @@ export function Navigation() {
     const adjacent = before && !skipsPlace(placeForPath(before).stretch, place.stretch);
     const livePan =
       kind === 'pop' ? adjacent && scrollY === 0 && !inFlight() && canPan(land) : kind === 'push' && p?.livePan;
+    // The place's name: a pressed neighbour's is on its way already and now has its page; a far name's goes out
+    // where it stands as the painting dissolves; Back and Forward carry it as the painting goes.
+    const left = before ? placeForPath(before) : null;
+    const named = !quiet() && !!left && scrollY === 0 && onScroll(left.page) && onScroll(main.dataset.page);
+    const now = PLACES[(main.dataset.page as Place['page']) ?? 'home'];
+    if (kind === 'push') arriveTitles();
+    if (kind === 'push' && held && named && !adjacent) fadeTitles(left.stretch);
     if (land) {
       // Keep a still-compiling engine at the destination. Its first frame must match the strip that flew there.
       if (kind === 'push' && p?.pulled && canPan(land) && place.stretch === p.dest.stretch) {
@@ -469,8 +506,10 @@ export function Navigation() {
         // and nothing is cut, the stage is only measured for the new page (below). Any pan, even one of no length,
         // takes the plates down for a frame or two and shows the engine's own canvas: the picture flickered so.
       } else if (quiet() || !livePan) cut(land, place);
-      else if (kind === 'pop') travel(land, place, { back: true });
-      else if (
+      else if (kind === 'pop') {
+        travel(land, place, { back: true });
+        if (named) panTitles(left.stretch, place.stretch, 400, true);
+      } else if (
         p &&
         (place.stretch !== p.dest.stretch || place.distance !== p.dest.distance || place.presence !== p.dest.presence)
       ) {
@@ -489,14 +528,22 @@ export function Navigation() {
     }
 
     // A restored scroll position keeps its own opacity. Travel beneath it at the same camera frame.
-    if (!livePan && kind === 'pop' && !quiet() && before)
+    if (!livePan && kind === 'pop' && !quiet() && before) {
       fly(placeForPath(before).page, (main.dataset.page as Place['page']) ?? 'home', {
         history: true,
         duration: 400,
       });
+      if (named && inFlight()) {
+        if (adjacent) flyTitles(left, now, 400, true);
+        else fadeTitles(left.stretch);
+      }
+    }
     // The header's stroke: Back and Forward carry it as the painting goes; then the page's own name has it.
     if (kind === 'pop' && !quiet() && before) travelMark(placeForPath(before).stretch, place.stretch, 400);
-    if (quiet()) cutMark();
+    if (quiet()) {
+      cutMark();
+      cutTitles();
+    }
     pull.current?.seat();
 
     if (reading) restoreFocus(main, reading);

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { resumePage } from '@content/pages/resume';
 import { site } from '@content/site';
+import { Opening } from '@/components/page/Opening';
 import { PageMain } from '@/components/page/PageMain';
 import { longDate, monthYear, shortMonthYear } from '@/lib/dates';
 import { Inline } from '@/lib/inline';
@@ -103,25 +104,40 @@ export function ResumePage() {
   return (
     <PageMain page="resume" className={styles.page} printName={false}>
       <article className={`folio ${styles.cv}`} aria-labelledby="cv-name">
-        <header>
-          <div className={`opening ${styles.opening}`}>
-            <h1 id="cv-name">{r.basics.name}</h1>
-            {r.work[0]?.position.split(' | ')[0] !== r.basics.label && <p>{r.basics.label}</p>}
-          </div>
-          <div className={styles.tools}>
-            <a href={`mailto:${r.basics.email}`}>{r.basics.email}</a>
-            {r.basics.profiles.map((p) => (
-              <a className={styles.paper} key={p.network} href={p.url}>
-                {bareUrl(p.url)}
+        {/* The place's name opens the page as on the other five; on paper it is left out, and his name and the
+            line of addresses under it are the letterhead, as before. */}
+        <Opening
+          id="cv-title"
+          name={t.title}
+          className={styles.opening}
+          line={[
+            <span key="name" className={styles.who}>
+              <span id="cv-name" className={styles.name}>
+                {r.basics.name}
+              </span>
+              {r.work[0]?.position.split(' | ')[0] !== r.basics.label && (
+                <span className={styles.label}>{r.basics.label}</span>
+              )}
+            </span>,
+            <a key="email" href={`mailto:${r.basics.email}`}>
+              {r.basics.email}
+            </a>,
+          ]}
+          ways={
+            <>
+              {r.basics.profiles.map((p) => (
+                <a className={styles.paper} key={p.network} href={p.url}>
+                  {bareUrl(p.url)}
+                </a>
+              ))}
+              <span className={styles.paper}>{host}</span>
+              <a className={styles.pdf} href={t.pdfHref}>
+                {t.pdf}
               </a>
-            ))}
-            <span className={styles.paper}>{host}</span>
-            <a className={styles.pdf} href={t.pdfHref}>
-              {t.pdf}
-            </a>
-            <PrintResume label={t.print} />
-          </div>
-        </header>
+              <PrintResume label={t.print} />
+            </>
+          }
+        />
 
         {/* Start with the current role. The full timeline follows the summary, out of the way of the dated record. */}
         <div className={styles.record}>

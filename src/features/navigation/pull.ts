@@ -6,6 +6,7 @@ import type { LandscapeHandle } from '@/features/landscape/types';
 import { quiet } from '@/features/chrome/still';
 import { dropGrip, gripStrip, placeLefts, warmFlight } from './flight';
 import { cutMark, restMark, showMark } from './mark';
+import { cutTitles, restTitles, rideTitles } from './titles';
 import {
   MOST_GIVE,
   advance,
@@ -64,7 +65,7 @@ type Compose = typeof import('@/features/landscape/engine/compose');
 let compose: Compose | null = null;
 let composing: Promise<void> | null = null;
 /** The camera's own rule, asked for once the engine is live (it is already in the browser: the engine holds it). */
-function warmCamera() {
+export function warmCamera() {
   composing ??= import('@/features/landscape/engine/compose').then(
     (m) => {
       compose = m;
@@ -82,6 +83,23 @@ const blend = (offs: number[]) => (at: number) => {
   const f = Math.min(1, Math.max(0, at - k));
   return at + offs[k]! + (offs[k + 1]! - offs[k]!) * f * f * (3 - 2 * f);
 };
+
+/** The live camera's rule in this window: CSS px a place, and the world x (places) at the window's left edge
+ *  with the scroll at `at`. Null where it cannot be told. */
+export function cameraRule(): { scale: number; leftAt(at: number): number } | null {
+  const anchor = document.querySelector<HTMLElement>('.band-anchor');
+  if (!anchor) return null;
+  const box = { width: anchor.offsetWidth, height: anchor.offsetHeight };
+  if (!(box.width > 0)) return null;
+  let scale = Math.min(box.width, 1700);
+  let offs: number[] | null = null;
+  if (compose) {
+    const frames = SCROLL_MAP.map((p) => compose!.framingAt(p.stretch, 'wide', box, 'strip'));
+    scale = frames[0]!.scale;
+    offs = frames.map((f, i) => f.worldLeft - i);
+  } else offs = placeLefts()?.map((u, i) => u - i) ?? null;
+  return offs ? { scale, leftAt: blend(offs) } : null;
+}
 
 /**
  * THE WATER. A place's page gives the painting its own amount of sky (styles/tokens.css: Home's is the tallest), and
@@ -176,10 +194,19 @@ const inkAt = (d: number) => {
 };
 
 const theBand = () => document.querySelector<HTMLElement>('.band');
-/** The band's own sideways rest (CSS px): a pointer lying on the painting gives it a hair west (styles/band.css). */
+/**
+ * The band's own sideways rest (CSS px): a pointer lying on the painting gives it a hair west (styles/band.css).
+ * Read as settled: a hand that takes the painting while it is still easing there has it where it was going, so the
+ * page that comes finds the band at rest and nothing is left to ease under it.
+ */
 const bandRest = () => {
   const band = theBand();
-  return band ? parseFloat(getComputedStyle(band).translate) || 0 : 0;
+  if (!band) return 0;
+  const was = band.style.transition;
+  band.style.transition = 'none';
+  const x = parseFloat(getComputedStyle(band).translate) || 0;
+  band.style.transition = was;
+  return x;
 };
 /** The band where the hand has it: sideways past the scroll's west end, and up to the next place's waterline. */
 const setBand = (x: number, y = 0) => {
@@ -204,15 +231,9 @@ function engineSurface(land: LandscapeHandle, origin: number, base: number): Sur
   const anchor = document.querySelector<HTMLElement>('.band-anchor');
   if (!anchor) return null;
   const box = { width: anchor.offsetWidth, height: anchor.offsetHeight };
-  if (!(box.width > 0)) return null;
-  let scale = Math.min(box.width, 1700);
-  let offs: number[] | null = null;
-  if (compose) {
-    const frames = SCROLL_MAP.map((p) => compose!.framingAt(p.stretch, 'wide', box, 'strip'));
-    scale = frames[0]!.scale;
-    offs = frames.map((f, i) => f.worldLeft - i);
-  } else offs = placeLefts()?.map((u, i) => u - i) ?? null;
-  if (!offs) return null;
+  const rule = cameraRule();
+  if (!rule) return null;
+  const { scale } = rule;
   const share = waterShare();
   const heights = bandHeights(box.height);
   const here = heights?.[origin] ?? box.height;
@@ -286,7 +307,7 @@ function engineSurface(land: LandscapeHandle, origin: number, base: number): Sur
   return {
     scale,
     tail: true,
-    leftAt: blend(offs),
+    leftAt: rule.leftAt,
     water: (at) => box.height * share + rise(at),
     show(at) {
       // (the engine paints from Home on east: west of Home the whole band gives instead, onto the blank paper
@@ -379,6 +400,8 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     }
     surface?.show(at);
     showMark(at);
+    // (the place's name goes with its place, and the next place's comes in with the painting)
+    if (surface) rideTitles(at, surface.leftAt, surface.scale);
     // (the page's own words go into the mist as the painting leaves their place)
     html.style.setProperty('--pull-ink', inkAt(at - origin).toFixed(3));
     html.style.setProperty('--pull-at', at.toFixed(4));
@@ -409,7 +432,8 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     t.raf = requestAnimationFrame(tailStep);
   };
 
-  const clear = () => {
+  /** `kept`: a new page has come under the painting, which stays exactly where the hand left it. */
+  const clear = (kept = false) => {
     const band = theBand();
     clearMist();
     clearWash();
@@ -421,6 +445,7 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
       void getComputedStyle(band!).translate;
     }
     html.classList.remove('is-pulling', 'is-gripped');
+    restTitles();
     html.style.removeProperty('--pull-ink');
     html.style.removeProperty('--pull-at');
     delete html.dataset.pull;
@@ -430,7 +455,11 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     keepRide(1);
     if (held) {
       void getComputedStyle(band!).translate;
-      band!.style.removeProperty('translate');
+      // (the band's rest under a pointer is the pointer's: it is the stylesheet's again when the pointer next moves,
+      // never by itself as the page arrives)
+      const free = () => band!.style.removeProperty('translate');
+      if (kept) document.addEventListener('pointermove', free, { once: true, passive: true });
+      else free();
     }
   };
 
@@ -463,6 +492,8 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     keep = 0;
     keepRide(0);
     water = surface?.water(to) ?? 0;
+    // (the name of the place it settled on stands on its line: the page that comes finds it there)
+    if (surface) rideTitles(to, surface.leftAt, surface.scale);
     surface?.land(place.still);
     surface = null;
     grabbed = null;
@@ -633,7 +664,7 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     arriving = false;
     scroll = rest(origin < 0 ? 0 : origin, LAST);
     restMark();
-    clear();
+    clear(came);
     if (tail) html.dataset.pull = 'seating';
     if (line) easeWater(line, base);
   }
@@ -646,7 +677,10 @@ export function bindPull({ busy, arrive, ahead }: Options): Pull {
     scroll = settled(scroll);
     dropGrip();
     drop();
-    if (quiet()) cutMark();
+    if (quiet()) {
+      cutMark();
+      cutTitles();
+    }
   };
 
   origin = here();

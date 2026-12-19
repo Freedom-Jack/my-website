@@ -96,6 +96,16 @@ for (const size of [
       await expect(names(page)).toHaveCount(REPOS.length);
       for (const [i, repo] of REPOS.entries()) await expect(names(page).nth(i)).toHaveAttribute('href', `#row-${repo}`);
       await rested(page, REPOS[0]!);
+      // (the page's title is the opening's, above the object as on every page: the object is the names and the
+      // leaf, read with the names' head under the header)
+      const title = (await page.locator('#work-title').boundingBox())!;
+      expect(title.y).toBeGreaterThanOrEqual(0);
+      expect(title.y + title.height).toBeLessThanOrEqual(size.height);
+      await page.evaluate(() => {
+        const river = document.querySelector('nav[aria-label="Projects"]')!;
+        const header = document.querySelector('.site-header')!.getBoundingClientRect().bottom;
+        scrollTo({ top: river.getBoundingClientRect().top + scrollY - header - 8, behavior: 'instant' });
+      });
       const boxes = await page.evaluate(() => {
         const box = (sel: string) => {
           const r = document.querySelector(sel)!.getBoundingClientRect();
@@ -103,14 +113,13 @@ for (const size of [
         };
         return {
           header: box('.site-header').bottom,
-          title: box('#work-title'),
           river: box('nav[aria-label="Projects"]'),
           leaf: box('#open'),
           wide: document.documentElement.scrollWidth,
         };
       });
       expect(boxes.wide).toBe(size.width);
-      for (const part of [boxes.title, boxes.river, boxes.leaf]) {
+      for (const part of [boxes.river, boxes.leaf]) {
         expect(part.top).toBeGreaterThanOrEqual(boxes.header);
         expect(part.bottom).toBeLessThanOrEqual(size.height);
         expect(part.left).toBeGreaterThanOrEqual(0);

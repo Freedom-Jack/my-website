@@ -232,15 +232,17 @@ async function pausePhoneFlight(page: Page) {
     await swap;
     const title = document.querySelector('main[data-page="work"] h1')!;
     const intro = document.querySelector('main[data-page="work"] header p')!;
+    // (the place's name is the scroll's while the painting moves: it is on its way with the strip, and the page's
+    // own title, laid out where it will stand, is out of sight until it has come: styles/opening.css)
+    const coming = [...document.querySelectorAll('.open-ride > span')].find((el) => el.textContent === 'Work');
+    const seen = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
     return {
       start,
       before,
       after: box(image),
       title: box(title),
       intro: box(intro),
-      visible: [image, title, intro].every((el) =>
-        el.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-      ),
+      visible: seen(image) && seen(intro) && (seen(title) || (!!coming && seen(coming))),
     };
   });
   expect(frames.before.x).toBeLessThan(frames.start.x);
@@ -259,8 +261,9 @@ test('the phone waterline stays continuous as Work opens directly in its reading
     for (const a of el.getAnimations()) if (a.playState === 'paused') a.play();
   });
   await expect(strip).toBeHidden();
+  await expect(page.locator('main h1')).toHaveCSS('opacity', '1');
   expect(await page.locator('main h1').boundingBox()).toEqual(title);
-  expect(await page.locator('main header p').boundingBox()).toEqual(intro);
+  expect(await page.locator('main header p').first().boundingBox()).toEqual(intro);
 });
 
 test('turning the phone mid-pan drops the portrait flight and covers the wide frame', async ({ page }) => {
@@ -415,9 +418,12 @@ test('two Work and Résumé round trips change just the ink, without crossing Jo
       do {
         const main = document.querySelector('main')!;
         observed.add(main.dataset.page!);
+        // (the page's words are in at once and never move; its title alone goes with the painting, and on a jump
+        // this far it dissolves with it where it stands: opacity, never a transform)
         for (const node of [main, main.querySelector('h1')!]) {
           const s = getComputedStyle(node);
-          if (s.opacity !== '1' || s.transform !== 'none' || s.translate !== 'none') bodyMoved = true;
+          if ((node === main && s.opacity !== '1') || s.transform !== 'none' || s.translate !== 'none')
+            bodyMoved = true;
         }
         if (strip.classList.contains('is-flying')) samples.push(new DOMMatrix(getComputedStyle(strip).transform).e);
         await new Promise<void>((r) => requestAnimationFrame(() => r()));

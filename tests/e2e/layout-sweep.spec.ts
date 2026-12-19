@@ -6,7 +6,8 @@ import { settle } from './support/pages';
  * press it (its centre is hit-testable), nothing crosses the window's edge, and no two controls lie on each other.
  * The header is on every page, so it is swept on all six places, at rest and with the painting in the hand (the
  * grip lies under the page's own controls and takes none of them). A round that changes a page adds its own
- * scope and its opened states: Work's river and its open leaf are swept with the first and the last project open.
+ * scope and its opened states: Work's river and its open leaf are swept with the first and the last project open,
+ * and the opening the six places share (components/page/Opening: its name, line and handles) on all six.
  */
 const SIZES = [
   { width: 1512, height: 777 },
@@ -22,7 +23,8 @@ type State = { name: string; reach?: (page: Page) => Promise<void> };
 const HEADER: State[] = [{ name: 'at rest' }];
 /** Work's projects (features/projects/Moorings): the projects' names and the open leaf's own controls, with the
  *  first project open and with the last. */
-const MOORINGS = '.site-header, nav[aria-label="Projects"], #open';
+const OPEN = '.site-header, main .open';
+const MOORINGS = `${OPEN}, nav[aria-label="Projects"], #open`;
 const WORK: State[] = [
   { name: 'at rest' },
   {
@@ -42,11 +44,12 @@ const WORK: State[] = [
 ];
 const PAGES: { path: string; scope: string; least: number; states: State[] }[] = [
   // (Home's folded covers keep closed rows this sweep cannot press: they are the Home round's to sweep)
-  { path: '/', scope: '.site-header', least: 6, states: HEADER },
-  { path: '/about/', scope: '.site-header', least: 6, states: HEADER },
+  { path: '/', scope: OPEN, least: 6, states: HEADER },
+  { path: '/about/', scope: OPEN, least: 6, states: HEADER },
   { path: '/work/', scope: MOORINGS, least: 12, states: WORK },
-  { path: '/writing/', scope: '.site-header', least: 6, states: HEADER },
-  { path: '/resume/', scope: '.site-header', least: 6, states: HEADER },
+  { path: '/writing/', scope: OPEN, least: 6, states: HEADER },
+  // (the résumé's opening carries its handles: his address, the PDF, the print)
+  { path: '/resume/', scope: OPEN, least: 9, states: HEADER },
   { path: '/contact/', scope: '.site-header, main', least: 7, states: HEADER },
 ];
 

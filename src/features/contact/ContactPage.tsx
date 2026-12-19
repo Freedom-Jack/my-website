@@ -1,5 +1,6 @@
 import { contact } from '@content/pages/contact';
 import { site } from '@content/site';
+import { Opening } from '@/components/page/Opening';
 import { PageMain } from '@/components/page/PageMain';
 import { Arrow } from '@/components/ui/Arrow';
 import { CopyAddress } from '@/components/ui/CopyAddress';
@@ -15,17 +16,7 @@ export function ContactPage() {
   return (
     <PageMain page="contact">
       <div className={`folio ${styles.letter}`}>
-        <header className={styles.head}>
-          <h1 className="folio-label">{contact.title}</h1>
-          <p>
-            {contact.intro.map((line, i) => (
-              <span key={line}>
-                {i ? ' ' : ''}
-                {line}
-              </span>
-            ))}
-          </p>
-        </header>
+        <Opening name={contact.title} line={contact.intro} />
         <div className={styles.addresses}>
           <section className={styles.mail}>
             <h2 className="visually-hidden">{ways.email}</h2>

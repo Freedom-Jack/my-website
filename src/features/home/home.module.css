@@ -2,21 +2,6 @@
   position: relative;
   --measure: clamp(1rem, 1.19vw, 1.125rem);
 }
-.opening {
-  min-height: max(8rem, 25svh);
-}
-.opening h1 {
-  font: italic 500 var(--signature-size)/1.15 var(--font-ink);
-  letter-spacing: -0.027em;
-  margin-inline-start: -0.025em;
-}
-.interests {
-  font-size: var(--measure);
-  line-height: 1.55;
-  margin-top: 0.75rem;
-  color: var(--ink-2);
-  text-wrap: balance;
-}
 .collection {
   display: grid;
   grid-template-columns: 34% minmax(0, 52%);
@@ -30,19 +15,11 @@
   letter-spacing: -0.012em;
 }
 @media screen and (min-width: 68.01rem) and (min-height: 40.01rem) {
-  .opening {
-    position: sticky;
-    width: fit-content;
-    top: calc(var(--header-h) + 10svh);
-    min-height: 0;
-    margin-block-end: max(1.75rem, calc(25svh - 5.5rem));
-  }
   .collection .choice {
     /* Keep both lines in place as the list opens and grows alongside them. */
     align-self: start;
     position: sticky;
-    top: calc(var(--header-h) + 10svh + 8.5rem);
-    margin-top: clamp(2.5rem, 5svh, 4rem);
+    top: calc(var(--header-h) + 10svh);
   }
 }
 .choice button {
@@ -598,18 +575,8 @@
   }
 }
 @media screen and (max-width: 42rem), screen and (max-width: 74.99rem) and (max-aspect-ratio: 9/10) {
-  .front {
-    max-width: 36rem;
-  }
-  .opening {
-    min-height: 0;
-    margin-bottom: clamp(2rem, 7svh, 5rem);
-  }
-  .interests {
-    max-width: 31ch;
-    margin-top: 0.5rem;
-  }
   .collection {
+    max-width: 36rem;
     grid-template-columns: 100%;
     row-gap: clamp(1.5rem, 4.5svh, 3rem);
   }
@@ -677,12 +644,7 @@
   .collection {
     display: block;
   }
-  .opening {
-    min-height: 0;
-    margin-bottom: 20pt;
-  }
-  .choice,
-  .interests {
+  .choice {
     font-size: 13pt;
     margin-top: 0.5rem;
   }

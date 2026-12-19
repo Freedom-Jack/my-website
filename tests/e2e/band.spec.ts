@@ -158,11 +158,12 @@ for (const size of [
         // The wide opening gives the mountains most of the first screen. Deep links use the shorter band.
         expect(b.scale, r.id).toBe(1);
         expect(b.width, r.id).toBeGreaterThanOrEqual(b.window[0]);
-        const cover = r.id === 'home';
+        // (the six places share one height of painting, Home with them: tests/e2e/opening.spec.ts holds them to
+        // the pixel; this is the band's share of the window)
         const chapter = SCROLL_MAP.some((entry) => entry.still === r.page);
         const fraction = b.height / b.window[1];
         const wide = size.part === 'wide-a';
-        const [low, high] = cover ? (wide ? [0.85, 0.93] : [0.6, 0.72]) : chapter && wide ? [0.74, 0.88] : [0.4, 0.75];
+        const [low, high] = chapter && wide ? [0.74, 0.88] : [0.4, 0.75];
         expect(fraction, r.id).toBeGreaterThan(low);
         expect(fraction, r.id).toBeLessThan(high);
         expect(b.page, r.id).toBe(r.page);
@@ -387,8 +388,9 @@ for (const use of [
       // the painting's foot, not set under it
       expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band);
       expect(at.title.top, `${r.id}: the title’s top`).toBeGreaterThan(at.band * 0.78);
+      // (the six places open on one line, Home with them: tests/e2e/opening.spec.ts)
       const chapter = SCROLL_MAP.some((entry) => entry.still === r.page);
-      const [low, high] = r.id === 'home' ? [0.7, 0.8] : chapter ? [0.59, 0.78] : [0.4, 0.6];
+      const [low, high] = chapter ? [0.59, 0.78] : [0.4, 0.6];
       expect(at.title.top / at.win[1], r.id).toBeGreaterThan(low);
       expect(at.title.top / at.win[1], r.id).toBeLessThan(high);
       expect(at.head.bottom / at.win[1], r.id).toBeLessThan(chapter ? 0.94 : 0.9);

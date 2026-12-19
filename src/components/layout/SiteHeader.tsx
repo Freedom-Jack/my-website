@@ -5,7 +5,8 @@ import type { site } from '@content/site';
 import { Seal } from '@/components/ui/Seal';
 import { useCurrent } from '@/features/chrome/current';
 
-export function SiteHeader({ nav }: Pick<typeof site, 'nav'>) {
+/** `name`: Home's title on the scroll is his name; the other places' are the header's own words. */
+export function SiteHeader({ nav, name }: Pick<typeof site, 'nav' | 'name'>) {
   const current = useCurrent();
   return (
     <header className="site-header">
@@ -19,6 +20,7 @@ export function SiteHeader({ nav }: Pick<typeof site, 'nav'>) {
                 aria-current={current(href)}
                 className={href === '/' ? 'site-header__home' : undefined}
                 aria-label={href === '/' ? label : undefined}
+                data-place={href === '/' ? name : label}
               >
                 {href === '/' && <Seal />}
                 <span className="site-nav__word" data-word={label}>

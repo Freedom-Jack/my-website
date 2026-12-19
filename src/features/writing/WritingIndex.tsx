@@ -1,6 +1,7 @@
 import { journal } from '@content/journal';
 import { writing } from '@content/pages/writing';
 import { reviewing } from '@content/personal';
+import { Opening } from '@/components/page/Opening';
 import { PageMain } from '@/components/page/PageMain';
 import { monthYear, shortMonthYear, longDate } from '@/lib/dates';
 import { byMonth, continuesDay, entries } from './journal';
@@ -14,10 +15,7 @@ export function WritingIndex() {
   return (
     <PageMain page="writing">
       <div className="folio">
-        <header className={styles.title}>
-          <h1 className="display-title">{writing.title}</h1>
-          {samples && <small>{writing.samples}</small>}
-        </header>
+        <Opening name={writing.title} line={[samples && writing.samples]} />
         {months.length === 0 && (
           <div className={styles.blank}>
             {/* eslint-disable-next-line @next/next/no-img-element -- original vector drawing */}

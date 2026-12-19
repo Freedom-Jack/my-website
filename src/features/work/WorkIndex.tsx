@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { work } from '@content/pages/work';
 import type { DrawingNotes } from '@content/projects/selection';
+import { Opening } from '@/components/page/Opening';
 import { PageMain } from '@/components/page/PageMain';
 import { CopyAddress } from '@/components/ui/CopyAddress';
 import { Arrow } from '@/components/ui/Arrow';
@@ -36,23 +37,28 @@ export async function WorkIndex() {
   return (
     <PageMain page="work" ld={[collectionLd(open.projects)]}>
       <div className="folio">
-        {/* The projects as one object: the page's opening, every project by name under it, and the one the stroke
-            lies at open beside them. The river they are moored on is the painting's own, which rides along the
-            town as the stroke goes (features/projects/Moorings). */}
+        <Opening
+          id="work-title"
+          name={work.title}
+          line={[
+            open.live ? work.open.title : work.intro,
+            <time key="read" dateTime={open.read}>
+              {snapshot}
+            </time>,
+          ]}
+          ways={
+            !open.live && (
+              <a data-js-only className={styles.ask} href="#questions-title" aria-label={work.jump}>
+                {work.ask}
+                <Arrow className="arrow" />
+              </a>
+            )
+          }
+        />
+        {/* The projects as one object: every project by name, and the one the stroke lies at open beside them.
+            The river they are moored on is the painting's own, which rides along the town as the stroke goes
+            (features/projects/Moorings). */}
         <div className={moor.moor}>
-          <header className={`opening ${styles.opening}`}>
-            <h1 id="work-title">{work.title}</h1>
-            <p>
-              {open.live ? work.open.title : work.intro}
-              {!open.live && (
-                <a data-js-only className={styles.ask} href="#questions-title" aria-label={work.jump}>
-                  {work.ask}
-                  <Arrow className="arrow" />
-                </a>
-              )}
-              <time dateTime={open.read}>{snapshot}</time>
-            </p>
-          </header>
           <Moorings
             label={work.intro}
             heading={work.open.title}

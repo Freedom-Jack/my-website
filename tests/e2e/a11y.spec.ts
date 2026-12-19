@@ -170,11 +170,12 @@ for (const size of [
 
 // ------------------------------------------------------------------ the words on the painting
 /** Measure each visible label where the letters lie, excluding the active underline and hit-area padding.
- *  The two older bookmarked pages still use .page-head. Home has a note alongside the name and interests. */
+ *  The six places open on the one opening (.open); the two older bookmarked pages still use .page-head. Home has
+ *  a note alongside the name and interests. */
 const HEADER = '.site-nav a .site-nav__word';
 const OPENING = [
   'main h1',
-  'main :is(.opening, .page-head, [aria-labelledby="name"]) :is(p, span, strong, cite, time, a)',
+  'main :is(.open, .opening, .page-head, [aria-labelledby="name"]) :is(p, span, strong, cite, time, a, button)',
 ].join(', ');
 const LINE = 'main .inscription .inscription__en > span';
 const FROM = 'main .inscription .inscription__en > cite';

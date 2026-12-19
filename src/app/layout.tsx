@@ -16,6 +16,7 @@ import '@/styles/tokens.css';
 import '@/styles/base.css';
 import '@/styles/band.css'; // the painting: the band at every page's top, a ribbon under the header as it is read
 import '@/styles/shell.css'; // the header's bar, the page's frame and head, the tail
+import '@/styles/opening.css'; // the opening the six places share
 import '@/styles/prose.css'; // the two voices and the pieces set in them
 import '@/styles/leaves.css'; // the body's shared language: leaves, covers, figures, buttons
 
@@ -47,7 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SkipLink />
         <Band />
         <InkDefs />
-        <SiteHeader nav={site.nav} />
+        <SiteHeader nav={site.nav} name={site.name} />
         {children}
         <Tail />
         <Navigation />

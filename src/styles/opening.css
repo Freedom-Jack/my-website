@@ -1,0 +1,215 @@
+/* ==========================================================================
+   opening.css — THE OPENING (components/page/Opening): one object on the six places' pages.
+
+   It stands in the mist at the painting's foot (tokens.css ONE PLACE: one height of painting, one horizon and one
+   place for the page's first line on all six), three parts on one grid:
+
+     .open__name   the place's name, the page's <h1>: large, in the ink face and the full ink
+     .open__line   the words the page opens with: one or two short parts, each on its own line
+     .open__ways   the page's first handles, at the row's far end, in the header's own type
+
+   The box has one height whatever it holds, so the page's first component begins on one line on every page.
+   The name belongs to the scroll: while the painting moves, .open-ride carries the names with it
+   (features/navigation/titles.ts) and the page's own stays out of sight until the painting rests.
+   ========================================================================== */
+:root {
+  --open-size: clamp(2.75rem, 4.6vw, 4.75rem);
+  --open-line: clamp(1.1875rem, 1.52vw, 1.4375rem);
+  --open-line-lh: 1.3;
+  --open-h: var(--open-size);
+  --open-gap: clamp(1.75rem, 3vw, 2.75rem);
+}
+.open {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: end;
+  align-items: last baseline;
+  column-gap: clamp(1.5rem, 2.9vw, 3rem);
+  block-size: var(--open-h);
+  margin-block-end: var(--open-gap);
+}
+.open__name,
+.open-ride > span {
+  font: 500 var(--open-size) / 1 var(--font-ink);
+  letter-spacing: -0.042em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.open__name {
+  margin-inline-start: -0.035em;
+}
+.open__line {
+  grid-column: 2;
+  max-inline-size: 31ch;
+  font: 500 var(--open-line) / var(--open-line-lh) var(--font-ink);
+  letter-spacing: -0.02em;
+  color: var(--ink-2);
+}
+.open__part {
+  white-space: nowrap;
+}
+/* (one part alone may take two lines) */
+.open__part:only-child {
+  white-space: normal;
+  text-wrap: balance;
+}
+.open__part + .open__part,
+.open__part > i {
+  color: var(--indigo);
+}
+.open__part > i {
+  font-style: normal;
+}
+.open__ways {
+  grid-column: 3;
+  display: flex;
+  align-items: baseline;
+  gap: clamp(1.25rem, 2.2vw, 2rem);
+  font: 500 0.9375rem/1.2 var(--font-text);
+  letter-spacing: 0.005em;
+  color: var(--ink);
+}
+/* One form for every handle, and for a link in the line: the site's underline, ink, the deep wash under the
+   pointer. Its tap box is 44 px tall without moving the row's one baseline. */
+.open :is(a, button) {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.36em;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.26em;
+  white-space: nowrap;
+}
+.open :is(a, button)::after {
+  content: '';
+  position: absolute;
+  inset: 50% -0.375rem auto;
+  height: 2.75rem;
+  translate: 0 -50%;
+}
+.open :is(a, button):is(:hover, :focus-visible) {
+  color: var(--indigo);
+  text-decoration-color: currentColor;
+}
+.open__ways svg {
+  flex: none;
+  width: 0.62em;
+  height: 0.62em;
+  fill: currentColor;
+}
+
+/* Narrower than a small laptop the three parts stand one under the other, the same way on all six: the name right
+   under the painting, the line, and the handles at the line's far end. */
+@media (max-width: 61.99rem) {
+  :root {
+    --open-size: clamp(2.125rem, 10.6vw, 3.5rem);
+    --open-line: clamp(1.0625rem, 4.4vw, 1.3125rem);
+    --open-row: 0.5rem;
+    --open-h: calc(var(--open-size) + var(--open-row) + 2 * var(--open-line) * var(--open-line-lh));
+    --open-gap: clamp(1.5rem, 5.4vw, 2.25rem);
+  }
+  .open {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: var(--open-size) auto;
+    align-content: start;
+    column-gap: 0.875rem;
+    row-gap: var(--open-row);
+  }
+  .open__name {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+  .open__line {
+    grid-area: 2 / 1 / auto / -1;
+    align-self: start;
+  }
+  .open__line:not(:last-child) {
+    grid-column: 1;
+  }
+  .open__ways {
+    grid-area: 2 / 2;
+    align-self: start;
+    gap: clamp(0.75rem, 4vw, 1.25rem);
+    /* (on the line's first line: its second has the whole breadth) */
+    line-height: calc(var(--open-line) * var(--open-line-lh));
+  }
+}
+@media (max-width: 22.5rem) {
+  .open__ways {
+    font-size: 0.8125rem;
+  }
+}
+
+/* ---------- the names on the scroll (features/navigation/titles.ts) ----------
+   While the painting moves the six names go with it, each at its own place on the scroll, on the page title's own
+   line. Made by script on the first move from the header's own words; one transform a name, on the compositor. */
+.open-ride {
+  display: none;
+  position: fixed;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+.open-ride > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+}
+html:is(.is-titling, .is-title-fade) .open-ride {
+  display: block;
+}
+/* (out of sight, never out of the document: the new page's title takes the focus while its name is still coming) */
+html.is-titling main .open__name {
+  opacity: 0;
+}
+/* (where the page's line and handles stand on the name's own line, a laptop, that line is clear while names pass
+   along it: they step back, and come in again once the name stands. Narrower they stand under the name, and stay) */
+@media (min-width: 62rem) {
+  html.is-titling main :is(.open__line, .open__ways) {
+    opacity: 0;
+  }
+}
+@media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
+  html:not(.is-still) main :is(.open__line, .open__ways) {
+    transition: opacity 140ms linear;
+  }
+}
+@media (forced-colors: active) {
+  .open :is(a, button) {
+    color: LinkText;
+  }
+}
+@media print {
+  .open {
+    display: block;
+    block-size: auto;
+    margin-block-end: 14pt;
+  }
+  .open__name {
+    font-size: 30pt;
+    white-space: normal;
+  }
+  .open__line {
+    max-inline-size: none;
+    font-size: 13pt;
+    margin-top: 4pt;
+  }
+  .open__part {
+    white-space: normal;
+  }
+  .open__ways {
+    display: none;
+  }
+  .open-ride {
+    display: none;
+  }
+}
