@@ -21,6 +21,8 @@ type Sheet = { w: number; h: number; ms: number; s: number[][] };
 type Stroke = { t: Float32Array; x: Float32Array; y: Float32Array; r: Float32Array; at: number };
 
 const TRAVELLING = /\bis-(titling|title-fade|pulling|lifting)\b/;
+/** Where the piece has a narrow sheet, the windows that take it (the picture's own `media`). */
+const NARROW = '(max-width: 61.99rem)';
 const quiet = () =>
   document.documentElement.classList.contains('is-still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -104,7 +106,7 @@ export function Written({ piece, alt }: { piece: WrittenPiece; alt: string }) {
       if (begun || over || TRAVELLING.test(root.className)) return;
       begun = true;
       waits.disconnect();
-      const data = (narrow && img.currentSrc.includes('narrow') ? narrow : wide).data;
+      const data = (narrow && matchMedia(NARROW).matches ? narrow : wide).data;
       Promise.all([fetch(data).then((r) => r.json() as Promise<Sheet>), img.decode()]).then(
         ([sheet]) => !over && write(sheet),
         () => finish(),
@@ -253,10 +255,9 @@ export function Written({ piece, alt }: { piece: WrittenPiece; alt: string }) {
   return (
     <div className="written" data-piece={piece} ref={box}>
       <picture>
-        {narrow ? (
-          <source media="(max-width: 61.99rem)" srcSet={narrow.src} width={narrow.width} height={narrow.height} />
-        ) : null}
-        {/* (artwork cut ahead, in its own sizes: the plain element) */}
+        {narrow ? <source media={NARROW} srcSet={narrow.src} width={narrow.width} height={narrow.height} /> : null}
+        {/* (artwork cut ahead, in its own sizes: the plain element; asked for once the page is laid out, after the
+            painting, since nothing of it shows before the brush does. With no script it comes with the page) */}
         <img
           className="written__art"
           src={wide.src}
@@ -266,6 +267,7 @@ export function Written({ piece, alt }: { piece: WrittenPiece; alt: string }) {
           height={wide.height}
           alt={alt}
           decoding="async"
+          loading="lazy"
         />
       </picture>
     </div>

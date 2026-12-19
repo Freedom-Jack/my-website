@@ -48,11 +48,12 @@ export function keepPiece() {
   const mark = main?.querySelector<HTMLElement>('.open__at');
   const el = main?.querySelector<HTMLElement>('.written');
   const art = el?.querySelector('img');
-  if (!mark || !el || !art) return;
+  // (its picture is asked for once the page is laid out: until then there is nothing to keep)
+  if (!mark || !el || !art?.currentSrc) return;
   const m = mark.getBoundingClientRect();
   const b = el.getBoundingClientRect();
   piece = {
-    src: art.currentSrc || art.src,
+    src: art.currentSrc,
     left: b.left - m.left,
     top: b.top - m.top,
     width: b.width,
