@@ -30,6 +30,14 @@ export const ROUTES = [
 ] as const;
 export type Route = (typeof ROUTES)[number];
 
+/**
+ * Which piece this build writes under Home's painting (src/features/home/piece.ts): the poem's two lines across the
+ * room, or a title of two characters at the left. One switch at build time, for the comparison of the two; the page
+ * says which it is. Read on Home.
+ */
+export const homeWritten = (page: Page) =>
+  page.locator('main [data-written]').first().getAttribute('data-written') as Promise<'poem' | 'title'>;
+
 /** A phone: 390 × 844 at DPR 3, touch (test.use or newContext options). */
 export const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 /** The narrowest phone the site is laid out for: 360 × 800 at DPR 3, touch. */

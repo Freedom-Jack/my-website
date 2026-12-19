@@ -58,21 +58,27 @@ test.describe('Home on touch', () => {
     await expect(page).toHaveURL(home);
   });
 
-  test('a short viewport shows the shelf’s head and its panels even when the application scripts never arrive', async ({
+  test('a short viewport shows the writing, then the shelf’s panels, even when the application scripts never arrive', async ({
     page,
   }) => {
-    // The shelf is the first thing under his name, so even at 320 px its head stands in the first window. Its
-    // narrow panels are that window's own pictures; a full cover is still asked for only when a game is chosen.
+    // Home opens on its written piece, so in a window 320 px tall the shelf comes under it. With the application's
+    // scripts lost the brush never comes: the picture of the finished writing stands by itself after a while, and
+    // the shelf's narrow panels are still the page's own pictures; a full cover is asked for only when a game is
+    // chosen.
     await page.setViewportSize({ width: 390, height: 320 });
     const urls = requests(page);
     await page.route('**/_next/**/*.js*', (route) => route.abort());
     await page.goto('/');
     await expect(page.locator('html')).not.toHaveAttribute('data-live', /.+/);
+    const art = page.locator('main .written__art');
+    await expect(art).toBeInViewport();
+    await expect(art).toHaveCSS('opacity', '1', { timeout: 8000 });
+    await expect(page.locator('main .written canvas')).toHaveCount(0);
+    await page.locator('[data-games]').scrollIntoViewIfNeeded();
     await expect(page.locator('[data-games]')).toBeInViewport();
     await expect(page.locator('[data-games] button:enabled')).toHaveCount(0);
     await expect(page.locator('[data-js-only]:visible')).toHaveCount(0);
     expect(covers(urls)).toEqual([]);
-    await scrollTo(page, 50);
     await expectRestingArt(page);
     expect(covers(urls)).toEqual([]);
   });

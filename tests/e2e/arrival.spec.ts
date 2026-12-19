@@ -196,10 +196,10 @@ function steps(list: { ms: number; change: number }[], from: number, to: number)
  * before; and each carries the time the hand made it, so a busy machine that delivers them late, or several in one
  * frame as one move, still gives the law this flick (it once read such a flick as a hand at rest, and no page came).
  * The whole of it is shorter than the hand's last moves the law reads its speed over (pull.ts RECENT), so the press
- * and the last move always lie inside.
+ * and the last move always lie inside. `way`: -1 pulls the painting west (on to the next place), 1 east (back).
  */
-async function flick(page: Page) {
-  const x = LAPTOP.width * 0.55;
+async function flick(page: Page, way: -1 | 1 = -1) {
+  const x = LAPTOP.width * (way < 0 ? 0.55 : 0.45);
   const y = LAPTOP.height * 0.34;
   await page.mouse.move(x, y);
   await page.waitForTimeout(700);
@@ -218,10 +218,10 @@ async function flick(page: Page) {
     });
   await send('mousePressed', x, 0);
   for (let i = 1; i <= 8; i++) {
-    await send('mouseMoved', x - 40 * i, 8 * i);
+    await send('mouseMoved', x + way * 40 * i, 8 * i);
     await page.waitForTimeout(8);
   }
-  await send('mouseReleased', x - 320, 68);
+  await send('mouseReleased', x + way * 320, 68);
   await cdp.detach();
 }
 
@@ -299,6 +299,8 @@ test.describe('a page arrives, and the painting does not flicker', () => {
     ['/', '/about/'],
     ['/about/', '/work/'],
     ['/work/', '/writing/'],
+    // (and back to Home, where the piece under the painting is written once the painting rests: tests/e2e/written.spec.ts)
+    ['/about/', '/'],
   ] as const) {
     // (and once the painting is at rest nothing steps: under the hand the stage is painted as it is at rest, its three
     // layers on their plates (engine/index.ts `single`), so the picture the hand lets go of is the one that stays)
@@ -307,8 +309,8 @@ test.describe('a page arrives, and the painting does not flicker', () => {
     }) => {
       test.setTimeout(90_000);
       await open(page, from);
-      const rec = await arrival(page, () => flick(page));
-      await expect(page).toHaveURL(new RegExp(`${to}$`));
+      const rec = await arrival(page, () => flick(page, to === '/' ? 1 : -1));
+      await expect(page).toHaveURL(new RegExp(`^https?://[^/]+${to}$`));
       const list = await changes(rec);
       test.info().annotations.push({ type: 'frames', description: report(list, rec) });
       const rest = rec.rest - rec.t;
@@ -332,12 +334,14 @@ test.describe('a page arrives, and the painting does not flicker', () => {
     ['/', '/about/'],
     ['/about/', '/work/'],
     ['/work/', '/writing/'],
+    // (and back to Home, where the piece under the painting is written once the painting rests: tests/e2e/written.spec.ts)
+    ['/about/', '/'],
   ] as const) {
     test(`a flick from ${from} to ${to}: the painting does not move as the page comes in`, async ({ page }) => {
       test.setTimeout(90_000);
       await open(page, from);
-      const rec = await arrival(page, () => flick(page));
-      await expect(page).toHaveURL(new RegExp(`${to}$`));
+      const rec = await arrival(page, () => flick(page, to === '/' ? 1 : -1));
+      await expect(page).toHaveURL(new RegExp(`^https?://[^/]+${to}$`));
       const [was, now] = rec.heights;
       test.fail(now > was + 1, SHIFTS);
       const last = rec.frames.findLast((f) => f.ms < 0)!;

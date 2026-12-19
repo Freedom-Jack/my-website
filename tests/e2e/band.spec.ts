@@ -4,6 +4,7 @@ import type { LandscapeHandle } from '../../src/features/landscape/types';
 import type { mountWash } from '../../src/features/landscape/wash';
 import {
   fontsReady,
+  homeWritten,
   isSoftware,
   PHONE,
   renderer,
@@ -350,15 +351,17 @@ for (const viewport of [
   });
 }
 
-/** Where the page's opening stands in the first window: its title, the block that holds it, what is inscribed
- *  (Home's brush script), the header's foot and the painting's (the band's box at the page's top). */
+/** Where the page's opening stands in the first window: its title (on Home the piece written under the painting,
+ *  which holds the place a title has on the other pages: tests/e2e/written.spec.ts), the block that holds it, what
+ *  is inscribed (Home's brush script in the sky, where it is kept), the header's foot and the painting's (the
+ *  band's box at the page's top). */
 const openingNow = (page: Page) =>
   page.evaluate(() => {
     const box = (e: Element) => {
       const b = e.getBoundingClientRect();
       return { top: b.top, bottom: b.bottom, left: b.left, right: b.right };
     };
-    const title = document.querySelector('main h1')!;
+    const title = document.querySelector('main .written') ?? document.querySelector('main h1')!;
     const art = document.querySelector('main .inscription__art');
     const head = title.closest('header, section') ?? title;
     return {
@@ -388,6 +391,15 @@ for (const use of [
       await page.goto(r.path);
       await fontsReady(page);
       const at = await openingNow(page);
+      if (r.id === 'home') {
+        // Home's writing: its heads stand up in the mist, in the last third of the painting's own box, and the
+        // piece is whole in the first window
+        expect(at.title.top, 'home: the writing’s top').toBeLessThan(at.band);
+        expect(at.title.top, 'home: the writing’s top').toBeGreaterThan(at.band * 0.7);
+        expect(at.title.bottom, 'home: the writing’s foot').toBeLessThan(at.win[1]);
+        expect(at.bar, r.id).toBeLessThanOrEqual(52);
+        continue;
+      }
       // the title begins inside the painting's own box, in the last of it, where the mist has gathered: lifted into
       // the painting's foot, not set under it
       expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band);
@@ -412,18 +424,31 @@ for (const use of [TABLET.viewport, PHONE.viewport, SMALL_PHONE.viewport, { widt
       await page.goto(r.path);
       await fontsReady(page);
       const at = await openingNow(page);
+      if (r.id === 'home') {
+        // (Home's writing right under the painting, its heads up in the painting's mist, whole in the first window)
+        expect(at.title.top, 'home: the writing’s top').toBeGreaterThanOrEqual(at.band - 64);
+        expect(at.title.top, 'home: the writing’s top').toBeLessThan(at.band + 64);
+        expect(at.title.bottom, 'home: the writing’s foot').toBeLessThan(at.win[1]);
+        continue;
+      }
       // (at the painting's foot, in its mist: a note's title stands under its kicker)
       expect(at.title.top, `${r.id}: the title’s top`).toBeGreaterThanOrEqual(at.band * 0.925);
       expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band + 64);
-      expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeLessThan(r.id === 'home' ? 0.65 : 0.62);
+      expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeLessThan(0.62);
       expect(at.title.bottom / at.win[1], `${r.id}: the title’s foot`).toBeLessThan(0.9);
     }
   });
 }
 
-test('Home’s inscription ends above his name, however short the window', async ({ page }) => {
-  // (the brush script and its seal stand in the sky; his name stands at the painting's foot, on a laptop lifted into
-  // it: in a short window the script is drawn smaller, styles/band.css .inscription__art)
+test('Home’s inscription ends above the writing under the painting, however short the window', async ({ page }) => {
+  // (where the sky keeps its inscription, the title written under the painting: the brush script and its seal stand
+  // in the sky, the writing's heads stand up into the painting's foot. In a short window the script is drawn smaller,
+  // styles/band.css .inscription__art. Where the poem itself is written under the painting, the sky carries none.)
+  await page.goto('/');
+  if ((await homeWritten(page)) === 'poem') {
+    await expect(page.locator('main .inscription')).toHaveCount(0);
+    return;
+  }
   for (const use of [
     { width: 1512, height: 777 },
     { width: 1512, height: 560 },
@@ -442,7 +467,9 @@ test('Home’s inscription ends above his name, however short the window', async
     const where = `at ${use.width} × ${use.height}`;
     expect(at.art, `${where}: the inscription`).not.toBeNull();
     expect(at.art!.top, `${where}: the inscription’s top`).toBeGreaterThanOrEqual(at.bar);
-    expect(at.title.top - at.art!.bottom, `${where}: the room between the seal and his name`).toBeGreaterThanOrEqual(8);
+    expect(at.title.top - at.art!.bottom, `${where}: the room between the seal and the writing`).toBeGreaterThanOrEqual(
+      8,
+    );
     for (const fraction of [0.09, 0.12, 0.18, 0.24]) {
       await scrollTo(page, use.height * fraction);
       const here = await openingNow(page);

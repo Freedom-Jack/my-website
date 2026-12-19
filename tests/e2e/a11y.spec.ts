@@ -1,7 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { sampledContrast } from './support/contrast';
-import { fontsReady, PHONE, type Route, ROUTES, scrollTo, settle, SMALL_PHONE, TABLET } from './support/pages';
+import {
+  fontsReady,
+  homeWritten,
+  PHONE,
+  type Route,
+  ROUTES,
+  scrollTo,
+  settle,
+  SMALL_PHONE,
+  TABLET,
+} from './support/pages';
 import { tapsAndOverflow } from './support/taps';
 
 /**
@@ -179,8 +189,12 @@ const OPENING = [
 ].join(', ');
 const LINE = 'main .inscription .inscription__en > span';
 const FROM = 'main .inscription .inscription__en > cite';
+// (where the poem itself is written under Home's painting, its line in English is the writing's caption)
+const CAPTION = 'main .written__en > span';
+const CAPTION_FROM = 'main .written__en > cite';
 
-async function wordsOnThePainting(page: Page, route: Route, where: 'top' | 'settled' | 'end') {
+/** `short`: a window so short that Home's opening (its writing, then his name) ends under its foot. */
+async function wordsOnThePainting(page: Page, route: Route, where: 'top' | 'settled' | 'end', short = false) {
   const fail: string[] = [];
   const sample = async (sel: string, need?: number, own = false) => {
     const all = page.locator(sel);
@@ -221,14 +235,20 @@ async function wordsOnThePainting(page: Page, route: Route, where: 'top' | 'sett
   if (where === 'top') {
     // the page's opening, where it stands at the page's top: every one of its words (3:1 for the large, 4.5:1 for
     // the rest)
-    expect(
-      await sample(OPENING, undefined, true),
-      `${route.id}: the opening's words are in the window at the page's top`,
-    ).toBeGreaterThan(0);
-    // what is inscribed in Home's sky: small text, 4.5:1
+    const words = await sample(OPENING, undefined, true);
+    // (Home opens on brush writing, a picture: in a short window his name, under it, is below the window's foot)
+    if (!(short && route.id === 'home'))
+      expect(words, `${route.id}: the opening's words are in the window at the page's top`).toBeGreaterThan(0);
     if (route.id === 'home') {
-      expect(await sample(LINE, 4.5), `${route.id}: the inscription's line is in the window at the page's top`).toBe(2);
-      expect(await sample(FROM, 4.5)).toBe(1);
+      if ((await homeWritten(page)) === 'title') {
+        // what is inscribed in Home's sky: small text, 4.5:1
+        expect(await sample(LINE, 4.5), 'home: the inscription’s line is in the window at the page’s top').toBe(2);
+        expect(await sample(FROM, 4.5)).toBe(1);
+      } else if (!short) {
+        // the poem's line in English, by the writing under the painting: small text, 4.5:1
+        expect(await sample(CAPTION, 4.5), 'home: the writing’s caption is in the window at the page’s top').toBe(2);
+        expect(await sample(CAPTION_FROM, 4.5)).toBe(1);
+      }
     }
   }
   return fail;
@@ -269,7 +289,9 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto(home.path);
     await settle(page);
-    expect(await wordsOnThePainting(page, home, 'top'), `${width} × ${height}`).toEqual([]);
+    // (where the poem itself is written under the painting, nothing is inscribed in the sky)
+    test.skip((await homeWritten(page)) === 'poem', 'this build writes the poem under the painting: the sky is clear');
+    expect(await wordsOnThePainting(page, home, 'top', true), `${width} × ${height}`).toEqual([]);
     // A peak behind a single word can occupy less than 5% of the full line. Keep the text inline and
     // measure each word against its own patch of sky as well.
     await page.locator(`${LINE}, ${FROM}`).evaluateAll((lines) => {

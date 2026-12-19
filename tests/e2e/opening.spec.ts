@@ -10,6 +10,13 @@ import { fontsReady, ROUTES, settle } from './support/pages';
  * where they stood: every page once opened in its own format, and the painting moved at each arrival ("every
  * page's first component is different ... that is what makes it move").
  *
+ * Home is one of the six in its painting, its horizon and where its page begins, and no longer in its title: no
+ * name stands at Home's place. Its piece is written there once the painting rests (features/home/Written,
+ * tests/e2e/written.spec.ts), and his name is a small signature by the writing. So the title's place, its face and
+ * the first thing beside it are the other five's here; what Home shares with them is the painting and the place
+ * the names on the scroll are laid from (.open__at). Leaving Home the finished writing goes with the painting as a
+ * name does; toward Home nothing stands at its place.
+ *
  * Everything here is measured in CSS px on the real pages, and nothing is lined up first: a frame is compared with
  * the next as it stands.
  */
@@ -30,6 +37,8 @@ interface Opening {
   top: number;
   size: string;
   face: string;
+  /** where a name stands on the scroll: the title's own box, and on Home the mark its writing is laid from */
+  at: { left: number; top: number };
   /** the painting's box at the page's top, and where the river's waterline lies in it */
   band: { top: number; height: number; clip: number };
   water: number;
@@ -54,6 +63,7 @@ const opening = (page: Page) =>
   page.evaluate((): Opening => {
     const r1 = (v: number) => Math.round(v * 10) / 10;
     const title = document.querySelector<HTMLElement>('main h1.open__name')!;
+    const mark = (document.querySelector<HTMLElement>('main .open__at') ?? title).getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(title);
     const probe = document.createElement('span');
@@ -66,7 +76,8 @@ const opening = (page: Page) =>
     const cs = getComputedStyle(title);
     const head = title.closest('.open')!.cloneNode(true) as HTMLElement;
     head.querySelectorAll('h1, .open__ways').forEach((el) => el.remove());
-    const risen = document.querySelector('main .open-rise')!;
+    // (Home's shelf comes after the first window where the poem is written: it is the page's first section)
+    const risen = document.querySelector('main .open-rise') ?? document.querySelector('main .folio > section')!;
     const thing = risen.getBoundingClientRect();
     // Work's first thing is its index and its open leaf: beside one another on a laptop, the index first on a phone.
     const index = risen.previousElementSibling?.tagName === 'NAV' ? risen.previousElementSibling : risen;
@@ -103,6 +114,7 @@ const opening = (page: Page) =>
       top: r1(title.getBoundingClientRect().top),
       size: cs.fontSize,
       face: [cs.fontFamily, cs.fontWeight, cs.fontStyle].join(' | '),
+      at: { left: r1(mark.left), top: r1(mark.top) },
       band: {
         top: r1(anchor.top),
         height: r1(anchor.height),
@@ -126,23 +138,33 @@ const opening = (page: Page) =>
 const near = (a: number, b: number, what: string, by = 1) =>
   expect(Math.abs(a - b), `${what}: ${a} against ${b}`).toBeLessThanOrEqual(by);
 
-/** Six openings are one: the same title place and face, the same painting, the same line for what follows. */
+/**
+ * Six openings are one: the same painting, the same line for what follows, the same place for a name on the scroll.
+ * And the five that are named by a title: the same title place and face, and nothing said beside it.
+ */
 function expectOne(all: { id: string; at: Opening }[]) {
   const [ref, ...rest] = all;
   for (const { id, at } of rest) {
-    near(at.left, ref!.at.left, `${id}: the title's left edge`);
-    near(at.baseline, ref!.at.baseline, `${id}: the title's baseline`);
-    expect(at.size, `${id}: the title's size`).toBe(ref!.at.size);
-    expect(at.face, `${id}: the title's face`).toBe(ref!.at.face);
+    near(at.at.left, ref!.at.at.left, `${id}: where a name stands on the scroll, its left edge`);
+    near(at.at.top, ref!.at.at.top, `${id}: where a name stands on the scroll, its top`);
     near(at.band.top, ref!.at.band.top, `${id}: the painting's top`);
     near(at.band.height, ref!.at.band.height, `${id}: the painting's height`);
     near(at.band.clip, ref!.at.band.clip, `${id}: the band's height`);
     near(at.water, ref!.at.water, `${id}: the waterline`);
     near(at.flow, ref!.at.flow, `${id}: where the page begins`);
   }
+  const [one, ...others] = all.filter(({ id }) => id !== 'home');
+  for (const { id, at } of others) {
+    near(at.left, one!.at.left, `${id}: the title's left edge`);
+    near(at.baseline, one!.at.baseline, `${id}: the title's baseline`);
+    expect(at.size, `${id}: the title's size`).toBe(one!.at.size);
+    expect(at.face, `${id}: the title's face`).toBe(one!.at.face);
+  }
   // Nothing is said beside a place's name: the opening holds the name and, where the page keeps one there, a
-  // handle. And every handle on the six pages has the one form.
-  for (const { id, at } of all) expect(at.said, `${id}: words in the opening besides its name and handles`).toBe('');
+  // handle. (Home's opening holds its writing and what stands by it: written.spec.ts.) And every handle on the six
+  // pages has the one form.
+  for (const { id, at } of [one!, ...others])
+    expect(at.said, `${id}: words in the opening besides its name and handles`).toBe('');
   const forms = new Set(all.flatMap(({ at }) => at.ways));
   expect(forms.size, `the handles' form: ${[...forms].join(' / ')}`).toBe(1);
 }
@@ -158,14 +180,17 @@ for (const size of SIZES) {
       // the place's name is the page's one <h1>, and it is whole in the first window with the page's first line
       await expect(page.locator('main h1')).toHaveCount(1);
       const at = all[all.length - 1]!.at;
-      expect(at.baseline, `${r.id}: the title's baseline`).toBeLessThan(size.height * 0.84);
       await expect(page.locator('main .open__line')).toHaveCount(0);
       expect(at.wide, `${r.id}: nothing runs off sideways`).toBe(size.width);
+      // (Home's first window is its written piece's: written.spec.ts)
+      if (r.id === 'home') continue;
+      const about = all.find((o) => o.id === 'about')!.at;
+      expect(at.baseline, `${r.id}: the title's baseline`).toBeLessThan(size.height * 0.84);
       if (size.width >= 992) {
         // The page's first thing begins on its name's line, in the one wide column...
         near(at.thing.top, at.top, `${r.id}: the first thing begins on the name's line`, 4);
-        near(at.thing.top, all[0]!.at.thing.top, `${r.id}: the first thing's top, against Home's`);
-        near(at.thing.left, all[0]!.at.thing.left, `${r.id}: the first thing's column, against Home's`);
+        near(at.thing.top, about.thing.top, `${r.id}: the first thing's top, against About's`);
+        near(at.thing.left, about.thing.left, `${r.id}: the first thing's column, against About's`);
         expect(at.thing.left, `${r.id}: the first thing stands beside the name`).toBeGreaterThan(size.width * 0.3);
         // ...and the first window ends on something whole: nothing of the page lies across its foot.
         expect(at.cut, `${r.id}: cut by the window's foot`).toEqual([]);
@@ -252,6 +277,9 @@ async function open(page: Page, path: string, live = true) {
       null,
       { timeout: 30_000 },
     );
+  // (Home's piece stands written before anything is measured or taken in the hand)
+  const piece = page.locator('main .written');
+  if (await piece.count()) await expect(piece).toHaveAttribute('data-state', /^(written|done)$/, { timeout: 15_000 });
 }
 
 /**
@@ -281,12 +309,15 @@ const rested = (page: Page) =>
 
 /**
  * What stands in the window, as the eye has it: the names in sight (the page's own title, or the names on the
- * scroll while the painting moves), each with its left edge and its top; the painting's box and its waterline;
- * where the band itself has been carried.
+ * scroll while the painting moves), each with its left edge and its top; Home's writing where it stands whole (on
+ * its own page, or going with the painting); the place a name stands at on this page; the painting's box and its
+ * waterline; where the band itself has been carried.
  */
 interface Sight {
   page: string;
   names: { name: string; left: number; top: number }[];
+  piece: { left: number; top: number } | null;
+  line: { left: number; top: number };
   band: { top: number; height: number; clip: number; carried: string };
   water: number;
 }
@@ -299,15 +330,30 @@ const sightNow = (): Sight => {
       cs.visibility === 'visible' && Number(cs.opacity) > 0.01 && b.width > 0 && b.right > 0 && b.left < innerWidth
     );
   };
-  const names = [...document.querySelectorAll('main h1.open__name, .open-ride > span')].filter(seen).map((el) => {
-    const b = el.getBoundingClientRect();
-    return { name: el.textContent ?? '', left: r1(b.left), top: r1(b.top) };
-  });
+  // (Home's <h1> is his signature by the writing, not a name on the scroll; its span on the scroll carries no word)
+  const names = [...document.querySelectorAll("main:not([data-page='home']) h1.open__name, .open-ride > span")]
+    .filter((el) => el.textContent && seen(el))
+    .map((el) => {
+      const b = el.getBoundingClientRect();
+      return { name: el.textContent ?? '', left: r1(b.left), top: r1(b.top) };
+    });
+  const riding = document.querySelector('.open-ride > span > img');
+  const own = document.querySelector<HTMLElement>('main .written');
+  const whole =
+    riding && seen(riding.parentElement!) && getComputedStyle(riding.closest('.open-ride')!).display !== 'none'
+      ? riding
+      : own && /^(written|done)$/.test(own.dataset.state ?? '') && seen(own)
+        ? own
+        : null;
+  const pieceBox = whole?.getBoundingClientRect();
+  const lineBox = document.querySelector('main .open__at, main h1.open__name')!.getBoundingClientRect();
   const anchor = document.querySelector('.band-anchor')!.getBoundingClientRect();
   const band = document.querySelector<HTMLElement>('.band')!;
   return {
     page: document.getElementById('main')?.dataset.page ?? '',
     names,
+    piece: pieceBox ? { left: r1(pieceBox.left), top: r1(pieceBox.top) } : null,
+    line: { left: r1(lineBox.left), top: r1(lineBox.top) },
     band: {
       top: r1(band.getBoundingClientRect().top),
       height: r1(anchor.height),
@@ -419,7 +465,7 @@ test.describe('when a page arrives, the painting and the title stand where they 
       const size = page.viewportSize()!;
       // the painting, clear of the header and of the mist at its foot; and the title's own line
       const painting = { x: 0, y: 64, width: size.width, height: Math.round(before.band.height * 0.72) - 64 };
-      const titleBox = { x: 0, y: Math.round(before.names[0]!.top) - 6, width: 720, height: 84 };
+      const titleBox = { x: 0, y: Math.round(before.line.top) - 6, width: 720, height: 84 };
       const a = await grey(page, painting);
       const aTitle = await grey(page, titleBox, 2);
 
@@ -436,18 +482,30 @@ test.describe('when a page arrives, the painting and the title stand where they 
       near(after.water, before.water, 'the waterline', 0.5);
       near(after.band.height, start.band.height, 'the painting’s height, against the page left', 0.5);
       // ---- the title: the name that stood on the line before the page came is the page's own title after
-      const name = await page.locator(`.site-nav a[href='${to.path}']`).getAttribute('data-place');
-      const standing = before.names.find((n) => n.name === name);
-      expect(
-        standing,
-        `the arriving place's name stands before its page is in: ${JSON.stringify(before.names)}`,
-      ).toBeTruthy();
-      expect(after.names, 'one title after').toHaveLength(1);
-      expect(after.names[0]!.name).toBe(name);
-      near(after.names[0]!.left, standing!.left, 'the title’s left edge', 1);
-      near(after.names[0]!.top, standing!.top, 'the title’s top', 0.5);
-      near(after.names[0]!.left, start.names[0]!.left, 'the title’s left edge, against the page left', 1);
-      near(after.names[0]!.top, start.names[0]!.top, 'the title’s top, against the page left', 0.5);
+      const name =
+        to.id === 'home' ? null : await page.locator(`.site-nav a[href='${to.path}']`).getAttribute('data-place');
+      if (name) {
+        const standing = before.names.find((n) => n.name === name);
+        expect(
+          standing,
+          `the arriving place's name stands before its page is in: ${JSON.stringify(before.names)}`,
+        ).toBeTruthy();
+        expect(after.names, 'one title after').toHaveLength(1);
+        expect(after.names[0]!.name).toBe(name);
+        near(after.names[0]!.left, standing!.left, 'the title’s left edge', 1);
+        near(after.names[0]!.top, standing!.top, 'the title’s top', 0.5);
+        near(after.names[0]!.left, start.line.left, 'the title’s left edge, against the page left', 1);
+        near(after.names[0]!.top, start.line.top, 'the title’s top, against the page left', 0.5);
+      } else {
+        // Toward Home nothing stands at its place: no name, and no writing until the painting rests and the brush
+        // writes it there.
+        const at = (n: { left: number }) => Math.abs(n.left - start.line.left) < 60;
+        expect(before.names.filter(at), 'a name at Home’s place before its page is in').toEqual([]);
+        expect(before.piece, 'writing at Home’s place before its page is in').toBeNull();
+        expect(after.names, 'a name on Home').toEqual([]);
+        near(after.line.left, start.line.left, 'where a name stands, against the page left', 1);
+        near(after.line.top, start.line.top, 'where a name stands, against the page left', 0.5);
+      }
 
       // ---- in px, from the picture itself, nothing lined up: the painting has not moved
       const shift = moved(a, b);
@@ -457,11 +515,14 @@ test.describe('when a page arrives, the painting and the title stand where they 
       });
       // (as the frames stand: what is left is the water and the air, which never stop)
       expect(differ(a, b), 'the painting’s change, frame on frame as they stand').toBeLessThan(2.5);
-      const title = moved(aTitle, bTitle);
-      expect({ dx: title.dx * 2, dy: title.dy * 2 }, `the title moved (px): ${JSON.stringify(title)}`).toEqual({
-        dx: 0,
-        dy: 0,
-      });
+      // (on Home the line is being written as the painting rests: there is no standing title to set against one)
+      if (name) {
+        const title = moved(aTitle, bTitle);
+        expect({ dx: title.dx * 2, dy: title.dy * 2 }, `the title moved (px): ${JSON.stringify(title)}`).toEqual({
+          dx: 0,
+          dy: 0,
+        });
+      }
 
       // ---- and all the way: in every painted frame the band has one box, and every name in sight is on one line
       const frames = await watched(page);
@@ -469,14 +530,35 @@ test.describe('when a page arrives, the painting and the title stand where they 
       for (const f of frames) {
         near(f.band.height, start.band.height, 'a frame’s painting height', 0.5);
         near(f.band.top, start.band.top, 'a frame’s band top', 0.5);
-        for (const n of f.names) near(n.top, start.names[0]!.top, `a frame’s title line (${n.name})`, 0.5);
+        for (const n of f.names) near(n.top, start.line.top, `a frame’s title line (${n.name})`, 0.5);
       }
       // the name travelled: somewhere on the way it stood well off its place, and the next one came in
-      const off = frames.flatMap((f) => f.names).filter((n) => Math.abs(n.left - start.names[0]!.left) > 60);
-      expect(
-        off.some((n) => n.name === name),
-        'the next place’s name came in with the painting',
-      ).toBe(true);
+      const off = frames.flatMap((f) => f.names).filter((n) => Math.abs(n.left - start.line.left) > 60);
+      if (name)
+        expect(
+          off.some((n) => n.name === name),
+          'the next place’s name came in with the painting',
+        ).toBe(true);
+      if (from.id === 'home') {
+        // Leaving Home, its finished writing went with the painting as a name does, on its own line.
+        const pieces = frames.flatMap((f) => (f.piece ? [f.piece] : []));
+        for (const p of pieces) near(p.top, start.piece!.top, 'a frame’s writing', 0.5);
+        expect(
+          pieces.some((p) => p.left < start.piece!.left - 60),
+          'Home’s writing went west with the painting',
+        ).toBe(true);
+      }
+      if (to.id === 'home') {
+        // Toward Home nothing came in with the painting; the piece is written where it stands once its page is in.
+        for (const f of frames) if (f.page !== 'home') expect(f.piece, 'writing on the way to Home').toBeNull();
+        await expect(page.locator('main .written')).toHaveAttribute('data-state', 'written', { timeout: 10_000 });
+        const stands = (await sight(page)).piece!;
+        for (const f of await watched(page)) {
+          if (!f.piece) continue;
+          near(f.piece.left, stands.left, 'the writing’s left edge once it stands', 0.5);
+          near(f.piece.top, stands.top, 'the writing’s top once it stands', 0.5);
+        }
+      }
     });
   }
 
@@ -495,17 +577,17 @@ test.describe('when a page arrives, the painting and the title stand where they 
     near(after.water, start.water, 'the waterline', 0.5);
     expect(after.names).toHaveLength(1);
     expect(after.names[0]!.name).toBe('Journal');
-    near(after.names[0]!.left, start.names[0]!.left, 'the title’s left edge', 1);
-    near(after.names[0]!.top, start.names[0]!.top, 'the title’s top', 0.5);
+    near(after.names[0]!.left, start.line.left, 'the title’s left edge', 1);
+    near(after.names[0]!.top, start.line.top, 'the title’s top', 0.5);
     const frames = await watched(page);
     for (const f of frames) {
       near(f.band.height, start.band.height, 'a frame’s painting height', 0.5);
-      for (const n of f.names) near(n.top, start.names[0]!.top, `a frame’s title line (${n.name})`, 0.5);
+      for (const n of f.names) near(n.top, start.line.top, `a frame’s title line (${n.name})`, 0.5);
     }
     const names = frames.flatMap((f) => f.names);
     // Work's name left to the west as the painting went east, and Journal's came in from the east
-    expect(names.some((n) => n.name === 'Work' && n.left < start.names[0]!.left - 60)).toBe(true);
-    expect(names.some((n) => n.name === 'Journal' && n.left > start.names[0]!.left + 60)).toBe(true);
+    expect(names.some((n) => n.name === 'Work' && n.left < start.line.left - 60)).toBe(true);
+    expect(names.some((n) => n.name === 'Journal' && n.left > start.line.left + 60)).toBe(true);
     // (and it ends on its own title: the layer is gone)
     await expect(page.locator('main h1')).toHaveCSS('opacity', '1');
   });
@@ -521,13 +603,18 @@ test.describe('when a page arrives, the painting and the title stand where they 
     near(after.band.height, start.band.height, 'the painting’s height', 0.5);
     near(after.water, start.water, 'the waterline', 0.5);
     expect(after.names).toHaveLength(1);
-    near(after.names[0]!.left, start.names[0]!.left, 'the title’s left edge', 1);
-    near(after.names[0]!.top, start.names[0]!.top, 'the title’s top', 0.5);
-    for (const f of await watched(page))
+    near(after.names[0]!.left, start.line.left, 'the title’s left edge', 1);
+    near(after.names[0]!.top, start.line.top, 'the title’s top', 0.5);
+    for (const f of await watched(page)) {
       for (const n of f.names) {
-        near(n.top, start.names[0]!.top, `a frame’s title line (${n.name})`, 0.5);
-        near(n.left, start.names[0]!.left, `a frame’s title place (${n.name})`, 1.5);
+        near(n.top, start.line.top, `a frame’s title line (${n.name})`, 0.5);
+        near(n.left, start.line.left, `a frame’s title place (${n.name})`, 1.5);
       }
+      // (Home's writing goes out where it stood)
+      if (!f.piece) continue;
+      near(f.piece.top, start.piece!.top, 'a frame’s writing', 0.5);
+      near(f.piece.left, start.piece!.left, 'a frame’s writing', 1.5);
+    }
   });
 });
 
@@ -566,22 +653,24 @@ test.describe('under the hand', () => {
     await page.waitForTimeout(160);
     const first = (await sight(page)).names.find((n) => n.name === 'About')!;
     // (the hand has the paper from its first sideways move, one step of this drag in)
-    near(first.left - start.names[0]!.left, 420, 'the name went with the hand', 24);
+    near(first.left - start.line.left, 420, 'the name went with the hand', 24);
     await page.mouse.move(x0 + 520, y0, { steps: 5 });
     await page.waitForTimeout(160);
     const held = await sight(page);
     const about = held.names.find((n) => n.name === 'About')!;
     // and from there px for px: a hundred more under the hand is a hundred more for the name
     near(about.left - first.left, 100, 'the name goes as far as the hand', 1.5);
-    near(about.top, start.names[0]!.top, 'on its own line', 0.5);
+    near(about.top, start.line.top, 'on its own line', 0.5);
     expect(await body()).toEqual(still);
     expect(await thing(), 'the first thing, with a name on its line').toBe(0);
-    // on toward Home: its name comes in from the west while About's is still in the window
+    // on toward Home: nothing comes in at its place (its piece is written there once the painting rests), while
+    // About's name is still in the window
     await page.mouse.move(x0 + 1180, y0, { steps: 30 });
     await page.waitForTimeout(160);
     const two = await sight(page);
-    expect(two.names.map((n) => n.name).sort()).toEqual(['About', 'Qijin Xu']);
-    for (const n of two.names) near(n.top, start.names[0]!.top, `${n.name} on the one line`, 0.5);
+    expect(two.names.map((n) => n.name)).toEqual(['About']);
+    expect(two.piece, 'writing at Home’s place under the hand').toBeNull();
+    for (const n of two.names) near(n.top, start.line.top, `${n.name} on the one line`, 0.5);
     // let go short of half-way back: everything as it was
     await page.mouse.move(x0 + 200, y0, { steps: 30 });
     await page.waitForTimeout(250);
@@ -626,11 +715,11 @@ test.describe('where the engine does not run', () => {
     const after = await sight(page);
     expect(after.names).toHaveLength(1);
     expect(after.names[0]!.name).toBe('Contact');
-    near(after.names[0]!.left, start.names[0]!.left, 'the title’s left edge', 1);
-    near(after.names[0]!.top, start.names[0]!.top, 'the title’s top', 0.5);
+    near(after.names[0]!.left, start.line.left, 'the title’s left edge', 1);
+    near(after.names[0]!.top, start.line.top, 'the title’s top', 0.5);
     near(after.band.height, start.band.height, 'the painting’s height', 0.5);
     const names = (await watched(page)).flatMap((f) => f.names);
-    expect(names.some((n) => n.name === 'Contact' && n.left > start.names[0]!.left + 60)).toBe(true);
+    expect(names.some((n) => n.name === 'Contact' && n.left > start.line.left + 60)).toBe(true);
     // nothing runs when nothing moves (the watcher above is the test's own: stop it first)
     await page.evaluate(() => {
       (window as unknown as { __sightNow: () => unknown }).__sightNow = () => {
