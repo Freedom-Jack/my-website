@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { work } from '../../content/pages/work';
 import { selection } from '../../content/projects/selection';
+import { hand } from './support/hand';
 import { settle } from './support/pages';
 
 /**
@@ -76,6 +77,24 @@ async function pull(page: Page, dy: number, { steps = 12, ms = 16, at = 0.2 } = 
     await page.mouse.move(x, y + (dy * i) / steps);
     await page.waitForTimeout(ms);
   }
+}
+
+/**
+ * A quick flick of the names' column, let go at once: `dy` px in four moves 8 ms apart by the hand's own clock
+ * (support/hand.ts), so a busy machine that delivers them late still reads a flick and not a hand at rest.
+ */
+async function flick(page: Page, dy: number, at = 0.2) {
+  const box = (await river(page).boundingBox())!;
+  const x = box.x + box.width * 0.82;
+  const y = box.y + box.height * at;
+  await page.mouse.move(x, y);
+  const h = await hand(page);
+  await h.press(x, y);
+  for (let i = 1; i <= 4; i++) {
+    await h.move(x, y + (dy * i) / 4, 8 * i);
+    await page.waitForTimeout(8);
+  }
+  await h.lift(x, y + dy, 36);
 }
 
 const rested = async (page: Page, repo: string) => {
@@ -186,8 +205,7 @@ test.describe('the hand on the names', () => {
     await expect(page.locator('#open')).not.toHaveAttribute('style', /opacity/);
     expect((await ridden(page)).x).toBeLessThan(riding.x);
     // A quick flick goes one name on, and no further.
-    await pull(page, 46, { steps: 4, ms: 8 });
-    await page.mouse.up();
+    await flick(page, 46);
     await rested(page, REPOS[2]!);
     // Past the last name the column gives a little and brings the stroke back.
     await pull(page, 380, { at: 0.1 });
@@ -382,15 +400,19 @@ test.describe('the ride and the way to the other places', () => {
       await watch(page);
       // In the hand the whole view is kept: the painting is pulled from where it stands.
       const size = page.viewportSize()!;
-      await page.mouse.move(size.width * 0.55, size.height * 0.34);
-      await page.mouse.down();
+      // (a flick by the hand's own clock, support/hand.ts: the checks made while it is held take no time from it)
+      const x0 = size.width * 0.55;
+      const y0 = size.height * 0.34;
+      await page.mouse.move(x0, y0);
+      const h = await hand(page);
+      await h.press(x0, y0);
       for (let i = 1; i <= 6; i++) {
-        await page.mouse.move(size.width * 0.55 + (dx * i) / 6, size.height * 0.34);
+        await h.move(x0 + (dx * i) / 6, y0, 8 * i);
         await page.waitForTimeout(8);
       }
       await expect(page.locator('html')).toHaveClass(/is-pulling/);
       expect(await ridden(page)).toMatchObject({ at: open.at, keep: 1 });
-      await page.mouse.up();
+      await h.lift(x0 + dx, y0, 52);
       await expect(page.locator(`main[data-page='${to}']`)).toBeVisible({ timeout: 10_000 });
       await quiet(page);
       const frames = await watched(page);
