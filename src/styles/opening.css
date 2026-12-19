@@ -256,6 +256,18 @@ html.is-titling main .open__name {
   inline-size: 100%;
   block-size: 100%;
 }
+/* The sweep (features/home/Swept): the row keeps the poem's own box, and the picture's sheet is larger than it on
+   every side, for the wash to run out into: up into the mist at the painting's foot, down into the paper. */
+.written[data-piece='sweep'] {
+  aspect-ratio: var(--swept-row);
+}
+.written[data-piece='sweep'] :is(.written__art, canvas) {
+  position: absolute;
+  inset: var(--swept-y) auto auto var(--swept-x);
+  inline-size: var(--swept-w);
+  max-inline-size: none;
+  block-size: var(--swept-h);
+}
 /* Where it is written, the picture waits unseen for the brush (the canvas is the piece from then on). It is let
    out of sight, never out of the document: a screen reader has its words throughout. Should the brush never come
    (the script did not arrive), the picture stands after a while. */

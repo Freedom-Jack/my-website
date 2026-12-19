@@ -10,8 +10,9 @@ import { profilePageLd, websiteLd } from '@/lib/jsonld';
 import { GameShelf } from './GameShelf';
 import art from './game-art.json';
 import styles from './home.module.css';
+import { Swept } from './Swept';
 import { Written } from './Written';
-import { READ, WRITTEN } from './piece';
+import { READ, SWEEP, WRITTEN } from './piece';
 
 const { games } = home;
 const pictures = [...games.together, ...games.console].map(({ name, slug, credit }) => {
@@ -33,13 +34,14 @@ const pictures = [...games.together, ...games.console].map(({ name, slug, credit
 export function HomePage() {
   const line = inscriptions.lines.home;
   const poem = WRITTEN === 'poem';
+  const read = `${inscriptions.alt.split(',')[0]}: ${READ[WRITTEN](line.pinyin)}`;
   return (
     <PageMain page="home" ld={[websiteLd(), profilePageLd()]}>
       {poem ? null : <Inscription place="home" />}
       <div className={`folio ${styles.front}`} data-written={WRITTEN}>
         <header className="open open--written">
           <span className="open__at" aria-hidden="true" />
-          <Written piece={WRITTEN} alt={`${inscriptions.alt.split(',')[0]}: ${READ[WRITTEN](line.pinyin)}`} />
+          {SWEEP ? <Swept alt={read} /> : <Written piece={WRITTEN} alt={read} />}
           <div className="written__by open-with">
             {poem ? (
               <p className="written__en">

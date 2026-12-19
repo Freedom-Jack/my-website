@@ -51,7 +51,8 @@ export function keepPiece() {
   // (its picture is asked for once the page is laid out: until then there is nothing to keep)
   if (!mark || !el || !art?.currentSrc) return;
   const m = mark.getBoundingClientRect();
-  const b = el.getBoundingClientRect();
+  // (the picture's own box: the sweep's sheet is larger than the row it lies in)
+  const b = art.getBoundingClientRect();
   piece = {
     src: art.currentSrc,
     left: b.left - m.left,

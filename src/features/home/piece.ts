@@ -12,6 +12,12 @@ import cut from './written.json';
  */
 export type WrittenPiece = 'poem' | 'title';
 export const WRITTEN: WrittenPiece = process.env.NEXT_PUBLIC_HOME_WRITTEN === 'title' ? 'title' : 'poem';
+/**
+ * A third value of the same switch, for the same comparison (NEXT_PUBLIC_HOME_WRITTEN=sweep): the poem's two lines
+ * again, in the poem's own place on the page, but painted, not written: one wet brush flies across the room in one
+ * breath and the wash blooms behind it (./Swept).
+ */
+export const SWEEP = process.env.NEXT_PUBLIC_HOME_WRITTEN === 'sweep';
 
 const DIR = '/inscriptions/written';
 type Cut = { w: number; h: number; ms: number; cut: string; files: { name: string; width: number; height: number }[] };
@@ -33,6 +39,26 @@ export const SHEETS = {
   poem: { wide: sheet('poem-wide'), narrow: sheet('poem-narrow') },
   title: { wide: sheet('title'), narrow: null },
 } as const;
+
+/**
+ * The sweep's artwork: the settled picture, on a sheet larger on every side than the row the line lies in (the
+ * wash runs out into it), and the field the page plays it from, with the clock's numbers (ms).
+ */
+export const SWEPT = (() => {
+  const c = cut.sweep;
+  return {
+    box: { w: c.w, h: c.h },
+    sheet: c.sheet,
+    ms: c.ms,
+    tip: c.tip,
+    tau: c.tau,
+    dry: c.dry,
+    dryWash: c.dryWash,
+    src: file(c, c.files[0]!.name),
+    srcSet: c.files.map((f) => `${file(c, f.name)} ${f.width}w`).join(', '),
+    field: file(c, c.field.name),
+  };
+})();
 
 /** How each piece is read aloud: its text alternative (content/inscriptions.ts holds the line's pinyin). */
 export const READ = {
