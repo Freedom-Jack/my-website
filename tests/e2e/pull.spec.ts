@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hand } from './support/hand';
 import { ROUTES, settle } from './support/pages';
 
 /**
@@ -46,6 +47,23 @@ async function drag(page: Page, dx: number, { steps = 12, ms = 16, x = 0.55, y =
     await page.mouse.move(x0 + (dx * i) / steps, y0 + (dy * i) / steps);
     await page.waitForTimeout(ms);
   }
+}
+/**
+ * A flick across the painting, let go at once: `dx` px in six moves 8 ms apart by the hand's own clock
+ * (support/hand.ts), so a busy machine that delivers them late still gives the law this flick.
+ */
+async function flick(page: Page, dx: number, { x = 0.55, y = 0.34 } = {}) {
+  const size = page.viewportSize()!;
+  const x0 = size.width * x;
+  const y0 = size.height * y;
+  await page.mouse.move(x0, y0);
+  const h = await hand(page);
+  await h.press(x0, y0);
+  for (let i = 1; i <= 6; i++) {
+    await h.move(x0 + (dx * i) / 6, y0, 8 * i);
+    await page.waitForTimeout(8);
+  }
+  await h.lift(x0 + dx, y0, 52);
 }
 const rested = (page: Page) =>
   expect
@@ -137,8 +155,7 @@ test.describe('the painting in the hand, on a laptop with the engine live', () =
   }) => {
     await open(page, '/');
     await page.evaluate(() => ((window as unknown as { __kept?: boolean }).__kept = true));
-    await drag(page, -240, { steps: 6, ms: 8 });
-    await page.mouse.up();
+    await flick(page, -240);
     await expect(page).toHaveURL(/\/about\/$/, { timeout: 10_000 });
     await rested(page);
     const about = ROUTES.find((r) => r.id === 'about')!;
@@ -161,8 +178,7 @@ test.describe('the painting in the hand, on a laptop with the engine live', () =
     await open(page, '/');
     for (const route of SIX.slice(1)) {
       // (a real flick: a hand's width, quickly. Work and the Journal lie furthest apart on the scroll.)
-      await drag(page, -300, { steps: 6, ms: 8 });
-      await page.mouse.up();
+      await flick(page, -300);
       await expect(page).toHaveURL(new RegExp(`${route.path}$`), { timeout: 10_000 });
       await rested(page);
       await expect(page.locator('main')).toHaveAttribute('data-page', route.page);
