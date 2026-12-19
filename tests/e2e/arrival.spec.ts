@@ -24,6 +24,7 @@ const TOP = 58; // under the header's row
 const FLOOR = 0.6;
 const RATIO = 3.2;
 const REASON = 'the picture flickers once when the page arrives';
+const SHIFTS = 'the painting shifts when the page arrives: each page has its own height of painting';
 
 interface Ink {
   stats(): { pending?: boolean; panning?: boolean; arriving?: boolean; held?: boolean; sweeping?: boolean };
@@ -36,6 +37,8 @@ interface Arrival {
   frames: { ms: number; png: Buffer }[];
   mask: Rect[];
   bottom: number;
+  /** The painting's height on the page it left and on the page that came (CSS px). */
+  heights: [number, number];
 }
 
 async function open(page: Page, path: string) {
@@ -67,7 +70,7 @@ const layout = (page: Page) =>
       if (r.width < 1 || r.height < 1 || r.top > band.bottom || r.bottom < 0) continue;
       rects.push([r.left - 8, r.top - 8, r.width + 16, r.height + 16]);
     }
-    return { rects, bottom: band.bottom };
+    return { rects, bottom: band.bottom, height: band.height };
   });
 
 /** Record the frames while `act` brings another page, until a second after the painting has come to rest. */
@@ -129,6 +132,7 @@ async function arrival(page: Page, act: () => Promise<void>): Promise<Arrival> {
       .map((s) => ({ ms: s.t - t, png: Buffer.from(s.data, 'base64') })),
     mask: [...before.rects, ...after.rects],
     bottom: Math.min(before.bottom, after.bottom) - 4,
+    heights: [before.height, after.height],
   };
 }
 
@@ -221,6 +225,67 @@ async function flick(page: Page) {
   await cdp.detach();
 }
 
+/**
+ * How far the painting itself moved between two frames, in CSS px across (east) and down, with nothing lined up
+ * first: the shift that best lays the second frame on the first, sought over a wide reach (in steps of 4 px, then to
+ * the pixel), the page's words left out; and how much of the change that shift leaves, against none.
+ */
+async function moved(rec: Arrival, a: Buffer, b: Buffer) {
+  const G = 2; // CSS px a cell
+  const w = Math.floor(LAPTOP.width / G);
+  const h = Math.floor((rec.bottom - TOP) / G);
+  const grid = async (png: Buffer) => {
+    const k = ((await sharp(png).metadata()).width ?? LAPTOP.width) / LAPTOP.width;
+    const box = { left: 0, top: Math.round(TOP * k), width: Math.round(w * G * k), height: Math.round(h * G * k) };
+    const raw = await sharp(png).extract(box).greyscale().resize(w, h, { kernel: 'linear' }).raw().toBuffer();
+    return new Float32Array(raw);
+  };
+  const [A, B] = [await grid(a), await grid(b)];
+  const words = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const X = x * G;
+      const Y = TOP + y * G;
+      if (rec.mask.some(([l, t, mw, mh]) => X < l + mw && X + G > l && Y < t + mh && Y + G > t)) words[y * w + x] = 1;
+    }
+  const REACH = { x: 32, y: 64 };
+  const mx = REACH.x / G + 2;
+  const my = REACH.y / G + 2;
+  // (the second frame at p against the first at p less the shift, wherever neither has words)
+  const left = (dx: number, dy: number, stride: number) => {
+    const ox = Math.floor(-dx / G);
+    const oy = Math.floor(-dy / G);
+    const tx = -dx / G - ox;
+    const ty = -dy / G - oy;
+    let s = 0;
+    let n = 0;
+    for (let y = my; y < h - my; y += stride)
+      for (let x = mx; x < w - mx; x += stride) {
+        const i = y * w + x;
+        const j = i + oy * w + ox;
+        if (words[i] || words[j] || words[j + w + 1]) continue;
+        const v = (A[j]! * (1 - tx) + A[j + 1]! * tx) * (1 - ty) + (A[j + w]! * (1 - tx) + A[j + w + 1]! * tx) * ty;
+        s += Math.abs(B[i]! - v);
+        n++;
+      }
+    return n ? s / n : Infinity;
+  };
+  let best = { dx: 0, dy: 0, change: Infinity };
+  for (let dy = -REACH.y; dy <= REACH.y; dy += 4)
+    for (let dx = -REACH.x; dx <= REACH.x; dx += 4) {
+      const change = left(dx, dy, 2);
+      if (change < best.change) best = { dx, dy, change };
+    }
+  const coarse = best;
+  best = { dx: 0, dy: 0, change: Infinity };
+  for (let dy = coarse.dy - 3; dy <= coarse.dy + 3; dy++)
+    for (let dx = coarse.dx - 3; dx <= coarse.dx + 3; dx++) {
+      const change = left(dx, dy, 1);
+      if (change < best.change) best = { dx, dy, change };
+    }
+  return { dx: best.dx, dy: best.dy, left: +best.change.toFixed(2), still: +left(0, 0, 1).toFixed(2) };
+}
+
 const report = (list: { ms: number; change: number }[], rec: Arrival) =>
   `rest at ${Math.round(rec.rest - rec.t)} ms; ` + list.map((f) => `${f.ms}:${f.change}`).join(' ');
 
@@ -252,6 +317,36 @@ test.describe('a page arrives, and the painting does not flicker', () => {
         steps(list, rest - 20, rest + 1000),
         `the picture changes once the painting is at rest (${report(list, rec)})`,
       ).toEqual([]);
+    });
+  }
+
+  // His word (2026-12-19), once the second painting had gone: "it still changes, a small shift". Each page gives the
+  // painting its own height (styles/tokens.css, --band-target-*), so between two of them the painting moves as the page
+  // comes in. Measured here as the painting's own shift, frames not lined up first, from the last frame before the
+  // page is in to the frame a second after it is at rest, and held to its move down. Across, it always goes on the last
+  // few pixels as it was going (pull.ts THE TAIL: the law seats it up to NEAR short, about 4 px here), which is no
+  // shift. Toward a shorter painting the band is carried up to the new line during the travel, so nothing moves down
+  // once the page is in (0 px); toward a taller one the page comes first and the painting then eases down to its line
+  // (36 px from Work to the Journal). Expected to fail there, until the pages share one opening.
+  for (const [from, to] of [
+    ['/', '/about/'],
+    ['/about/', '/work/'],
+    ['/work/', '/writing/'],
+  ] as const) {
+    test(`a flick from ${from} to ${to}: the painting does not move as the page comes in`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await open(page, from);
+      const rec = await arrival(page, () => flick(page));
+      await expect(page).toHaveURL(new RegExp(`${to}$`));
+      const [was, now] = rec.heights;
+      test.fail(now > was + 1, SHIFTS);
+      const last = rec.frames.findLast((f) => f.ms < 0)!;
+      const m = await moved(rec, last.png, rec.frames[rec.frames.length - 1]!.png);
+      const said =
+        `painting ${Math.round(was)} px tall, then ${Math.round(now)} px; it moved ${m.dx} px across and ${m.dy} px ` +
+        `down (change ${m.still} with no shift, ${m.left} after it)`;
+      test.info().annotations.push({ type: 'shift', description: said });
+      expect(Math.abs(m.dy), said).toBeLessThanOrEqual(1);
     });
   }
 
