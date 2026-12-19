@@ -166,7 +166,8 @@ shown as pictures ("it is a bit better but still weird").
 - Public email: qxjack@gmail.com.
 - Visible name is "Qijin Xu", never with "(Jack)" in it. "Qijin (Jack) Xu" only in titles and search data.
 - Chinese appears only as drawings: the 徐 seal and Home's inscription (`content/inscriptions.ts`,
-  `public/inscriptions/home.svg`), each drawn as paths. No Chinese text and no CJK font in any page or file. Show Jack any new
+  `public/inscriptions/home.svg`), each drawn as paths, and Home's written piece (`public/inscriptions/written/`,
+  pictures cut from the same face's outlines). No Chinese text and no CJK font in any page or file. Show Jack any new
   Chinese line (with pinyin and meaning) before using it. One exception, his (2026-12-02): on Home's Games, a Chinese
   game's picture carries its own title as its publisher drew it (pictures only, never text).
 - Never link or publish the old résumé file; its old address redirects to `/resume/`. The résumé's PDF is his own
@@ -226,7 +227,12 @@ Tests serve the site, not a design: rewrite or delete any test that only guards 
 Keep the hard-rule checks: `check:compliance`, `check:links`, the résumé PDF gate, the content schemas and the smoke
 spec's hard rules on the rendered pages. Today the layout-bound ones are the band tests (e2e and unit), the Ask,
 pieces and writing specs, and parts of the smoke, a11y and navigation specs. The inscriptions are drawn by a tool kept outside
-the repo (it needs the brush face's outlines); a changed line means drawing its file again. Engine, place and band-number changes also trip
+the repo (it needs the brush face's outlines); a changed line means drawing its file again. Home's written piece is
+cut by a second tool beside it, also outside the repo (it holds the characters): for each sheet, a picture of the
+finished writing in the painting's wash and the numbers the brush follows stroke by stroke
+(`public/inscriptions/written/`, `src/features/home/written.json`). Two pieces are built for a comparison, the poem's
+two lines and a title of its last two characters (xú xíng): `NEXT_PUBLIC_HOME_WRITTEN=title` at build time picks the
+title (`src/features/home/piece.ts`), and the switch goes once Jack has chosen. Engine, place and band-number changes also trip
 `build:band -- --check` in `npm run ci` (its hash does not cover the CSS), and a changed title trips CI's
 `build:og -- --check`: re-cut them once the change settles.
 
