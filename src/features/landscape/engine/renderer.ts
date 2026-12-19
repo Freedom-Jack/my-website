@@ -72,6 +72,9 @@ export interface SceneU extends SceneBase {
   crop?: Float32Array;
   /** Paint into the lower (0) or upper (1) half of the view's buffer (a window's two depth layers). */
   half?: number;
+  /** Paint only these columns of the view (view uv: x0, x1); the rest of its buffer keeps what it held. The pixels
+   *  painted are those a whole painting has there (a scissor). Canvas2D paints the whole. */
+  cols?: number[] | null;
 }
 
 /** A window as present() lays it: its view at its live box. */
