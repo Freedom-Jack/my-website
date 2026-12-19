@@ -18,33 +18,32 @@
    folded screen is made to the room the first window has left, so the eight covers are whole in it. The note on
    the covers is the shelf's caption, under it. */
 @media screen and (min-width: 62rem) and (min-height: 35.01rem) {
-  .collection {
+  [data-written='title'] .collection {
     --shelf-name: clamp(1.5rem, 1.95vw, 1.875rem);
     --shelf-gap: clamp(0.75rem, 1.05vw, 1rem);
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    margin-inline-start: calc(var(--open-side) + var(--open-gutter));
   }
-  .collection .choice {
+  [data-written='title'] .collection .choice {
     order: 1;
     max-width: none;
     margin-block-start: 0.375rem;
     font-size: clamp(1.0625rem, 1.24vw, 1.1875rem);
   }
-  .collection .shelf > header {
+  [data-written='title'] .collection .shelf > header {
     margin-block-end: var(--shelf-gap);
   }
-  .collection .shelf > header h2 {
+  [data-written='title'] .collection .shelf > header h2 {
     font-size: var(--shelf-name);
     line-height: 1.16;
   }
-  .collection .folds:not(:has(.panel[open])) {
+  [data-written='title'] .collection .folds:not(:has(.panel[open])) {
     aspect-ratio: auto;
     block-size: max(7.5rem, var(--open-room) - var(--open-foot) - 1.16 * var(--shelf-name) - var(--shelf-gap));
   }
   /* (what follows the screen begins under the first window) */
-  .collection .dock:not(:has(.panel[open])) {
+  [data-written='title'] .collection .dock:not(:has(.panel[open])) {
     margin-block-end: var(--open-foot);
   }
 }

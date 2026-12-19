@@ -195,16 +195,202 @@ html.is-titling main .open__name {
    only sooner: it is gone by a tenth of the way, before a name reaches it, and comes back with the hand. On a
    pressed name it steps back and comes in again once the name stands. Narrower it stands under the name, and stays. */
 @media (min-width: 62rem) {
-  html.is-pulling main :is(.open__ways, .open-rise) {
+  html.is-pulling main :is(.open__ways, .open-rise, .open-with) {
     opacity: clamp(0, (var(--pull-ink, 1) - 0.925) / 0.075, 1);
   }
-  html.is-titling:not(.is-pulling) main :is(.open__ways, .open-rise) {
+  html.is-titling:not(.is-pulling) main :is(.open__ways, .open-rise, .open-with) {
     opacity: 0;
   }
 }
 @media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
-  html:not(.is-still, .is-pulling) main :is(.open__ways, .open-rise) {
+  html:not(.is-still, .is-pulling) main :is(.open__ways, .open-rise, .open-with) {
     transition: opacity 140ms linear;
+  }
+}
+/* ---------- HOME'S WRITTEN PIECE (features/home/Written) ----------
+   Home's place is not held by a name: under its painting brush writing is written as the page arrives, in the
+   painting's own wash, its heads standing in the mist at the painting's foot. His name is the page's heading, set
+   small at the writing's end as a painter signs.
+
+     .open--written   Home's opening: the piece, then what stands by it
+     .open__at        where a place's name stands on the other five pages (nothing is seen there): the names that
+                      travel with the painting are laid from it (features/navigation/titles.ts)
+     .written         the piece: a picture of it, and while it is being written the canvas the brush writes on
+     .written__by     by the writing: the line in English (where the poem is written) and his name
+     .open-with       what goes into the paper with the page's first thing while the painting is in the hand */
+.open--written {
+  /* (a root of its own: the piece's rise into the mist is not handed on to the page) */
+  display: flow-root;
+  position: relative;
+  block-size: auto;
+  inline-size: auto;
+  margin-block-end: 0;
+}
+.open__at {
+  position: absolute;
+  inset: 0 auto auto -0.035em;
+  inline-size: 1px;
+  block-size: var(--open-h);
+  font-size: var(--open-size);
+  visibility: hidden;
+  pointer-events: none;
+}
+[data-written] {
+  /* how far the piece's heads stand up into the mist at the painting's foot */
+  --written-rise: clamp(1.75rem, 3.1vw, 3rem);
+}
+.written {
+  position: relative;
+  margin-block-start: calc(-1 * var(--written-rise));
+  pointer-events: none;
+}
+.written__art {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: none;
+}
+.written canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* Where it is written, the picture waits unseen for the brush (the canvas is the piece from then on). It is let
+   out of sight, never out of the document: a screen reader has its words throughout. Should the brush never come
+   (the script did not arrive), the picture stands after a while. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.js:not(.is-still) .written:not([data-state='done']) .written__art {
+    opacity: 0;
+  }
+  html.js:not(.is-still) .written:not([data-state]) .written__art {
+    animation: written-late 1ms 5s both;
+  }
+}
+@keyframes written-late {
+  to {
+    opacity: 1;
+  }
+}
+/* (while the painting moves, the piece goes with it in the names' layer, and the page's own is out of sight) */
+html.is-titling main .written {
+  opacity: 0;
+}
+.open-ride > span > img {
+  position: absolute;
+  max-inline-size: none;
+}
+/* (what stands by the writing goes into the paper with it at every width: nothing of Home's opening is left
+   standing alone while its writing is away) */
+html.is-pulling main .written__by {
+  opacity: clamp(0, (var(--pull-ink, 1) - 0.925) / 0.075, 1);
+}
+html.is-titling:not(.is-pulling) main .written__by {
+  opacity: 0;
+}
+.written__by {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem 1.5rem;
+  margin-block-start: clamp(0.625rem, 1.3vw, 1.125rem);
+  color: var(--ink);
+}
+.written__en {
+  font: 500 clamp(0.9375rem, 1.24vw, 1.1875rem) / 1.5 var(--font-ink);
+  letter-spacing: -0.01em;
+}
+.written__en > span {
+  display: block;
+}
+.written__en > cite {
+  display: block;
+  margin-block-start: 0.55em;
+  font: 400 clamp(0.75rem, 0.94vw, 0.9375rem) / 1.4 var(--font-text);
+  letter-spacing: 0.035em;
+  color: var(--ink-3);
+}
+.written__sign {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-inline-start: auto;
+}
+main[data-page='home'] .open__name {
+  margin: 0;
+  font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+}
+.written__sign .seal {
+  inline-size: clamp(1.5rem, 2.1vw, 2rem);
+  block-size: clamp(1.5rem, 2.1vw, 2rem);
+}
+/* (narrower than a small laptop his name stands on the caption's last line, at its far end) */
+@media (max-width: 61.99rem) {
+  .written__by {
+    position: relative;
+    margin-block-end: clamp(1.5rem, 6vw, 2rem);
+  }
+  [data-written='poem'] .written__sign {
+    position: absolute;
+    inset: auto 0 0 auto;
+  }
+  /* (two rows of seven, never taller than the room the first window has under the painting: a phone on its side) */
+  [data-written='poem'] .written {
+    inline-size: min(100%, max(16rem, calc((100svh - var(--band-flow) + var(--written-rise) - 1rem) * 700 / 307)));
+  }
+}
+/* The title: two large characters at the left under the painting, as tall as the room the first window has, his
+   name at their foot; the shelf stands beside them, on the line the other pages' first things stand on. */
+[data-written='title'] {
+  --written-rise: clamp(2.5rem, 5.2vw, 5rem);
+  /* (as wide as the page on a phone, and never taller than the room the first window has under the painting: a
+     short wide window would else have it as wide as the page and three windows tall) */
+  --written-w: min(100%, max(12rem, calc((100svh - var(--band-flow) + var(--written-rise) - 3.5rem) * 540 / 359)));
+}
+[data-written='title'] :is(.written, .written__by) {
+  inline-size: var(--written-w);
+}
+[data-written='title'] .written__by {
+  justify-content: flex-end;
+  margin-block-start: 0.5rem;
+}
+@media screen and (min-width: 62rem) and (min-height: 35.01rem) {
+  /* (the poem: the first window ends on the writing and what stands by it; the shelf begins under it, its
+     heading's own line clear of the window's foot) */
+  [data-written='poem'] .open--written {
+    min-block-size: calc(var(--open-room) + 0.75rem);
+  }
+  [data-written='title'] {
+    --written-rise: clamp(3rem, 5.2vw, 5rem);
+    --written-h: calc(var(--open-room) - var(--open-foot) + var(--written-rise));
+    --written-w: calc(var(--written-h) * 540 / 359);
+    --written-sign: 6.5rem;
+  }
+  [data-written='title'] .written {
+    inline-size: var(--written-w);
+  }
+  [data-written='title'] .open--written {
+    block-size: 0;
+  }
+  [data-written='title'] .written__by {
+    position: absolute;
+    inline-size: auto;
+    inset: calc(var(--written-h) - var(--written-rise) - 2.1em) auto auto calc(var(--written-w) + 0.75rem);
+    margin: 0;
+  }
+  [data-written='title'] .open-rise {
+    margin-block-start: 0;
+    margin-inline-start: calc(var(--written-w) + var(--written-sign) + var(--open-gutter));
+  }
+}
+/* (the title's heads stand higher in the painting's foot than a name does: the sky's script, which fades where it
+   was written as the page is read (styles/band.css), is gone before they reach its seal) */
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not(.is-still) main:has([data-written='title']) .inscription {
+    animation-range-end: calc(var(--band-run) * 0.15);
   }
 }
 @media print {
@@ -219,6 +405,14 @@ html.is-titling main .open__name {
   }
   .open__ways,
   .open-ride {
+    display: none;
+  }
+  .written {
+    margin-block-start: 0;
+    max-inline-size: 60%;
+  }
+  /* (on paper the piece is its picture alone) */
+  .written canvas {
     display: none;
   }
 }

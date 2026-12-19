@@ -28,7 +28,58 @@ let running: Animation[] = [];
 let waiting: { done: boolean; arrived: boolean } | null = null;
 
 const root = () => document.documentElement;
-const own = () => currentMain()?.querySelector<HTMLElement>('.open__name') ?? null;
+// (Home's place is held by its written piece: .open__at marks where a name stands on the other five)
+const own = () => currentMain()?.querySelector<HTMLElement>('.open__at, .open__name') ?? null;
+
+/**
+ * Home's place on the scroll carries no name: its piece is written there once the painting rests
+ * (features/home/Written). Leaving Home, the finished writing goes with the painting as a name does; toward Home
+ * nothing stands at its place until the brush writes.
+ *
+ * Where the piece stands is kept from Home's own page (keepPiece), since Back, Forward and a far name begin once
+ * the next page is in and Home's is gone.
+ */
+let piece: { src: string; left: number; top: number; width: number; height: number; window: string } | null = null;
+const windowNow = () => `${innerWidth}x${innerHeight}`;
+
+/** Home's written piece as it stands in the window: its picture, and its box from the title's place. */
+export function keepPiece() {
+  const main = currentMain();
+  const mark = main?.querySelector<HTMLElement>('.open__at');
+  const el = main?.querySelector<HTMLElement>('.written');
+  const art = el?.querySelector('img');
+  if (!mark || !el || !art) return;
+  const m = mark.getBoundingClientRect();
+  const b = el.getBoundingClientRect();
+  piece = {
+    src: art.currentSrc || art.src,
+    left: b.left - m.left,
+    top: b.top - m.top,
+    width: b.width,
+    height: b.height,
+    window: windowNow(),
+  };
+}
+
+function dressHome(leaving: boolean) {
+  const home = spans[0];
+  if (!home) return;
+  home.replaceChildren();
+  home.style.width = '0px';
+  if (!leaving) return;
+  keepPiece();
+  // (a window that has changed size since Home was on show has no true place for it: nothing travels)
+  if (!piece || piece.window !== windowNow()) return;
+  const copy = new Image();
+  copy.decoding = 'sync';
+  copy.alt = '';
+  copy.src = piece.src;
+  copy.style.cssText =
+    `left:${piece.left.toFixed(2)}px;top:${piece.top.toFixed(2)}px;` +
+    `width:${piece.width.toFixed(2)}px;height:${piece.height.toFixed(2)}px`;
+  home.append(copy);
+  home.style.width = `${(piece.left + piece.width).toFixed(2)}px`;
+}
 
 function build(): boolean {
   if (layer?.isConnected && spans.length === SCROLL_MAP.length) return true;
@@ -40,9 +91,9 @@ function build(): boolean {
   layer = document.createElement('div');
   layer.className = 'open-ride';
   layer.setAttribute('aria-hidden', 'true');
-  spans = names.map((name) => {
+  spans = names.map((name, i) => {
     const span = document.createElement('span');
-    span.textContent = name!;
+    if (i) span.textContent = name!;
     layer!.append(span);
     return span;
   });
@@ -56,8 +107,11 @@ function still() {
   waiting = null;
 }
 
-/** The layer comes up over the page's own title, which stands at the page's top. */
-function begin(mode: 'is-titling' | 'is-title-fade'): boolean {
+/**
+ * The layer comes up over the page's own title, which stands at the page's top. `leaving`: the travel begins at
+ * Home, whose writing goes with it.
+ */
+function begin(mode: 'is-titling' | 'is-title-fade', leaving: boolean): boolean {
   const title = own();
   if (!title || !build()) return false;
   const box = title.getBoundingClientRect();
@@ -65,6 +119,7 @@ function begin(mode: 'is-titling' | 'is-title-fade'): boolean {
   root().classList.remove('is-titling', 'is-title-fade');
   root().classList.add(mode);
   at = { x: box.left, y: box.top };
+  dressHome(leaving);
   widths = spans.map((s) => s.offsetWidth);
   for (const s of spans) {
     s.style.visibility = 'hidden';
@@ -79,7 +134,7 @@ const spot = (x: number) => `translate3d(${x.toFixed(2)}px, ${at!.y.toFixed(2)}p
 /** Under the hand: the scroll stands at `at` (places), `leftAt` is the camera's rule and `scale` its px a place. */
 export function rideTitles(position: number, leftAt: (at: number) => number, scale: number) {
   if (running.length) still();
-  if (!active && !begin('is-titling')) return;
+  if (!active && !begin('is-titling', !!currentMain()?.querySelector('.written'))) return;
   const left = leftAt(position);
   for (let i = 0; i < spans.length; i++) {
     const x = at!.x + (leftAt(i) - left) * scale;
@@ -136,7 +191,7 @@ export function travelTitles(
   const onWay = at && running.some((a) => (a.effect as KeyframeEffect | null)?.target === spans[from]);
   const lead = onWay ? spans[from].getBoundingClientRect().left - at!.x : 0;
   still();
-  if (!begin('is-titling')) return;
+  if (!begin('is-titling', from === 0)) return;
   if (typeof spans[from].animate !== 'function') return cutTitles();
   const state = { done: false, arrived };
   waiting = state;
@@ -163,7 +218,8 @@ export function travelTitles(
 export function fadeTitles(from: number, ms = 310) {
   still();
   const title = own();
-  if (!title || !build() || !spans[from] || typeof title.animate !== 'function' || !begin('is-title-fade')) return;
+  if (!title || !build() || !spans[from] || typeof title.animate !== 'function') return;
+  if (!begin('is-title-fade', from === 0)) return;
   const state = { done: false, arrived: true };
   waiting = state;
   const old = spans[from];
