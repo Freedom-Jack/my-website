@@ -1,0 +1,46 @@
+{
+  "poem-wide": {
+    "w": 1240,
+    "h": 142,
+    "ms": 3000,
+    "cut": "969fbe6f",
+    "files": [
+      {
+        "name": "poem-wide-1240.webp",
+        "width": 1240,
+        "height": 142
+      },
+      {
+        "name": "poem-wide-2480.webp",
+        "width": 2480,
+        "height": 284
+      }
+    ]
+  },
+  "poem-narrow": {
+    "w": 700,
+    "h": 307,
+    "ms": 3000,
+    "cut": "b141c203",
+    "files": [
+      {
+        "name": "poem-narrow-1050.webp",
+        "width": 1050,
+        "height": 461
+      }
+    ]
+  },
+  "title": {
+    "w": 540,
+    "h": 359,
+    "ms": 1500,
+    "cut": "8dab8654",
+    "files": [
+      {
+        "name": "title-1080.webp",
+        "width": 1080,
+        "height": 718
+      }
+    ]
+  }
+}
