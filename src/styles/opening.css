@@ -268,6 +268,12 @@ html.is-titling main .open__name {
   max-inline-size: none;
   block-size: var(--swept-h);
 }
+/* (the sweep's words lie across the whole row; his name stands small at its foot, at the right, where the thread
+   has risen away) */
+[data-written='sweep'] .written__by {
+  justify-content: flex-end;
+  margin-block-start: clamp(-2.5rem, -2.6vw, -1rem);
+}
 /* Where it is written, the picture waits unseen for the brush (the canvas is the piece from then on). It is let
    out of sight, never out of the document: a screen reader has its words throughout. Should the brush never come
    (the script did not arrive), the picture stands after a while. */
@@ -372,7 +378,7 @@ main[data-page='home'] .open__name {
 @media screen and (min-width: 62rem) and (min-height: 35.01rem) {
   /* (the poem: the first window ends on the writing and what stands by it; the shelf begins under it, its
      heading's own line clear of the window's foot) */
-  [data-written='poem'] .open--written {
+  :is([data-written='poem'], [data-written='sweep']) .open--written {
     min-block-size: calc(var(--open-room) + 0.75rem);
   }
   [data-written='title'] {
@@ -401,7 +407,7 @@ main[data-page='home'] .open__name {
 /* (the title's heads stand higher in the painting's foot than a name does: the sky's script, which fades where it
    was written as the page is read (styles/band.css), is gone before they reach its seal) */
 @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html:not(.is-still) main:has([data-written='title']) .inscription {
+  html:not(.is-still) main:has(:is([data-written='title'], [data-written='sweep'])) .inscription {
     animation-range-end: calc(var(--band-run) * 0.15);
   }
 }

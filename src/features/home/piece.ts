@@ -13,9 +13,10 @@ import cut from './written.json';
 export type WrittenPiece = 'poem' | 'title';
 export const WRITTEN: WrittenPiece = process.env.NEXT_PUBLIC_HOME_WRITTEN === 'title' ? 'title' : 'poem';
 /**
- * A third value of the same switch, for the same comparison (NEXT_PUBLIC_HOME_WRITTEN=sweep): the poem's two lines
- * again, in the poem's own place on the page, but painted, not written: one wet brush flies across the room in one
- * breath and the wash blooms behind it (./Swept).
+ * A third value of the same switch, for the same comparison (NEXT_PUBLIC_HOME_WRITTEN=sweep): a few large words
+ * painted, not written, on one ink thread across the room under the painting; the wash blooms behind the brush
+ * (./Swept). The poem stands in the sky as the title's version has it. The words are a placeholder: they are the
+ * artwork's (written.json says how they are read aloud), and change with it.
  */
 export const SWEEP = process.env.NEXT_PUBLIC_HOME_WRITTEN === 'sweep';
 
@@ -57,6 +58,7 @@ export const SWEPT = (() => {
     src: file(c, c.files[0]!.name),
     srcSet: c.files.map((f) => `${file(c, f.name)} ${f.width}w`).join(', '),
     field: file(c, c.field.name),
+    read: c.read,
   };
 })();
 
