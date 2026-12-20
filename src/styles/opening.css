@@ -268,8 +268,8 @@ html.is-titling main .open__name {
   max-inline-size: none;
   block-size: var(--swept-h);
 }
-/* (the sweep's words lie across the whole row; his name stands small at its foot, at the right, where the thread
-   has risen away) */
+/* (the sweep's words lie across the whole row; his name stands small at its foot, at the right, under the trail
+   as it runs out) */
 [data-written='sweep'] .written__by {
   justify-content: flex-end;
   margin-block-start: clamp(-2.5rem, -2.6vw, -1rem);

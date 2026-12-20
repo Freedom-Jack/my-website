@@ -14,8 +14,8 @@ export type WrittenPiece = 'poem' | 'title';
 export const WRITTEN: WrittenPiece = process.env.NEXT_PUBLIC_HOME_WRITTEN === 'title' ? 'title' : 'poem';
 /**
  * A third value of the same switch, for the same comparison (NEXT_PUBLIC_HOME_WRITTEN=sweep): a few large words
- * painted, not written, on one ink thread across the room under the painting; the wash blooms behind the brush
- * (./Swept). The poem stands in the sky as the title's version has it. The words are a placeholder: they are the
+ * painted, not written, on one trail of a loaded brush across the room under the painting, its hairs splitting
+ * into flying white where it runs fast or dry; the wash blooms behind the brush (./Swept). The poem stands in the sky as the title's version has it. The words are a placeholder: they are the
  * artwork's (written.json says how they are read aloud), and change with it.
  */
 export const SWEEP = process.env.NEXT_PUBLIC_HOME_WRITTEN === 'sweep';

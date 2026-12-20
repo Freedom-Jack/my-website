@@ -48,9 +48,9 @@
     "h": 210,
     "sheet": {
       "w": 1560,
-      "h": 304,
+      "h": 398,
       "x": 160,
-      "y": 70
+      "y": 130
     },
     "ms": 3000,
     "tip": 1500,
@@ -58,23 +58,23 @@
     "dry": 1200,
     "dryWash": 500,
     "read": "xiāo yáo",
-    "cut": "287f9038",
+    "cut": "c9ac27d5",
     "files": [
       {
         "name": "sweep-1560.webp",
         "width": 1560,
-        "height": 304
+        "height": 398
       },
       {
         "name": "sweep-3120.webp",
         "width": 3120,
-        "height": 608
+        "height": 796
       }
     ],
     "field": {
       "name": "sweep-field.png",
       "width": 780,
-      "height": 152
+      "height": 199
     }
   }
 }
