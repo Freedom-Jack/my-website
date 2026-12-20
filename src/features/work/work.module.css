@@ -16,7 +16,7 @@
 }
 .thesis {
   grid-column: 1 / span 7;
-  font-size: clamp(1.875rem, 3.6vw, 3.25rem);
+  font-size: var(--t-display);
   line-height: 1.12;
   letter-spacing: -0.015em;
   text-wrap: balance;
@@ -78,10 +78,10 @@
   letter-spacing: 0.04em;
 }
 .smallNum {
-  font-size: clamp(2.25rem, 3.4vw, 3rem);
+  font-size: var(--t-display);
 }
 .smallTitle {
-  font-size: clamp(1.125rem, 1.4vw, 1.3125rem);
+  font-size: var(--t-handle);
 }
 .smallChips {
   margin-top: auto;
@@ -113,7 +113,7 @@
   row-gap: var(--s-1);
   align-content: start;
   padding: clamp(1rem, 1.6vw, 1.375rem);
-  background: var(--leaf);
+  background: var(--sheet);
   border: 1px solid var(--line);
   border-radius: var(--r);
   box-shadow: var(--shadow-leaf);
@@ -180,7 +180,7 @@
   grid-column: 1 / span 6;
 }
 .figNum {
-  font-size: clamp(5.5rem, 12.4vw, 11.5rem);
+  font-size: var(--t-figure);
   line-height: 0.9;
   margin-left: -0.05em;
 }
@@ -189,7 +189,7 @@
 }
 .fig .measure {
   margin-top: var(--s-4);
-  font-size: var(--t-body);
+  font-size: var(--t-base);
   max-width: 30ch;
 }
 .fig :global(.rec) {
@@ -261,7 +261,7 @@
 .part[data-part='outcome-and-status'] .partBody > p {
   grid-column: 1 / span 7;
   max-width: 44ch;
-  font-size: var(--t-say);
+  font-size: var(--t-handle);
   line-height: 1.5;
   letter-spacing: -0.006em;
 }

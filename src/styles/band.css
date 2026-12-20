@@ -99,8 +99,8 @@
     background: linear-gradient(
       to right,
       var(--paper),
-      rgb(248 248 243 / 0) var(--band-fade),
-      rgb(248 248 243 / 0) calc(var(--band-span) - var(--band-fade)),
+      rgb(var(--paper-rgb) / 0) var(--band-fade),
+      rgb(var(--paper-rgb) / 0) calc(var(--band-span) - var(--band-fade)),
       var(--paper) var(--band-span)
     );
   }
@@ -340,15 +340,15 @@ html:not([data-live='on']) .landscape {
   height: calc(var(--band-mist) + var(--band-sea) * 2);
   background: linear-gradient(
     to bottom,
-    rgb(248 248 243 / 0) 0,
-    rgb(248 248 243 / 0.1) calc(var(--band-mist) * 0.2),
-    rgb(248 248 243 / 0.35) calc(var(--band-mist) * 0.4),
-    rgb(248 248 243 / 0.65) calc(var(--band-mist) * 0.6),
-    rgb(248 248 243 / 0.9) calc(var(--band-mist) * 0.8),
+    rgb(var(--paper-rgb) / 0) 0,
+    rgb(var(--paper-rgb) / 0.1) calc(var(--band-mist) * 0.2),
+    rgb(var(--paper-rgb) / 0.35) calc(var(--band-mist) * 0.4),
+    rgb(var(--paper-rgb) / 0.65) calc(var(--band-mist) * 0.6),
+    rgb(var(--paper-rgb) / 0.9) calc(var(--band-mist) * 0.8),
     var(--paper) var(--band-mist),
     var(--paper) calc(var(--band-mist) + var(--band-sea)),
-    rgb(248 248 243 / 0.55) calc(var(--band-mist) + var(--band-sea) * 1.5),
-    rgb(248 248 243 / 0) 100%
+    rgb(var(--paper-rgb) / 0.55) calc(var(--band-mist) + var(--band-sea) * 1.5),
+    rgb(var(--paper-rgb) / 0) 100%
   );
 }
 /* (its box: from where the bank begins down to the painting's foot, where the mist above is the paper already; half
@@ -365,11 +365,11 @@ html:not([data-live='on']) .landscape {
     height: calc(var(--band-h) - var(--top));
     background: radial-gradient(
       ellipse 120vw calc(var(--band-h) * 0.62) at calc(50vw + var(--edge)) calc(var(--open-mist) + var(--band-h) * 0.5),
-      rgb(248 248 243 / 0.96) 76%,
-      rgb(248 248 243 / 0.8) 83%,
-      rgb(248 248 243 / 0.45) 91%,
-      rgb(248 248 243 / 0.15) 96%,
-      rgb(248 248 243 / 0) 100%
+      rgb(var(--paper-rgb) / 0.96) 76%,
+      rgb(var(--paper-rgb) / 0.8) 83%,
+      rgb(var(--paper-rgb) / 0.45) 91%,
+      rgb(var(--paper-rgb) / 0.15) 96%,
+      rgb(var(--paper-rgb) / 0) 100%
     );
   }
   /* (a post's opening is centred under the lake: its mist gathers in the middle. Where things may move it drifts
@@ -380,7 +380,7 @@ html:not([data-live='on']) .landscape {
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.is-still) .band__mist::before {
-    transition: translate var(--dur-route-pan) var(--ease-ink);
+    transition: translate var(--dur-route-pan) var(--ease);
   }
 }
 
@@ -673,9 +673,9 @@ body:has(> main:is([data-page='work'], [data-page='resume'])) .band-veil {
   :root {
     --paper-wash: linear-gradient(
       transparent,
-      rgb(248 248 243 / 0.84) 14svh,
-      rgb(248 248 243 / 0.86) 44svh,
-      rgb(248 248 243 / 0.19) 79svh
+      rgb(var(--paper-rgb) / 0.84) 14svh,
+      rgb(var(--paper-rgb) / 0.86) 44svh,
+      rgb(var(--paper-rgb) / 0.19) 79svh
     );
     --paper-wash-rise: 14svh;
   }
@@ -781,7 +781,7 @@ html.is-pulling.is-washing main::after {
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   /* (never under the hand: there the band is where the pull has it, at once) */
   html.controls-ready:not(.is-still, .is-pulling) .band {
-    transition: translate 420ms var(--ease-ink);
+    transition: translate var(--dur-settle) var(--ease);
   }
   html.controls-ready:not(.is-still, .is-pulling) body:has(.band-grip:hover) .band {
     translate: clamp(-12px, -0.55vw, -5px) 0;
@@ -805,7 +805,7 @@ html.is-still .band-grip {
   position: absolute;
   inset: 0 auto 0 0;
   width: clamp(2rem, 5.5vw, 6.5rem);
-  background: linear-gradient(to right, var(--paper), rgb(248 248 243 / 0.72) 38%, rgb(248 248 243 / 0));
+  background: linear-gradient(to right, var(--paper), rgb(var(--paper-rgb) / 0.72) 38%, rgb(var(--paper-rgb) / 0));
   opacity: clamp(0, 1 - var(--pull-at, var(--rest-at)) * 7, 1);
   pointer-events: none;
 }

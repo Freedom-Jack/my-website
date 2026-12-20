@@ -12,7 +12,7 @@
   text-underline-offset: 0.23em;
 }
 .addresses a:is(:hover, :focus-visible) {
-  color: var(--cinnabar);
+  color: var(--indigo);
   text-decoration-color: currentColor;
 }
 .mail {
@@ -37,7 +37,7 @@
   min-width: 0;
   width: fit-content;
   margin-left: -0.025em;
-  font: 500 clamp(2.5rem, 6.35vw, 6rem)/1.18 var(--font-ink);
+  font: 500 var(--t-display)/1.18 var(--font-ink);
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
   -webkit-user-select: all;
@@ -74,7 +74,7 @@
   }
 }
 .profile a {
-  font-size: clamp(1.125rem, 1.83vw, 1.75rem);
+  font-size: var(--t-handle);
 }
 .addresses button > span[data-label] {
   text-decoration: none;
@@ -113,15 +113,15 @@
     font-size: clamp(1.75rem, 8.75vw, 2.6rem);
   }
   .profile h2 {
-    font-size: 0.75rem;
+    font-size: var(--t-note);
   }
   .profile a {
-    font-size: 1.0625rem;
+    font-size: var(--t-body);
   }
 }
 @media (max-width: 22.5rem) {
   .profile a {
-    font-size: 0.9375rem;
+    font-size: var(--t-small);
   }
 }
 @media screen and (min-width: 75rem) and (min-height: 35.01rem) and (min-aspect-ratio: 8/5) {
@@ -143,10 +143,10 @@
     padding-bottom: 0;
   }
   .profile a {
-    font-size: clamp(1.375rem, 2.95vw, 2.125rem);
+    font-size: var(--t-sub);
   }
   .profile h2 {
-    font-size: clamp(0.875rem, 1.7vw, 1.125rem);
+    font-size: var(--t-small);
   }
 }
 @media screen and (min-width: 60rem) and (aspect-ratio > 9/10), screen and (min-width: 75rem) {
@@ -154,7 +154,7 @@
     padding-bottom: clamp(1.75rem, 4.6svh, 3rem);
   }
   .address {
-    font-size: clamp(2rem, 3.36vw, 3.25rem);
+    font-size: var(--t-display);
     line-height: 1.1;
   }
   .profile a {
@@ -173,7 +173,7 @@
     padding-bottom: clamp(0.875rem, 2.4svh, 1.25rem);
   }
   .address {
-    font-size: clamp(2.5rem, 3.7vw, 3.75rem);
+    font-size: var(--t-display);
     line-height: 1.1;
   }
   .write {
@@ -185,7 +185,7 @@
   }
   .profile a {
     min-height: 2.5rem;
-    font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+    font-size: var(--t-lead);
   }
 }
 @media screen {
@@ -196,8 +196,8 @@
   .mail:has(button[data-copied]) .address,
   .profile:has(button[data-copied]) .destination {
     color: var(--indigo);
-    background: linear-gradient(93deg, transparent, rgb(46 121 176 / 14%) 7% 92%, transparent) center 92% / 100% 0.28em
-      no-repeat;
+    background: linear-gradient(93deg, transparent, rgb(var(--azure-rgb) / 14%) 7% 92%, transparent) center 92% / 100%
+      0.28em no-repeat;
   }
 }
 

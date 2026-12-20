@@ -17,13 +17,8 @@
    ========================================================================== */
 
 :root {
-  --leaf: #f9faf8;
   --r: 0.875rem;
   --ledger-pad: clamp(1rem, 1.9vw, 1.75rem); /* a ledger's rows stand this far in from its sheet's edges */
-  --shadow-leaf:
-    0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 2px rgb(12 21 28 / 0.05), 0 22px 44px -30px rgb(12 21 28 / 0.38);
-  --shadow-lift:
-    0 1px 0 rgb(255 255 255 / 0.9) inset, 0 2px 4px rgb(12 21 28 / 0.06), 0 34px 60px -30px rgb(12 21 28 / 0.5);
 }
 
 /* ---------- a section's head: its number, its name, a rule out to the margin ---------- */
@@ -36,13 +31,13 @@
 }
 .sec-head__n {
   flex: none;
-  font: 500 0.8125rem/1 var(--font-text);
+  font: 500 var(--t-note)/1 var(--font-text);
   letter-spacing: 0.14em;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 .sec-head__title {
-  font: 500 var(--t-h2) / 1.12 var(--font-ink);
+  font: 500 var(--t-heading) / 1.12 var(--font-ink);
   letter-spacing: -0.012em;
   color: var(--ink);
 }
@@ -52,7 +47,7 @@
   min-width: 2rem;
   height: 1px;
   align-self: center;
-  background: linear-gradient(to right, var(--line-2), var(--line) 60%, rgb(12 21 28 / 0));
+  background: linear-gradient(to right, var(--line-2), var(--line) 60%, rgb(var(--shade-rgb) / 0));
 }
 .sec-head__note {
   order: 3;
@@ -67,7 +62,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--leaf);
+  background: var(--sheet);
   border: 1px solid var(--line);
   border-radius: var(--r);
   box-shadow: var(--shadow-leaf);
@@ -82,9 +77,9 @@
 }
 .leaf--link {
   transition:
-    transform 420ms var(--ease-ink),
-    box-shadow 420ms var(--ease-ink),
-    border-color var(--dur-hover) var(--ease-out);
+    transform var(--dur-settle) var(--ease),
+    box-shadow var(--dur-settle) var(--ease),
+    border-color var(--dur-take) var(--ease);
 }
 .leaf--link:hover,
 .leaf--link:focus-within {
@@ -107,7 +102,7 @@
   z-index: 2;
 }
 .leaf__title {
-  font: 500 clamp(1.3125rem, 1.75vw, 1.625rem) / 1.2 var(--font-ink);
+  font: 500 var(--t-lead) / 1.2 var(--font-ink);
   letter-spacing: -0.008em;
   color: var(--ink);
 }
@@ -153,7 +148,7 @@
    the contrast of every word on the sheet can be told from the styles alone (the a11y check judges them so, and
    samples pixels only for the few it cannot). */
 .ledger {
-  background: var(--leaf);
+  background: var(--sheet);
   border: 1px solid var(--line);
   border-radius: var(--r);
   box-shadow: var(--shadow-leaf);
@@ -208,7 +203,7 @@
   z-index: -1;
   inset: 0.25rem;
   border-radius: calc(var(--r) - 0.25rem);
-  background: linear-gradient(to right, rgb(46 121 176 / 0.11), rgb(46 121 176 / 0.04) 46%, rgb(46 121 176 / 0) 82%);
+  background: var(--breath);
   opacity: 0;
   visibility: hidden;
 }
@@ -227,14 +222,14 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not(.is-still) .ledger__row::before {
     transition:
-      opacity 0.25s,
-      visibility 0.32s,
-      scale 0.32s var(--ease-ink);
+      opacity var(--dur-take) var(--ease),
+      visibility var(--dur-take),
+      scale var(--dur-take) var(--ease);
   }
   html:not(.is-still) .ledger__row::after {
     transition:
-      opacity 0.25s,
-      visibility 0.25s;
+      opacity var(--dur-take) var(--ease),
+      visibility var(--dur-take);
   }
 }
 /* the row's link: it reaches over the whole row, and the row shows its focus */
@@ -277,19 +272,19 @@
   position: relative;
   flex: none;
   aspect-ratio: var(--cover-ratio, 5 / 2);
-  background-color: #dbe8f0;
+  background-color: var(--air);
   background-image: image-set(var(--cover-1x) 1x, var(--cover-2x) 2x);
   background-repeat: no-repeat;
   background-size: var(--cover-zoom, 240%) auto;
   background-position: var(--cover-x, 50%) var(--cover-y, 58%);
-  transition: background-position 1100ms var(--ease-ink);
+  transition: background-position calc(var(--dur-settle) * 2) var(--ease);
 }
 .cover::after {
   content: '';
   position: absolute;
   inset: auto 0 0 0;
   height: 42%;
-  background: linear-gradient(to bottom, rgb(249 250 248 / 0), var(--leaf));
+  background: linear-gradient(to bottom, rgb(var(--sheet-rgb) / 0), var(--sheet));
 }
 .leaf--link:hover .cover {
   background-position: calc(var(--cover-x, 50%) + 5%) var(--cover-y, 58%);
@@ -318,8 +313,8 @@
   padding: 0 0.625rem;
   border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.55);
-  font: 500 0.75rem/1.2 var(--font-text);
+  background: rgb(var(--light-rgb) / 0.55);
+  font: 500 var(--t-note)/1.2 var(--font-text);
   letter-spacing: 0.01em;
   color: var(--ink-2);
   white-space: nowrap;
@@ -342,14 +337,14 @@
   text-decoration: none;
   white-space: nowrap;
   transition:
-    background-color var(--dur-hover) var(--ease-out),
-    border-color var(--dur-hover) var(--ease-out),
-    color var(--dur-hover) var(--ease-out);
+    background-color var(--dur-take) var(--ease),
+    border-color var(--dur-take) var(--ease),
+    color var(--dur-take) var(--ease);
 }
 .btn:hover {
   background: var(--indigo);
   border-color: var(--indigo);
-  color: #fff;
+  color: var(--light);
 }
 .btn--ghost {
   background: transparent;
@@ -357,7 +352,7 @@
   border-color: var(--line-2);
 }
 .btn--ghost:hover {
-  background: rgb(255 255 255 / 0.7);
+  background: rgb(var(--light-rgb) / 0.7);
   border-color: var(--ink);
   color: var(--ink);
 }
@@ -376,10 +371,15 @@
   width: 1.3em;
   height: 0.92em;
   border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
-  background: radial-gradient(closest-side, rgb(46 121 176 / 0.2), rgb(46 121 176 / 0.09) 68%, rgb(46 121 176 / 0));
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--azure-rgb) / 0.2),
+    rgb(var(--azure-rgb) / 0.09) 68%,
+    rgb(var(--azure-rgb) / 0)
+  );
 }
 .num--projected::before {
-  background: radial-gradient(closest-side, rgb(46 121 176 / 0.1), rgb(46 121 176 / 0));
+  background: radial-gradient(closest-side, rgb(var(--azure-rgb) / 0.1), rgb(var(--azure-rgb) / 0));
 }
 
 /* ---------- things settle onto the page as they come into view ---------- */

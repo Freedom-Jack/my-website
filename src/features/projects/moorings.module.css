@@ -55,23 +55,23 @@
 .name {
   position: relative;
   justify-self: start;
-  font: 500 clamp(1.625rem, 2.25vw, 2.125rem)/1.12 var(--font-ink);
+  font: 500 var(--t-heading)/1.12 var(--font-ink);
   letter-spacing: -0.024em;
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
 .since {
-  font: 400 var(--caption)/1.3 var(--font-text);
+  font: 400 var(--t-small)/1.3 var(--font-text);
   letter-spacing: 0.01em;
 }
 .index[data-many] ol {
   row-gap: 0.25rem;
 }
 .index[data-many] .name {
-  font-size: clamp(1.1875rem, 1.5vw, 1.4375rem);
+  font-size: var(--t-handle);
 }
 .index[data-many] .since {
-  font-size: 0.8125rem;
+  font-size: var(--t-note);
 }
 .index a[aria-current] {
   color: var(--ink-2);
@@ -145,15 +145,15 @@
   padding: clamp(1rem, 1.5vw, 1.5rem) var(--leaf-pad) var(--foot);
   /* A sheet of the lighter paper lying on the page: told from it by its tone and by the little shade it casts
      where it touches, never by a ruled outline. */
-  background: #fdfdfb;
+  background: var(--sheet);
   box-shadow:
-    0 0 0 1px rgb(16 35 44 / 0.035),
-    0 1px 1px rgb(16 35 44 / 0.05),
-    0 14px 30px -22px rgb(16 35 44 / 0.3);
+    0 0 0 1px rgb(var(--ink-rgb) / 0.035),
+    0 1px 1px rgb(var(--ink-rgb) / 0.05),
+    0 14px 30px -22px rgb(var(--ink-rgb) / 0.3);
 }
 .leaf > h2 {
   grid-area: name;
-  font-size: clamp(1.875rem, 2.45vw, 2.4375rem);
+  font-size: var(--t-heading);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -161,7 +161,7 @@
   grid-area: words;
   max-width: 60ch;
   margin-block: 0.4em 0.7em;
-  font-size: var(--reading);
+  font-size: var(--t-body);
   line-height: 1.48;
   color: var(--ink-2);
 }
@@ -218,7 +218,7 @@
   grid-area: 2 / 1;
   align-self: end;
   color: var(--ink-3);
-  font-size: var(--caption);
+  font-size: var(--t-small);
   line-height: 1.45;
 }
 
@@ -230,7 +230,7 @@
 @media screen and (min-width: 62rem) and (min-height: 35.01rem) {
   .moor {
     --leaf-top: clamp(1rem, 1.5vw, 1.5rem);
-    --leaf-name: clamp(1.875rem, 2.45vw, 2.4375rem);
+    --leaf-name: var(--t-heading);
     grid-template-columns: var(--open-side) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     column-gap: var(--open-gutter);
@@ -258,11 +258,11 @@
     }
   }
   .name {
-    font-size: clamp(1.25rem, 1.455vw, 1.375rem);
+    font-size: var(--t-handle);
   }
   .since {
     flex: none;
-    font-size: 0.8125rem;
+    font-size: var(--t-note);
   }
   .leaves {
     grid-row: 1 / span 2;
@@ -274,7 +274,7 @@
     padding-block-start: var(--leaf-top);
   }
   .leaf > h2 {
-    font-size: var(--leaf-name);
+    font-size: var(--t-heading);
   }
   .plate {
     width: min(100%, max(22rem, (100svh - var(--header-h) - var(--open-room) - 5.5rem) * var(--shape, 1.7778)));
@@ -307,7 +307,7 @@
     padding: 0.5rem 0 0.625rem;
   }
   .name {
-    font-size: clamp(1.3125rem, 3.4vw, 1.625rem);
+    font-size: var(--t-lead);
   }
   .since {
     flex: none;
@@ -332,7 +332,7 @@
     grid-template-areas: 'name' 'words' 'plate' 'where' 'ways';
   }
   .leaf > h2 {
-    font-size: 2rem;
+    font-size: var(--t-display);
   }
   /* The drawing takes the leaf's whole breadth, so its labels keep their room on the narrowest phone. */
   .plate {
@@ -362,10 +362,10 @@
     column-gap: 0.75rem;
   }
   .name {
-    font-size: 1.25rem;
+    font-size: var(--t-lead);
   }
   .since {
-    font-size: 0.8125rem;
+    font-size: var(--t-note);
   }
 }
 

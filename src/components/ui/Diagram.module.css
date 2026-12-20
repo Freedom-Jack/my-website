@@ -48,11 +48,11 @@
 
 /* ---------- the ink ---------- */
 .diagram :global(.diagram__band) {
-  fill: rgb(36 74 99 / 0.05);
+  fill: rgb(var(--indigo-rgb) / 0.05);
   stroke: none;
 }
 .diagram :global(.diagram__wash) {
-  fill: rgb(36 74 99 / 0.085);
+  fill: rgb(var(--indigo-rgb) / 0.085);
   stroke: none;
   transform: translate(4px, 3.5px);
 }
@@ -256,13 +256,13 @@
     }
     :global(html:not(.is-still)) .diagram :global(.diagram__edge) {
       stroke-dashoffset: calc((var(--f) + 0.08) * (1 - var(--diagram-seen)));
-      transition: stroke-dashoffset var(--dur-draw) var(--ease-ink)
+      transition: stroke-dashoffset var(--dur-settle) var(--ease)
         calc(var(--o) * var(--draw-step) + (1 - var(--diagram-seen)) * 99999s);
     }
     :global(html:not(.is-still)) .diagram :global(.diagram__head) {
       opacity: var(--diagram-seen);
-      transition: opacity 180ms linear
-        calc(var(--o) * var(--draw-step) + var(--dur-draw) * 0.62 + (1 - var(--diagram-seen)) * 99999s);
+      transition: opacity var(--dur-blink) linear
+        calc(var(--o) * var(--draw-step) + var(--dur-settle) * 0.62 + (1 - var(--diagram-seen)) * 99999s);
     }
   }
 }

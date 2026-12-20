@@ -53,7 +53,7 @@ function Signature() {
         </fieldset>
         <svg className={styles.origin} viewBox="-44 0 300 870" aria-hidden="true" focusable="false">
           <image href={inscriptions.lines.home.src} width="244" height="870" />
-          <path d="M-26 593q4-17 18-10t-2 20Q-26 605-26 593Z" fill="var(--cinnabar)" />
+          <path d="M-26 593q4-17 18-10t-2 20Q-26 605-26 593Z" fill="var(--azure)" />
           <path className={styles.circle} d="M72 545C124 545 125 633 72 641C14 650-9 571 43 546Q65 536 91 549" />
         </svg>
       </div>

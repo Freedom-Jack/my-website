@@ -12,7 +12,7 @@
 }
 .term {
   margin-right: 0.35em;
-  font: 400 0.75rem / 1 var(--font-record);
+  font: 400 var(--t-note) / 1 var(--font-record);
   font-style: normal;
   letter-spacing: 0.04em;
   color: var(--ink);

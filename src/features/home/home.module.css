@@ -11,7 +11,7 @@
 .choice {
   max-width: 29ch;
   color: var(--ink-2);
-  font: 500 clamp(1.125rem, 1.38vw, 1.375rem)/1.55 var(--font-ink);
+  font: 500 var(--t-handle)/1.55 var(--font-ink);
   letter-spacing: -0.012em;
 }
 /* On a laptop the shelf is the page's first thing: it stands on his name's line, in the wide column, and its
@@ -19,7 +19,7 @@
    the covers is the shelf's caption, under it. */
 @media screen and (min-width: 62rem) and (min-height: 35.01rem) {
   .collection {
-    --shelf-name: clamp(1.5rem, 1.95vw, 1.875rem);
+    --shelf-name: var(--t-sub);
     --shelf-gap: clamp(0.75rem, 1.05vw, 1rem);
     display: flex;
     flex-direction: column;
@@ -30,13 +30,13 @@
     order: 1;
     max-width: none;
     margin-block-start: 0.375rem;
-    font-size: clamp(1.0625rem, 1.24vw, 1.1875rem);
+    font-size: var(--t-body);
   }
   .collection .shelf > header {
     margin-block-end: var(--shelf-gap);
   }
   .collection .shelf > header h2 {
-    font-size: var(--shelf-name);
+    font-size: var(--t-sub);
     line-height: 1.16;
   }
   .collection .folds:not(:has(.panel[open])) {
@@ -60,7 +60,7 @@
   text-align: inherit;
 }
 .choice button:is(:hover, :focus-visible) {
-  color: var(--cinnabar);
+  color: var(--indigo);
   text-decoration-color: currentColor;
 }
 .shelf {
@@ -68,7 +68,7 @@
   overflow-anchor: none;
 }
 .shelf > header {
-  font-size: clamp(0.8125rem, 1vw, 0.9375rem);
+  font-size: var(--t-small);
   gap: clamp(0.65rem, 1.14vw, 1.375rem);
   margin-block-end: clamp(0.9375rem, 1.2vw, 1.375rem);
 }
@@ -80,7 +80,7 @@
   color: var(--ink-2);
 }
 .shelf > header h2 {
-  font-size: clamp(1.5rem, 1.95vw, 1.875rem);
+  font-size: var(--t-sub);
   letter-spacing: -0.023em;
 }
 .shelf summary {
@@ -94,7 +94,7 @@
   gap: 0.75rem;
   min-height: 2.75rem;
   margin-top: 0.1875rem;
-  font-size: clamp(0.8125rem, 1vw, 1rem);
+  font-size: var(--t-small);
   line-height: 1.35;
   color: var(--ink-3);
 }
@@ -129,13 +129,13 @@
 }
 .index summary:hover .count,
 .index summary:focus-visible .count {
-  color: var(--cinnabar);
+  color: var(--indigo);
 }
 .list {
   margin-top: 1.25rem;
 }
 .list h3 {
-  font: 550 clamp(0.75rem, 0.98vw, 0.9375rem)/1.4 var(--font-text);
+  font: 550 var(--t-note)/1.4 var(--font-text);
   color: var(--ink-3);
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -153,7 +153,7 @@
   gap: 0.625rem;
   text-align: left;
   border-bottom: 1px solid var(--line);
-  font: 500 clamp(1.125rem, 1.48vw, 1.5rem)/1.32 var(--font-ink);
+  font: 500 var(--t-handle)/1.32 var(--font-ink);
   letter-spacing: -0.022em;
   padding-block: 0.5625rem;
 }
@@ -166,14 +166,14 @@
   color: var(--ink-3);
   background: currentColor;
   clip-path: polygon(0 7%, 7% 0, 50% 68%, 96% 1%, 100% 6%, 51% 100%, 40% 90%);
-  transition: color var(--dur-hover) var(--ease-ink);
+  transition: color var(--dur-take) var(--ease);
 }
 .pick[data-accent],
 .row[open] .pick {
   color: var(--indigo);
 }
 .row .pick:is([data-accent], :focus-visible)::after {
-  color: var(--cinnabar);
+  color: var(--azure);
 }
 .row[open] .pick {
   padding-block: 0;
@@ -212,7 +212,7 @@
   grid-template-rows: minmax(0, 1fr);
   --wide-open: 2.2fr;
   --panel-open: 1.85fr;
-  transition: grid-template-columns 0.38s var(--ease-ink);
+  transition: grid-template-columns var(--dur-settle) var(--ease);
   gap: clamp(2px, 0.2vw, 4px);
   isolation: isolate;
 }
@@ -226,13 +226,25 @@
   .folds:not(:has(.panel[open])) .slat {
     --left: var(--fold);
     --right: 0px;
-    --light: linear-gradient(93deg, #10466552, #80adc422 56%, #cbeaf230 98%, #e6f8ff6e);
+    --light: linear-gradient(
+      93deg,
+      rgb(var(--indigo-rgb) / 0.32),
+      rgb(var(--azure-mist-rgb) / 0.13) 56%,
+      rgb(var(--air-rgb) / 0.19) 98%,
+      rgb(var(--mist-rgb) / 0.43)
+    );
     background: transparent;
   }
   .folds:not(:has(.panel[open])) .panel:nth-child(even) .slat {
     --left: 0px;
     --right: var(--fold);
-    --light: linear-gradient(90deg, #bddce532, #325e7938 25%, #12395261 92%, #0b253566);
+    --light: linear-gradient(
+      90deg,
+      rgb(var(--air-rgb) / 0.2),
+      rgb(var(--indigo-rgb) / 0.22) 25%,
+      rgb(var(--indigo-rgb) / 0.38) 92%,
+      rgb(var(--ink-rgb) / 0.4)
+    );
   }
   .folds:not(:has(.panel[open])) .slat img,
   .folds:not(:has(.panel[open])) .slat::after {
@@ -316,18 +328,18 @@
   position: absolute;
   inset: calc(100% + 5px) 0 auto;
   height: 3px;
-  background: var(--cinnabar);
+  background: var(--azure);
   transform: rotate(-1deg);
   clip-path: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
 }
 .folds:has(.panel[open]) .panel:not([open]) .slat {
-  background: #cfe0e7;
+  background: var(--air);
 }
 .folds:has(.panel[open]) .panel:not([open]) .slat::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(#acd0dd, #5a879c);
+  background: linear-gradient(var(--azure-mist), color-mix(in srgb, var(--azure-mist) 40%, var(--ink-3)));
   opacity: 0.36;
   mix-blend-mode: color;
 }
@@ -352,7 +364,7 @@
   overflow: hidden;
   min-width: 0;
   height: 100%;
-  background: #eef2f4;
+  background: var(--mist);
 }
 .slat img {
   display: block;
@@ -362,8 +374,8 @@
   opacity: 0.72;
   filter: grayscale(1);
   transition:
-    filter 0.32s ease,
-    opacity 0.32s ease;
+    filter var(--dur-take) var(--ease),
+    opacity var(--dur-take) var(--ease);
 }
 /* A readable spine occupies the same fold until its image arrives. */
 .spine {
@@ -478,7 +490,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font: 500 1rem/1.2 var(--font-ink);
+  font: 500 var(--t-body)/1.2 var(--font-ink);
   color: var(--ink-3);
   background: linear-gradient(165deg, var(--mist), var(--wash));
 }
@@ -499,13 +511,13 @@
 }
 .missing button {
   min-height: 2.75rem;
-  font-size: 0.9375rem;
+  font-size: var(--t-small);
   color: var(--indigo);
   text-underline-offset: 0.24em;
   text-decoration: underline;
 }
 .missing button:hover {
-  color: var(--cinnabar);
+  color: var(--indigo);
 }
 .caption {
   display: flex;
@@ -524,7 +536,7 @@
 .credit {
   display: block;
   color: var(--ink-3);
-  font-size: clamp(0.8125rem, 1vw, 0.9375rem);
+  font-size: var(--t-small);
   line-height: 1.4;
   padding-block: 0.375rem;
   text-wrap: pretty;
@@ -564,7 +576,7 @@
   display: flex;
   align-items: center;
   min-height: 2.75rem;
-  font: 500 0.875rem/1.3 var(--font-text);
+  font: 500 var(--t-small)/1.3 var(--font-text);
   letter-spacing: normal;
   flex-shrink: 0;
   text-decoration: underline;
@@ -572,7 +584,7 @@
   color: var(--ink);
 }
 .close:hover {
-  color: var(--cinnabar);
+  color: var(--indigo);
 }
 @media screen {
   :global(html.games-wait) .shelf:not(:focus-within) .slat img {
@@ -581,7 +593,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :global(html:not(.is-still)) .window[aria-busy='false'] .cover {
-    animation: open-cover 0.33s var(--ease-ink);
+    animation: open-cover var(--dur-settle) var(--ease);
   }
 }
 @keyframes open-cover {
@@ -611,7 +623,7 @@
   }
   .choice {
     max-width: 32ch;
-    font-size: 1.1875rem;
+    font-size: var(--t-lead);
   }
   .shelf > header {
     margin-bottom: 1rem;
@@ -621,7 +633,7 @@
     --panel-open: 1fr;
   }
   .index > summary {
-    font-size: 0.875rem;
+    font-size: var(--t-small);
   }
   .slat:focus-visible {
     --frame: 4px;
@@ -640,13 +652,13 @@
     display: inline;
   }
   .shelf:not(:has(.panel[open], .index[open] .row[open])) .tap {
-    font-size: 0.875rem;
+    font-size: var(--t-small);
   }
 }
 @media (max-width: 22.5rem) {
   .index > summary {
     gap: 0.4375rem;
-    font-size: 0.8125rem;
+    font-size: var(--t-note);
   }
 }
 @media (forced-colors: active) {
