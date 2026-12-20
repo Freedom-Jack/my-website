@@ -88,3 +88,95 @@ Judge each proposal in the actual page, alongside the landscape. What does it he
 Does it feel at home here? What would the page lose without it?
 
 Decide the form, colour, type and interaction when that component has a purpose.
+
+## The kit
+
+Written on 19 December 2026 from the two objects Qijin kept: the navigation (the painting pulled between the six
+places, one stroke under the current name) and the opening every page shares. Every value lives in
+`src/styles/tokens.css`, or in the pull's law (`src/features/navigation/scroll-law.ts`). No stylesheet writes a
+colour, a type size, an easing or a duration of its own: `npm run ci` fails on one (`src/lib/kit.ts`, run by
+`tests/unit/kit.test.ts`; `npm run check:kit` prints them). The few values that stay outside are named there, each
+with its reason: the painting's own, a drawing's own units, a size fitted to its box, and print.
+
+**Colour.** Only the painting's. Paper (`--paper`) is the page and the lighter `--sheet` is what a ledger, a leaf or
+a slip lies on. Mist white (`--mist`) and the far air (`--air`) are for washes. The inks are `--ink` for text,
+`--ink-2` for running text beside a lead and `--ink-3` for labels; `--ink-4` is for marks only. `--indigo`, the deep
+wash, colours words that are taken. Azurite (`--azure`) is for marks only: the stroke, a dot, a circle, a slider's
+thumb. `--azure-mist` is azurite in the mist, a wash under a picture, and `--shade` is for shadows and scrims.
+Cinnabar (`--cinnabar`) belongs to the seal alone; the check knows the three places it stands. A page may use these
+tints: `--wash` (azurite at 7 % under what the pointer rests on), `--breath` (the fading azurite under a taken
+handle or row), `--scrim` (the dark behind a picture opened over the page), `--shadow-leaf` and `--shadow-lift`. Any
+other strength is a kit colour with an alpha, such as `rgb(var(--azure-rgb) / 0.2)`.
+
+**Faces.** Two voices. The ink (`--font-ink`, Shippori Mincho B1) sets names, titles, handles and anything said
+large. The text (`--font-text`, Hanken Grotesk) sets running text, labels and the record. The brush exists only as
+drawings: the seal and Home's inscription.
+
+**Type.** One scale. Each step is about a fifth larger than the one below it. Sizes are in pixels, on a laptop
+1512 wide and on a phone 390 wide.
+
+| Step            | Laptop / phone | For                                                                       |
+| --------------- | -------------- | ------------------------------------------------------------------------- |
+| `--t-label`     | 11 / 11        | the record's labels, in capitals                                          |
+| `--t-note`      | 13 / 13        | small print: a date, a credit, a count                                    |
+| `--t-small`     | 15 / 14        | a caption, a gloss, a button                                              |
+| `--t-nav`       | 15 / 13.6      | the header's six names                                                    |
+| `--t-base`      | 17 / 17        | the page's own size, which anything not set takes                         |
+| `--t-body`      | 18 / 17        | running text, at line height 1.62                                         |
+| `--t-handle`    | 21 / 18        | a handle, a name in a list, a line said a little larger                   |
+| `--t-lead`      | 25 / 20        | a lead, at line height 1.36                                               |
+| `--t-sub`       | 30 / 24        | the head of a page's first thing (Home's shelf, the Journal's month)      |
+| `--t-heading`   | 36 / 28        | a section's head                                                          |
+| `--t-signature` | 45 / 28        | the first thing's own head where it is a line (the Résumé's current role) |
+| `--t-display`   | 56 / 34        | the one large line that is not a place's name (the address, a title)      |
+| `--t-title`     | 69.6 / 41.3    | a place's name: the opening's title                                       |
+| `--t-figure`    | 184 / 88       | a figure set as a picture (a case's number)                               |
+
+Names and titles stand at line height 1, heads at 1.12 to 1.2, leads at 1.36 and running text at 1.62.
+
+**Motion.** What the hand moves follows the pull's spring. A place pulls the scroll to itself with a notch of
+140/s² (`NOTCH`), softer for a place further off. The notch is damped critically, so it seats without ringing.
+Friction is 1/s plus 0.25 places/s² (`DRAG`, `RUB`), a throw runs at most 4 places a second (`FASTEST`), and past
+either end the paper gives at most 0.12 of a place. The spring's time constant, 1/√140, is 85 ms.
+
+What the hand does not move eases on `--ease`, cubic-bezier(0.2, 0.7, 0.1, 1), the curve the pull lets go with. It
+takes one of three times measured on the spring:
+
+- `--dur-blink` (140 ms) when a thing goes out of sight or comes back. The spring is half-way.
+- `--dur-take` (200 ms) when a thing is taken. The spring is two thirds of the way.
+- `--dur-settle` (460 ms) when a thing moves to its place. The spring has seated it to within 3 %.
+
+Anything longer is a whole number of settles: a drawing inks itself in over two. `linear` is used only where the
+scroll or the clock is the progress. With motion off (reduced motion, or Pause motion), no transition runs. Every
+state stands at once, the stroke is there without drawing in, and the painting stands at the page's top.
+
+**States.** Every handled thing has the same set:
+
+- **At rest.** Its words are in ink (a label in `--ink-3`), with the site's underline in `--line-2` and nothing
+  under them.
+- **Taken** (under the pointer, focused, or the open one). Its words turn `--indigo`; a header name turns azurite,
+  the colour of the stroke it would bring. The underline takes the words' colour, `--breath` lies under a handle or
+  a ledger's row, and its chevron moves on, over `--dur-take`.
+- **Pressed.** Azurite, at once.
+- **Current** (the page you are on, a handle in force, the chosen mark, the open project). Full ink, heavier where it
+  is a name, with one stroke of the brush in azurite under it.
+- **Busy** (a page on its way). The name in azurite, with a dot of it under the name.
+- **Disabled.** It stays at rest: its chevron does not move and the pointer does not take it.
+- **Motion off.** The same states, at once.
+
+**Shapes.** Only these:
+
+- **The brush stroke** (`--stroke-cut`: 3 px, turned a degree). It goes under the current place, a handle in force,
+  About's chosen mark and Work's open project.
+- **The hairline rule** (`--line`, 1 px). It is drawn in from a sheet's edges, and runs from a section's head out to
+  the margin.
+- **The sheet of lighter paper** (`--sheet`, corners of 14 px, `--shadow-leaf`). Ledgers, leaves and slips lie on it.
+- **The chevron cut by the brush** (`components/ui/Arrow`). It is the one mark after a way on.
+- **The seal** (`components/layout/InkDefs`). Cinnabar, and the only red.
+
+**Space.** Steps of 4 px: `--s-1` to `--s-10` are 4, 8, 12, 16, 24, 32, 48, 64, 96 and 128. The page lies between
+two gutters (`--gutter`) on a folio 86 % of the window wide, up to 1240 px (`--folio`). The header is 50 px tall, 46
+on a phone. The opening is part of the kit. On all six places the painting has one height
+(`--band-target-place`: min(53vw, 78svh), and min(128vw, 59svh) on a portrait phone). The place's name stands in
+its foot at one spot: at 1512 × 777, left 133.6, top 545.5, 69.552 px, with the band's box 642.4 tall. The page's
+first thing begins on the name's line in the wide column, and the first window ends on something whole.
