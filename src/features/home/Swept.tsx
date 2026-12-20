@@ -46,7 +46,9 @@ void main() {
     return;
   }
   float wash = smoothstep(0.0, 0.03, f.g); // 0 on the brush's own track, 1 out in the wash
-  float on = smoothstep(0.0, mix(24.0, 140.0, wash), age); // the water's front comes softly
+  // the brush's own track is there as it passes (its front never a pale stub, however fast it runs); the water's
+  // front comes softly
+  float on = smoothstep(0.0, mix(6.0, 140.0, wash), age);
   float wet = 1.0 - clamp(age / mix(clock.z, clock.w, wash), 0.0, 1.0);
   wet *= wet; // wet ink is darker, and pales as it dries
   float tip = exp(-age / 70.0) * (1.0 - wash); // the brush's tip: the wet dark point at the front
