@@ -28,7 +28,8 @@
     "build:desk": "node tools/build-desk.ts",
     "build:band": "node tools/build-band.ts",
     "check:budgets": "node tools/check-budgets.ts",
-    "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build:band -- --check && npm run build:desk -- --check"
+    "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build:band -- --check && npm run build:desk -- --check",
+    "check:kit": "node tools/check-kit.ts"
   },
   "dependencies": {
     "@mdx-js/loader": "3.1.1",
