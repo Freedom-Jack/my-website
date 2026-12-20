@@ -155,7 +155,7 @@
   .choice input:checked ~ .reading,
   .plate:has([value='xu']:checked) .xu,
   .plate:has([value='xing']:checked) .xing {
-    color: var(--azure);
+    color: var(--ink);
   }
 }
 
