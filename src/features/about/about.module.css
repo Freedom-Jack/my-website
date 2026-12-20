@@ -13,7 +13,7 @@
 .copy {
   grid-area: copy;
   color: var(--ink-2);
-  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  font-size: var(--t-body);
   line-height: 1.56;
   max-width: 47ch;
   text-wrap: pretty;
@@ -30,12 +30,12 @@
   border-top: 1px solid var(--line);
   padding-top: 1rem;
   color: var(--ink-2);
-  font-size: 1rem;
+  font-size: var(--t-small);
   line-height: 1.55;
   text-wrap: pretty;
 }
 .plate i {
-  font: italic 500 1.1em/1.35 var(--font-ink);
+  font: italic 500 var(--t-body)/1.35 var(--font-ink);
   white-space: nowrap;
 }
 
@@ -59,7 +59,7 @@
   padding: 0;
   margin: 0 auto 1.25rem;
   color: var(--indigo);
-  font: italic 500 1.0625rem/1.35 var(--font-ink);
+  font: italic 500 var(--t-body)/1.35 var(--font-ink);
   text-wrap: balance;
 }
 .choice {
@@ -102,7 +102,7 @@
 }
 .reading {
   position: relative;
-  font: italic 500 1.25rem/1.35 var(--font-ink);
+  font: italic 500 var(--t-lead)/1.35 var(--font-ink);
   color: var(--indigo);
 }
 .choice:first-of-type .reading {
@@ -110,7 +110,7 @@
 }
 .meaning {
   margin-top: 0.4rem;
-  font-size: var(--caption);
+  font-size: var(--t-small);
   line-height: 1.3;
   color: var(--ink-3);
 }
@@ -124,12 +124,12 @@
 .choice input:checked ~ .reading::after {
   height: 3px;
   transform: rotate(-2deg);
-  background: var(--cinnabar);
+  background: var(--azure);
   clip-path: polygon(0 45%, 39% 11%, 81% 7%, 100% 40%, 94% 86%, 48% 88%, 3% 100%);
 }
 @media (hover: hover) {
   .choice:hover .reading::after {
-    background: var(--cinnabar);
+    background: var(--azure);
   }
 }
 .origin {
@@ -137,12 +137,12 @@
   height: auto;
 }
 .circle {
-  stroke: var(--cinnabar);
+  stroke: var(--azure);
   stroke-width: 1.45;
   stroke-linecap: round;
   fill: none;
   vector-effect: non-scaling-stroke;
-  transition: transform var(--dur-hover) var(--ease-ink);
+  transition: transform var(--dur-take) var(--ease);
 }
 /* Centres in the original 244 × 870 drawing: xu at 592, xing at 697, seal at 810. */
 .study:has([value='seal']:checked) .circle {
@@ -155,7 +155,7 @@
   .choice input:checked ~ .reading,
   .plate:has([value='xu']:checked) .xu,
   .plate:has([value='xing']:checked) .xing {
-    color: var(--cinnabar);
+    color: var(--azure);
   }
 }
 
@@ -223,7 +223,7 @@
   }
   .reading {
     grid-area: 2 / 2;
-    font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+    font-size: var(--t-lead);
   }
   .meaning {
     grid-area: 3 / 2;
@@ -240,7 +240,7 @@
 }
 @media screen and (min-width: 42.01rem) and (max-width: 57rem) {
   .choices legend {
-    font-size: 1rem;
+    font-size: var(--t-body);
   }
   .sample {
     max-width: 3.25rem;
@@ -277,13 +277,13 @@
     grid-area: 2 / 1 / auto / -1;
     max-width: none;
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--t-body);
   }
   .sample {
     max-width: 3.625rem;
   }
   .reading {
-    font-size: 1.125rem;
+    font-size: var(--t-handle);
   }
   .plate > figcaption {
     margin-top: 1rem;
@@ -294,10 +294,10 @@
 /* Larger text on a phone: the three readings keep to their own marks. */
 @media screen and (max-width: 19.99rem) {
   .reading {
-    font-size: min(1.125rem, 7.5vw);
+    font-size: var(--t-body);
   }
   .meaning {
-    font-size: min(var(--caption), 4.6vw);
+    font-size: var(--t-small);
   }
 }
 @media (forced-colors: active) {

@@ -16,8 +16,7 @@
    (features/navigation/titles.ts) and the page's own stays out of sight until the painting rests.
    ========================================================================== */
 :root {
-  --open-size: clamp(2.75rem, 4.6vw, 4.75rem);
-  --open-h: var(--open-size);
+  --open-h: var(--t-title);
   --open-gap: clamp(1.75rem, 3vw, 2.75rem);
   /* the two columns each of the six pages keeps from its name down, on a laptop: the name's, and the wide one */
   --open-side: 32%;
@@ -27,7 +26,6 @@
   --open-rise: 0px;
   --open-room: auto;
   --open-foot: clamp(0.875rem, 2.6svh, 1.5rem);
-  --handle-size: clamp(1.125rem, 1.4vw, 1.3125rem);
 }
 @media screen and (min-width: 62rem) and (min-height: 35.01rem) {
   :root {
@@ -47,7 +45,7 @@
 }
 .open__name,
 .open-ride > span {
-  font: 500 var(--open-size) / 1 var(--font-ink);
+  font: 500 var(--t-title) / 1 var(--font-ink);
   letter-spacing: -0.042em;
   color: var(--ink);
   white-space: nowrap;
@@ -78,7 +76,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   /* (where they wrap, a line is a tap box apart from the next: 44 px from one to the other) */
-  gap: calc(2.75rem - 1.3 * var(--handle-size)) clamp(1.25rem, 2.2vw, 2rem);
+  gap: calc(2.75rem - 1.3 * var(--t-handle)) clamp(1.25rem, 2.2vw, 2rem);
 }
 .handles :is(a, button) {
   position: relative;
@@ -86,7 +84,7 @@
   align-items: baseline;
   gap: 0.42em;
   min-height: 0;
-  font: 500 var(--handle-size) / 1.3 var(--font-ink);
+  font: 500 var(--t-handle) / 1.3 var(--font-ink);
   letter-spacing: -0.018em;
   color: var(--ink);
   text-decoration: underline;
@@ -108,7 +106,7 @@
   content: '';
   position: absolute;
   inset: -0.3em -0.7em -0.42em -0.55em;
-  background: linear-gradient(to right, rgb(46 121 176 / 0.12), rgb(46 121 176 / 0.05) 52%, rgb(46 121 176 / 0) 96%);
+  background: var(--breath);
   visibility: hidden;
   pointer-events: none;
 }
@@ -155,9 +153,7 @@
    end, and the page's first thing right under it. */
 @media (max-width: 61.99rem) {
   :root {
-    --open-size: clamp(2.125rem, 10.6vw, 3.5rem);
     --open-gap: clamp(1.125rem, 4.4vw, 1.75rem);
-    --handle-size: clamp(1.0625rem, 4.6vw, 1.1875rem);
   }
   .open {
     grid-template-columns: minmax(0, 1fr) max-content;
@@ -204,7 +200,7 @@ html.is-titling main .open__name {
 }
 @media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
   html:not(.is-still, .is-pulling) main :is(.open__ways, .open-rise) {
-    transition: opacity 140ms linear;
+    transition: opacity var(--dur-blink) linear;
   }
 }
 @media print {

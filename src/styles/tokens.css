@@ -1,49 +1,86 @@
 /* ==========================================================================
-   tokens.css — the design system's values. Every colour is one the painting already holds (its paper, its inks, its
-   two pigments, the seal's red); nothing here recolours the painting.
+   tokens.css: THE KIT (docs/DESIGN.md, "The kit"). The one source of the site's colours, type sizes, easing and
+   durations: no stylesheet writes one of its own (tools/check-kit.ts, in `npm run ci`, fails on one). Every colour
+   is one the painting already holds (its paper, its inks, its azurite, the seal's red); nothing here recolours the
+   painting. The painting's own numbers (the band, below) stay the painting's.
    ========================================================================== */
 
 :root {
-  /* ---- Paper and ink (engine/shaders.ts PAPER, MIST, INK_N, INK_F) ---- */
-  --paper: #f8f8f3;
-  --mist: #f1f6f8;
+  /* ---- Colour (engine/shaders.ts: PAPER, MIST, INK_N, INK_F, AZ_D, AZ_M, AIR, LIGHT). Each has its channels
+          beside it, for a strength: rgb(var(--azure-rgb) / 0.2) ---- */
+  --paper: #f8f8f3; /* the page */
+  --paper-rgb: 248 248 243;
+  --sheet: #f9faf8; /* the lighter paper a ledger, a leaf or a slip lies on */
+  --sheet-rgb: 249 250 248;
+  --ground: #eff1ee; /* the paper as the painting lays it (PAPER): under words set over the painting */
+  --ground-rgb: 239 241 238;
+  --light: #fbfeff; /* the light's core: a highlight on a sheet's edge, words on a pressed button */
+  --light-rgb: 251 254 255;
+  --mist: #f1f6f8; /* mist white: never grey */
+  --mist-rgb: 241 246 248;
+  --air: #cce1ed; /* the far air: a fold of the screen waiting for its picture */
+  --air-rgb: 204 225 237;
   --ink: #10232c; /* burnt ink: text */
+  --ink-rgb: 16 35 44;
   --ink-2: #2b3941; /* second ink: running text beside a lead */
   /* third ink: labels, measures, notes. 6.4:1 on paper, and 4.5:1 or more on the darkest of the painting where it
      lies under the page's veil (--band-veil): the two are set together */
   --ink-3: #415660;
   --ink-4: #8a9aa3; /* marks only: never text */
-  --line: rgb(38 72 86 / 0.22); /* the one rule: a hairline */
-  --line-2: rgb(12 21 28 / 0.3);
-  --indigo: #244a63; /* the deep wash: links under the pointer, the record's emphasis */
-  --azure: #2e79b0; /* azurite: marks only */
-  --jade: #1c7d82; /* malachite: marks only (what is live) */
+  --shade: #0c151c; /* the darkest ink: shadows, scrims, a rule's darker end */
+  --shade-rgb: 12 21 28;
+  --line-rgb: 38 72 86;
+  --line: rgb(var(--line-rgb) / 0.22); /* the one rule: a hairline */
+  --line-2: rgb(var(--shade-rgb) / 0.3);
+  --indigo: #244a63; /* the deep wash: words taken (under the pointer, focused), the record's emphasis */
+  --indigo-rgb: 36 74 99;
+  --azure: #2e79b0; /* azurite: marks only (the stroke, a dot, a circle, a thumb) */
+  --azure-rgb: 46 121 176;
+  --azure-mist: #9cc4e0; /* azurite in the mist: a wash under a picture */
+  --azure-mist-rgb: 156 196 224;
   --cinnabar: #a83323; /* the seal, and nothing else */
-  --wash: rgb(46 121 176 / 0.07); /* a pale azurite wash under what the pointer rests on */
-  /* the one stroke of the brush that says "here": under the header's current name, and on Work's river
-     (features/projects/moorings.module.css). One drawing, cut from a plain bar */
+  /* the tints a page may use */
+  --wash: rgb(var(--azure-rgb) / 0.07); /* a pale azurite wash under what the pointer rests on */
+  /* the breath of azurite under a thing that is taken: a handle, a ledger's row */
+  --breath: linear-gradient(
+    to right,
+    rgb(var(--azure-rgb) / 0.12),
+    rgb(var(--azure-rgb) / 0.05) 52%,
+    rgb(var(--azure-rgb) / 0) 96%
+  );
+  --scrim: rgb(var(--shade-rgb) / 0.76); /* the dark behind a picture opened over the page */
+  --shadow-leaf:
+    0 1px 0 rgb(var(--light-rgb) / 0.9) inset, 0 1px 2px rgb(var(--shade-rgb) / 0.05),
+    0 22px 44px -30px rgb(var(--shade-rgb) / 0.38);
+  --shadow-lift:
+    0 1px 0 rgb(var(--light-rgb) / 0.9) inset, 0 2px 4px rgb(var(--shade-rgb) / 0.06),
+    0 34px 60px -30px rgb(var(--shade-rgb) / 0.5);
+  /* the one stroke of the brush that says "here": under the header's current name, under a handle in force, and on
+     Work's river (features/projects/moorings.module.css). One drawing, cut from a plain bar */
   --stroke-cut: polygon(0 38%, 22% 20%, 55% 0, 90% 16%, 100% 42%, 98% 88%, 60% 82%, 32% 100%, 2% 92%);
 
-  /* ---- The two voices (src/app/fonts.css). --font-brush and --font-record are the names the pieces were written
-          with: the ink, and the text set small ---- */
+  /* ---- The two voices (src/app/fonts.css): the ink, a serif with a brush's weight, and the text, a plain sans.
+          --font-brush and --font-record are the names the pieces were written with ---- */
   --font-ink: var(--font-ink-face), 'Iowan Old Style', Palatino, Georgia, serif;
   --font-text: var(--font-text-face), ui-sans-serif, system-ui, sans-serif;
   --font-brush: var(--font-ink);
   --font-record: var(--font-text);
 
-  /* ---- Sizes. The ink is large; the text is ordinary; a label is small. ---- */
-  --t-name: clamp(2.75rem, 6.2vw, 5.25rem); /* his name, at the head of Home and the Résumé */
-  --t-place: clamp(2.75rem, 6.2vw, 5.25rem); /* a place's title: Work, Writing, Contact */
-  --t-title: clamp(2rem, 3.7vw, 3.25rem); /* a long title: a case, a note */
-  --t-h2: clamp(1.625rem, 2.5vw, 2.25rem);
-  --t-h3: clamp(1.1875rem, 1.45vw, 1.3125rem);
-  --t-num: clamp(3.25rem, 5.6vw, 5rem); /* a figure */
-  --t-lead: clamp(1.25rem, 1.72vw, 1.5625rem); /* a page's opening sentence */
-  --t-say: clamp(1.125rem, 1.35vw, 1.25rem); /* a section's first paragraph */
-  --t-body: 1.0625rem;
-  --t-small: 0.9375rem;
-  --t-note: 0.8125rem;
-  --t-label: 0.6875rem; /* the record's labels, in capitals */
+  /* ---- Type: one scale, a step about a fifth larger than the one under it. Laptop (1512 wide) / phone (390) ---- */
+  --t-label: 0.6875rem; /* 11 / 11: the record's labels, in capitals */
+  --t-note: 0.8125rem; /* 13 / 13: small print: a date, a credit, a count */
+  --t-small: clamp(0.875rem, 1vw, 0.9375rem); /* 15 / 14: a caption, a reading's gloss, a button */
+  --t-base: 1.0625rem; /* 17 / 17: the page's own size, which anything not set takes */
+  --t-body: clamp(1.0625rem, 1.23vw, 1.125rem); /* 18 / 17: running text, read at length */
+  --t-handle: clamp(1.125rem, 1.4vw, 1.3125rem); /* 21 / 18: a handle, a name in a list, a pick */
+  --t-lead: clamp(1.25rem, 1.65vw, 1.5625rem); /* 25 / 20: a lead, a line said large */
+  --t-sub: clamp(1.5rem, 2vw, 1.875rem); /* 30 / 24: a part's head */
+  --t-heading: clamp(1.75rem, 2.4vw, 2.25rem); /* 36 / 28: a section's head */
+  --t-signature: clamp(1.75rem, 3vw, 2.875rem); /* 45 / 28: the first thing's own head (the résumé's role) */
+  --t-display: clamp(2.125rem, 3.7vw, 3.75rem); /* 56 / 34: the one large line that is not a place's name */
+  --t-title: clamp(2.75rem, 4.6vw, 4.75rem); /* 70 / 41: a place's name, the opening's title */
+  --t-figure: clamp(5.5rem, 12.4vw, 11.5rem); /* 184 / 88: a figure set as a picture (a case's number, a tally) */
+  --t-nav: 0.9375rem; /* 15 / 14: the header's six names */
   --lh-body: 1.62;
   --lh-lead: 1.36;
 
@@ -66,11 +103,7 @@
   --header-h: 3.125rem;
   --folio: min(86vw, 77.5rem);
   --space: clamp(3.625rem, 5.55vw, 6.25rem);
-  --display-size: clamp(2.4375rem, 3.52vw, 3.5rem);
-  --signature-size: clamp(2.25rem, 3vw, 2.875rem);
   --tail-space: clamp(4.375rem, 7.5vw, 9rem);
-  --reading: clamp(1.0625rem, 1.23vw, 1.125rem);
-  --caption: clamp(0.875rem, 1.03vw, 1rem);
   /* where the page's words begin from the window's left edge */
   --edge: calc((100vw - var(--folio)) / 2);
 
@@ -115,21 +148,42 @@
   --band-settle: 1.16;
   --band-veil: 0.889;
 
-  /* ---- Motion ---- */
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --ease-ink: cubic-bezier(0.2, 0.7, 0.1, 1);
-  --dur-hover: 200ms;
-  --dur-draw: 520ms; /* one stroke drawing in */
-  --draw-step: 90ms;
-  /* Only the painting moves between pages. */
+  /* ---- Motion. What the hand moves follows the pull's spring (features/navigation/scroll-law.ts: a notch of
+          140/s², damped critically, so it seats without ringing; its time constant 1/√140 is 85 ms). What it does
+          not move eases by the same curve the pull lets go with (pull.ts), over one of three times ---- */
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --dur-blink: 140ms; /* a thing goes out of sight or comes back: the spring is half-way */
+  --dur-take: 200ms; /* a thing is taken (under the pointer, focused, pressed): two thirds of the way */
+  --dur-settle: 460ms; /* a thing moves to its place: the spring has seated it to 3% */
+  /* (anything longer, a drawing inking itself in, is whole settles: calc(var(--dur-settle) * 2)) */
+  --draw-step: calc(var(--dur-settle) / 5); /* the beat between strokes of one drawing */
+  /* The painting's own: its pan between pages (features/navigation/transition.ts reads them). */
   --dur-route-pan: 600ms;
   --dur-route-back-pan: 400ms;
-
   /* ---- Layers ---- */
   --z-band: 0; /* the painting, behind the page */
   --z-title: 2; /* what is inscribed in its sky (inside <main>) */
   --z-header: 10;
   --z-skip: 50;
+}
+
+/* The scale on a narrower window: the opening's name and its handles step down under a small laptop
+   (styles/opening.css), the header's names fit six to a phone's row (styles/shell.css). */
+@media (max-width: 61.99rem) {
+  :root {
+    --t-title: clamp(2.125rem, 10.6vw, 3.5rem);
+    --t-handle: clamp(1.0625rem, 4.6vw, 1.1875rem);
+  }
+}
+@media (max-width: 40rem) {
+  :root {
+    --t-nav: clamp(0.8125rem, 3.48vw, 1rem);
+  }
+}
+@media (max-width: 22.5rem) {
+  :root {
+    --t-nav: min(0.78125rem, 3.91vw);
+  }
 }
 
 /* Narrow devices use the equivalent cut from the same painting. */
@@ -158,8 +212,6 @@
   :root {
     --folio: 88.6vw;
     --header-h: 2.875rem;
-    --display-size: clamp(2rem, 8.65vw, 2.4375rem);
-    --signature-size: clamp(1.8125rem, 8.25vw, 2.125rem);
     --band-target: min(58vw, 53svh);
     --band-flow: calc(var(--band-h) * 0.96);
     --space: 2.9375rem;
@@ -191,7 +243,6 @@
 @media (max-height: 35rem) {
   :root {
     --header-h: 2.875rem;
-    --display-size: clamp(2rem, 5.65vw, 2.375rem);
     --band-target: clamp(12.875rem, 57svh, 19.625rem);
     --space: 2.5rem;
   }

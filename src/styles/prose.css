@@ -16,17 +16,17 @@
 }
 /* a page's title, at the head of its paper */
 .title {
-  font: 500 var(--t-place) / 1 var(--font-ink);
+  font: 500 var(--t-title) / 1 var(--font-ink);
   letter-spacing: -0.02em;
   font-synthesis: none;
   color: var(--ink);
   text-wrap: balance;
 }
 .title--name {
-  font-size: var(--t-name);
+  font-size: var(--t-title);
 }
 .title--long {
-  font-size: var(--t-title);
+  font-size: var(--t-display);
   line-height: 1.08;
   letter-spacing: -0.015em;
   max-width: 22ch;
@@ -39,12 +39,12 @@
 }
 /* a section's heading */
 .h-brush {
-  font: 500 var(--t-h2) / 1.06 var(--font-brush);
+  font: 500 var(--t-heading) / 1.06 var(--font-brush);
   letter-spacing: -0.02em;
   font-synthesis: none;
 }
 .h-item {
-  font-size: var(--t-h3);
+  font-size: var(--t-handle);
   font-weight: 500;
   line-height: 1.28;
   letter-spacing: -0.008em;
@@ -66,7 +66,7 @@
 }
 /* a figure: an ink numeral, never alone (its measure stands beside it) */
 .num {
-  font: 500 var(--t-num) / 1 var(--font-brush);
+  font: 500 var(--t-figure) / 1 var(--font-brush);
   letter-spacing: -0.045em;
   font-variant-numeric: lining-nums;
   font-synthesis: none;
@@ -102,7 +102,7 @@
   color: var(--ink);
 }
 .say {
-  font-size: var(--t-say);
+  font-size: var(--t-handle);
   line-height: 1.5;
   letter-spacing: -0.006em;
   color: var(--ink);
@@ -157,7 +157,7 @@
   text-decoration-thickness: 1px;
   text-decoration-color: var(--line-2);
   text-underline-offset: 0.24em;
-  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  transition: text-decoration-color var(--dur-take) var(--ease);
 }
 .go:is(:hover, :focus-visible) .go__words {
   text-decoration-color: currentColor;
@@ -181,7 +181,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.is-still) .arrow {
-    transition: translate 320ms var(--ease-ink);
+    transition: translate var(--dur-settle) var(--ease);
   }
 }
 

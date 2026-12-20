@@ -13,13 +13,13 @@
 }
 .name {
   display: block;
-  font: 500 1.25rem / 1.2 var(--font-ink);
+  font: 500 var(--t-handle) / 1.2 var(--font-ink);
   color: var(--ink);
 }
 .when {
   display: block;
   margin-top: 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--t-small);
   line-height: 1.45;
   color: var(--ink-3);
 }
@@ -65,16 +65,16 @@
   padding: 0.875rem 1rem 0.8125rem;
   text-align: left;
   background: var(--paper) url('./tooth.svg');
-  border: 1px solid rgb(12 21 28 / 0.12);
-  box-shadow: 0 18px 30px -18px rgb(12 21 28 / 0.5);
-  font: 400 0.8125rem / 1.45 var(--font-text);
+  border: 1px solid rgb(var(--shade-rgb) / 0.12);
+  box-shadow: 0 18px 30px -18px rgb(var(--shade-rgb) / 0.5);
+  font: 400 var(--t-note) / 1.45 var(--font-text);
   color: var(--ink-2);
   opacity: 0;
   transform: translateY(8px) rotate(calc(var(--turn) * -1 - 0.6deg));
   pointer-events: none;
   transition:
-    opacity 0.22s,
-    transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
+    opacity var(--dur-take) var(--ease),
+    transform var(--dur-take) var(--ease);
 }
 .commit:hover .slip,
 .commit:focus-visible .slip {
@@ -84,9 +84,9 @@
 .slipHash {
   display: block;
   margin-bottom: 0.5rem;
-  font: 500 1.3125rem / 1 var(--font-ink);
+  font: 500 var(--t-handle) / 1 var(--font-ink);
   letter-spacing: 0.08em;
-  color: var(--cinnabar);
+  color: var(--indigo);
 }
 .slipSubject {
   display: block;
@@ -95,15 +95,15 @@
 }
 .slipStat {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--t-note);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 .add {
-  color: var(--jade);
+  color: var(--azure);
 }
 .del {
-  color: var(--cinnabar);
+  color: var(--ink-3);
 }
 
 /* ---------- the tally: a number made visible, drawn on the paper ---------- */
@@ -126,12 +126,12 @@
   gap: 0.75rem;
 }
 .tallyBig b {
-  font: 500 7rem / 0.85 var(--font-ink);
+  font: 500 var(--t-figure) / 0.85 var(--font-ink);
   letter-spacing: -0.03em;
   color: var(--ink);
 }
 .tallyBig span {
-  font-size: 0.96875rem;
+  font-size: var(--t-small);
   line-height: 1.35;
   color: var(--ink-2);
   max-width: 11em;
@@ -153,7 +153,7 @@
   border: 1.5px solid var(--ink-4);
 }
 .wash {
-  background: #9dbcd6;
+  background: var(--azure-mist);
 }
 .grey {
   background: var(--ink-4);
@@ -165,7 +165,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.875rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-note);
   color: var(--ink-3);
 }
 .key > span {
@@ -177,7 +177,7 @@
   width: 0.625rem;
 }
 .key b {
-  font: 500 1rem / 1 var(--font-ink);
+  font: 500 var(--t-body) / 1 var(--font-ink);
   color: var(--ink);
 }
 

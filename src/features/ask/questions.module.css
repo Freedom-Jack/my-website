@@ -5,7 +5,7 @@
   border-top: 1px solid var(--line);
 }
 .questions h2 {
-  font-size: clamp(1.75rem, 2.6vw, 2.875rem);
+  font-size: var(--t-heading);
 }
 .paths {
   grid-column: 2;
@@ -35,7 +35,7 @@
   min-width: 0;
   min-height: 3.25rem;
   padding: max(0.45rem, 1.625rem - 0.675em) 0;
-  font: 450 clamp(1.125rem, 1.85vw, 1.875rem)/1.35 var(--font-ink);
+  font: 450 var(--t-lead)/1.35 var(--font-ink);
   letter-spacing: -0.015em;
 }
 /* Size the native field to its wrapped text without measuring the DOM on
@@ -64,7 +64,7 @@
 }
 .questions .meaning {
   color: var(--ink-2);
-  font-size: var(--caption);
+  font-size: var(--t-small);
 }
 .questions textarea::placeholder {
   color: var(--ink-3);
@@ -92,19 +92,19 @@
   color: var(--ink);
 }
 .questions .clear {
-  font-size: var(--caption);
+  font-size: var(--t-small);
   color: var(--ink-3);
 }
 .questions .submit {
   white-space: nowrap;
-  color: var(--cinnabar);
+  color: var(--indigo);
 }
 .hint,
 .questions small,
 .paths > span,
 .previous span:first-child {
   color: var(--ink-3);
-  font: 400 var(--caption)/1.55 var(--font-text);
+  font: 400 var(--t-small)/1.55 var(--font-text);
 }
 .hint {
   margin-block: 0.875rem 0.5rem;
@@ -135,7 +135,7 @@
 .previous span:last-child,
 .result button,
 .meaning {
-  font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
+  font-size: var(--t-small);
   text-decoration: underline;
   text-decoration-color: var(--line-2);
   text-underline-offset: 0.32em;
@@ -150,11 +150,11 @@
 }
 .questions :where(form, .paths, .result) button:hover,
 .previous:hover span:last-child {
-  color: var(--cinnabar);
+  color: var(--indigo);
   text-decoration-color: currentColor;
 }
 .result {
-  font-size: 1.0625rem;
+  font-size: var(--t-body);
   color: var(--ink-2);
   line-height: 1.58;
   overflow-wrap: anywhere;
@@ -182,22 +182,22 @@
   content: '';
   flex: none;
   width: 1.375rem;
-  border-top: 1px solid var(--cinnabar);
+  border-top: 1px solid var(--azure);
   transform: translateY(-0.3em);
 }
 .result blockquote,
 .result button {
   margin: 0;
-  font: 450 clamp(1.25rem, 1.75vw, 1.75rem)/1.43 var(--font-ink);
+  font: 450 var(--t-lead)/1.43 var(--font-ink);
   max-width: 62ch;
   text-wrap: pretty;
 }
 .result:has(> div + div) blockquote {
-  font-size: var(--reading);
+  font-size: var(--t-body);
   line-height: 1.5;
 }
 .result mark {
-  color: var(--cinnabar);
+  color: var(--indigo);
   background-color: transparent;
   font-weight: 550;
 }
@@ -240,7 +240,7 @@
     grid-column: 1 / -1;
   }
   .body:has(> figure) blockquote {
-    font-size: clamp(1.25rem, 1.6vw, 1.58rem);
+    font-size: var(--t-lead);
   }
   .body > figure {
     margin-top: 1.5rem;
@@ -274,7 +274,7 @@
   }
   .examples button,
   .previous span:last-child {
-    font-size: var(--caption);
+    font-size: var(--t-small);
   }
   .result:not(:empty) {
     margin-top: 1.125rem;
@@ -294,7 +294,7 @@
   .field textarea,
   .field span,
   .questions .submit {
-    font-size: 1rem;
+    font-size: var(--t-body);
   }
 }
 @media print {

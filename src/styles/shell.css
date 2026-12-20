@@ -11,7 +11,7 @@
   inset: 0;
   z-index: -1;
   background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px);
-  border-bottom: 1px solid rgb(38 72 86 / 0.075);
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.075);
   pointer-events: none;
 }
 .site-nav,
@@ -42,7 +42,7 @@
   gap: 0.625rem;
   min-width: 2.75rem;
   min-height: 2.75rem;
-  font-size: 0.9375rem;
+  font-size: var(--t-nav);
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: 0.005em;
@@ -111,11 +111,11 @@ html.is-marking .site-header__home[aria-current]::after {
 /* On a slower connection only the destination takes ink. The stroke still marks
    the page that can be read, right up to the swap. */
 .site-nav__list a:active {
-  color: var(--cinnabar);
+  color: var(--azure);
   transition: none;
 }
 .site-nav__list a[aria-busy] {
-  color: var(--cinnabar);
+  color: var(--azure);
   cursor: progress;
 }
 .site-nav__list a[aria-busy]::before {
@@ -124,12 +124,12 @@ html.is-marking .site-header__home[aria-current]::after {
   bottom: 0.25rem;
   width: 0.275rem;
   height: 0.275rem;
-  background: var(--cinnabar);
+  background: var(--azure);
   border-radius: 70% 40% 64% 55%;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.is-still) .site-nav__list a[aria-busy]::before {
-    animation: wait-mark 0.2s 0.14s both;
+    animation: wait-mark var(--dur-take) var(--dur-blink) both;
   }
 }
 @keyframes wait-mark {
@@ -144,7 +144,7 @@ html.is-marking .site-header__home[aria-current]::after {
 }
 @media (hover: hover) and (pointer: fine) {
   .site-nav__list a:not([aria-current]):hover {
-    color: var(--cinnabar);
+    color: var(--azure);
   }
 }
 @media (max-width: 52rem) {
@@ -162,7 +162,7 @@ html.is-marking .site-header__home[aria-current]::after {
   }
   .site-nav__list a {
     padding-inline: 0.25rem;
-    font-size: clamp(0.8125rem, 3.48vw, 1rem);
+    font-size: var(--t-nav);
   }
   .site-header__home .seal {
     width: 1.5625rem;
@@ -212,7 +212,7 @@ html.is-marking .site-header__home[aria-current]::after {
   }
   .site-nav__list a {
     min-width: min(2.75rem, 13.75vw);
-    font-size: min(0.78125rem, 3.91vw);
+    font-size: var(--t-nav);
     padding-inline: min(0.125rem, 0.625vw);
   }
   .site-header__home .seal {
@@ -363,25 +363,25 @@ main {
 .opening h1,
 .display-title,
 .section-name {
-  font: 500 var(--display-size)/1.16 var(--font-ink);
+  font: 500 var(--t-display)/1.16 var(--font-ink);
   letter-spacing: -0.036em;
   margin-left: -0.035em;
 }
 .opening > p {
-  font: 500 clamp(1.375rem, 2.16vw, 2.25rem)/1.42 var(--font-ink);
+  font: 500 var(--t-sub)/1.42 var(--font-ink);
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 [data-page='not-found'] .opening > p {
-  font-size: clamp(1.125rem, 1.38vw, 1.375rem);
+  font-size: var(--t-handle);
   line-height: 1.55;
 }
 .section-name {
-  font-size: clamp(1.7rem, 2.36vw, 2.5rem);
+  font-size: var(--t-heading);
   line-height: 1.17;
 }
 .folio-label {
-  font: 550 clamp(0.8125rem, 1vw, 1rem)/1.35 var(--font-text);
+  font: 550 var(--t-small)/1.35 var(--font-text);
   color: var(--ink-3);
   letter-spacing: 0.095em;
   text-transform: uppercase;
@@ -392,7 +392,7 @@ main {
   gap: clamp(1rem, 1.85vw, 2rem);
   margin-block-end: clamp(1.875rem, 3.2vw, 3.5rem);
   color: var(--ink-3);
-  font-size: var(--caption);
+  font-size: var(--t-small);
 }
 .section-rule::after {
   content: '';
@@ -412,7 +412,7 @@ main {
     gap: 1.25rem;
   }
   .opening > p {
-    font-size: clamp(1.1875rem, 5.2vw, 1.5rem);
+    font-size: var(--t-lead);
   }
 }
 .tail {
@@ -427,7 +427,7 @@ main {
   color: var(--ink-3);
   margin-top: var(--tail-space);
   padding-block: 1.5rem max(2rem, env(safe-area-inset-bottom));
-  font-size: var(--caption);
+  font-size: var(--t-small);
 }
 .tail__signature {
   display: inline-flex;
