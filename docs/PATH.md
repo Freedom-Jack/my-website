@@ -62,14 +62,25 @@ Our world already exists: one handscroll, one river, six places. What is missing
 
 ## Order of work
 
-1. **Home's games, as an object.** Home needs one personal and genuinely cool centrepiece, and of everything shown in
-   the earlier rounds the game ring was the part he found better. First hypothesis: a revolving lantern, its eight
-   panels the eight games. It turns under the hand, with momentum and detents. The panel that comes to rest lights
-   up, and it opens to the full art with its credit.
-2. **Navigation**, the one object every page carries. It is drawn from the scroll's own parts and is chosen after
-   object 1 is accepted.
-3. **The kit**, written from objects 1 and 2.
-4. **Then one object per page:** Work, Résumé, About, Journal, Contact.
+1. **Navigation**, the one object every page carries. It is the scroll itself, taken in the hand. First hypothesis:
+   the painting at a page's top can be gripped and pulled sideways. It moves with the hand, carries momentum and
+   settles on a place, and that place's page arrives. The six names in the header stay as the way for a press and
+   for keys, and their mark follows the painting.
+2. **The opening every page shares** (his word, 19 December 2026). Each page's first component is in one format
+   under one height of painting, so nothing shifts when a page arrives. It is the first visible piece of the kit.
+   Kept on 19 December 2026, with two words of his: no phrase and no sentence beside a title (what a page is gets
+   shown, not told), and less of his name on the site (later, on his word).
+   His own idea the same day: on Home the brush writes the title in under the painting as the page arrives. After
+   four passes (the poem written; one flowing sweep; two large words on one trail; the same with a thick bristle
+   brush) he set it aside the same day and moved on. It is parked, not rejected.
+3. **The kit**, written from the accepted objects.
+4. **Then one object per page:** Résumé, About, Journal, Contact, and Home's games. Work was tried first (18 and
+   19 December: the projects in one column beside one open leaf). He saw no difference and nothing worse, and said
+   the components are the weak part on every page. It is the base and waits for the kit.
+
+Tried first and rejected on 18 December 2026: Home's games as a revolving lantern. He asked for the main session's
+rounds to go to larger and more important things. Small objects and polish, Home's games among them, wait for
+cheaper rounds.
 
 A hypothesis is only a starting point. The order and the objects change only on his word.
 
@@ -149,6 +160,8 @@ A hypothesis is only a starting point. The order and the objects change only on 
 - A round costs about what one direction of round 7 cost, roughly 200k to 400k tokens.
 - Expect many small rounds. YHMX took weeks and hundreds of sessions.
 - The aim is visible progress every round, not one dazzling reveal.
+- The main session and its rounds work on the large things: what a visitor meets in the first window or on every
+  page. Small objects and polish run later as cheaper rounds.
 
 ## The ledger
 
