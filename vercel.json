@@ -2,7 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "codex/site-90": false
+      "codex/site-90": false,
+      "review/site-90": false,
+      "review/r01-games": false,
+      "review/r02-navigation": false,
+      "review/r03-work": false,
+      "review/r04-opening": false,
+      "review/r06-home-writing": false,
+      "review/r08-kit": false
     }
   }
 }
