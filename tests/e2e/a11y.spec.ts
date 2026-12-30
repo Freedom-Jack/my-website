@@ -92,9 +92,11 @@ async function axeOn(page: Page, route: Route, known: string[]) {
   if (lesser.length)
     test.info().annotations.push({ type: 'axe, moderate or minor', description: lesser.map(say).join(' · ') });
 
-  // ---- the words on the paper: contrast against the plain paper colour (the grain and the band set aside)
+  // ---- the words on the paper: contrast against the plain paper colour (the grain and the band set aside, and
+  // with the band its veil: the sheet of the paper that comes up over it, which stands in the first window's foot
+  // at the page's top; what the veil lets through is judged below, "the ground under the words")
   const band = await page.addStyleTag({
-    content: '.band, .inscription, .site-header { visibility: hidden !important; }',
+    content: '.band, .band-veil, .inscription, .site-header { visibility: hidden !important; }',
   });
   const grain = await page.addStyleTag({ content: 'html { background-image: none !important; }' });
   const onPaper = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
@@ -141,10 +143,10 @@ for (const size of [
 }
 
 // ------------------------------------------------------------------ the words on the painting
-/** The header's words (his name, the five places, the Ask's field); the page's opening, its title and the lines with
- *  it (on Home his name and the line about him), which from a small laptop's width up stand in the mist at the
- *  painting's foot (styles/tokens.css --band-flow); and what is inscribed in Home's sky, the line in English and
- *  where it is from. All sampled where they stand. (axe judges the opening too, on the plain paper.) */
+/** The header's words (his name, the five places, the Ask's door); the page's opening, its title and the lines with
+ *  it (on Home his name and the line about him), which stand at the painting's foot, where it has just become the
+ *  paper (styles/tokens.css --band-flow); and what is inscribed in Home's sky, the line in English and where it is
+ *  from. All sampled where they stand. (axe judges the opening too, on the plain paper.) */
 const HEADER = '.site-header__name, .site-nav a, .ask-door';
 const OPENING = 'main .page-head :is(h1, p, span, cite, time, a), main #name, main #name + p';
 const LINE = 'main .inscription .inscription__en > span';
@@ -236,8 +238,11 @@ for (const size of [
  * on one pixel).
  */
 async function groundContrast(page: Page) {
+  // (everything the page draws goes at once, its marks included: a ledger's taken row wears a stroke and a wash
+  // that fade out over a transition, so without `transition: none` they would still stand in the screenshot)
+  const page_ = ':is(main > *, .tail, .site-header, nextjs-portal)';
   const style = await page.addStyleTag({
-    content: 'main > *, .tail, .site-header, nextjs-portal { visibility: hidden !important; }',
+    content: `${page_}, ${page_} *, ${page_}::before, ${page_}::after, ${page_} *::before, ${page_} *::after { visibility: hidden !important; transition: none !important; }`,
   });
   const png = await page.screenshot({ caret: 'hide' });
   await style.evaluate((n) => (n as Element).remove());

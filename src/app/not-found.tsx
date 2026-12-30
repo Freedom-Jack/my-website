@@ -25,9 +25,9 @@ export default function NotFound() {
         <h1 className="title title--long" id="lost-title">
           {t.title}
         </h1>
-        <p className="title__under">{t.line}</p>
       </Inscription>
       <section className="row sec sec--first" aria-labelledby="lost-title">
+        <p className={`say ${styles.line}`}>{t.line}</p>
         <p className={styles.ways}>
           <Go href={t.primary.href}>{t.primary.label}</Go>
           <InlineLink href={t.secondary.href} className={styles.other}>

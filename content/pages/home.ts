@@ -2,10 +2,12 @@ import type { PageWords } from './types';
 
 /**
  * Home (/) and About (/about/): who he is. Home is his personal page (his word, 2026-11-26: "about me from a personal
- * website perspective ... non-work related"): his name and `first.me`, the sword flight over his mountains
- * (`flight`), and the games he plays (`games`); Now (`about.paragraphs[2]`, then `now.lines`) is off for now. About shows `first.title` and `about` (his own
- * paragraphs, approved). Where a cut is new it is marked DRAFT or NEW WORDS (for Jack). The lines Home no longer shows (the counted proof, "What I work on", "Say hello") are
- * kept in NEW-WORDS.md, section 10.
+ * website perspective ... non-work related"): his name and `first.me`, the sword formation in the painting's sky
+ * (`swords`), and the games he plays (`games`). The old sword flight is off Home (his word, 2026-12-10: "remove it
+ * from Home"); its words wait in `flight` while its code does. Now (`about.paragraphs[2]`, then `now.lines`) is off
+ * for now. About shows `first.title` and `about` (his own paragraphs, approved). Where a cut is new it is marked
+ * DRAFT or NEW WORDS (for Jack). The lines Home no longer shows (the counted proof, "What I work on", "Say hello")
+ * are kept in NEW-WORDS.md, section 10.
  * Inline markup in these strings: CONTENT.md ("**bold**", "[link](/path/)", "{kept together}", "{{years}}").
  * No photograph of him anywhere on the site (his word, 2026-11-19).
  */
@@ -16,7 +18,7 @@ export const home = {
     description:
       'Qijin (Jack) Xu builds AI for a living. The rest of the time: basketball, games, and a long xianxia novel.',
     /** The last change to Home's words (ProfilePage dateModified). */
-    modified: '2026-12-01',
+    modified: '2026-12-10',
   },
 
   /** The approved hero sentences. Home no longer shows them (2026-11-26: it is his personal page now); kept here, they
@@ -38,6 +40,18 @@ export const home = {
     me: 'I build AI for a living. The rest of the time I’m on a basketball court, in a game, or deep in a {long xianxia novel.}',
     /** DRAFT: the title as a byline (content/resume.json basics.label and the employer; no city). About shows it. */
     title: 'Lead AI/ML Architect, CGI AI Center of Excellence.',
+  },
+
+  /**
+   * The sword formation (src/features/home/swords/): in the sky of Home's painting, a small cultivator on a flying
+   * sword with a wheel of swords round him, out of the xianxia novels he reads (`first.me` names them, so "one" here
+   * is one of those). A hand in the sky calls the rest of his swords up out of the mist, and they follow it. These
+   * two lines stand under `first.me` and say what he is and how to call him: `hint` where there is a pointer,
+   * `hintTouch` where there is a finger. NEW WORDS (for Jack), both.
+   */
+  swords: {
+    hint: 'The swordsman up in the sky is out of one. Move through the sky and his swords follow you; press, and they strike.',
+    hintTouch: 'The swordsman up in the sky is out of one. Touch the sky and his swords come.',
   },
 
   about: {
@@ -106,7 +120,8 @@ export const home = {
    * The sword flight (src/features/home/flight/): Home's own painting, its peaks in a sea of cloud, and on it a small
    * cultivator on a flying sword, steered by the visitor; gathering the motes of light takes the cultivator up the
    * realms of the xianxia novels he reads, then through a heavenly tribulation to ascension. Every word here is NEW
-   * WORDS (for Jack); the realms are the genre's own names for them, in English.
+   * WORDS (for Jack); the realms are the genre's own names for them, in English. No page shows it now: it is off
+   * Home (above), and these words stay only as long as its component does.
    */
   flight: {
     caption:

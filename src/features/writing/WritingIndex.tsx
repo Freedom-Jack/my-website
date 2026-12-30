@@ -86,9 +86,6 @@ export async function WritingIndex({ page = 1 }: { page?: number } = {}) {
         <h1 className="title" id="writing-title">
           {writing.title}
         </h1>
-        <p className={`title__under ${styles.intro}`}>
-          <Inline text={writing.intro} />
-        </p>
       </Inscription>
 
       {featured ? <Featured note={featured} /> : null}
@@ -98,6 +95,9 @@ export async function WritingIndex({ page = 1 }: { page?: number } = {}) {
           {writing.list.title}
           <sup>{entries.length}</sup>
         </h2>
+        <p className={`say ${styles.allIntro}`}>
+          <Inline text={writing.intro} />
+        </p>
         <script dangerouslySetInnerHTML={{ __html: BEFORE_PAINT }} />
         <NoteList
           first={entries.slice(offset, offset + PAGE_SIZE)}

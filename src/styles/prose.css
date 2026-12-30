@@ -1,8 +1,7 @@
 /* ==========================================================================
-   prose.css — the three voices and the few shared pieces set in them.
-     the brush   (.brush, .title, .num)      large, light, italic: names, titles, figures, a line inscribed
-     the text    (body, .lead, .say)         everything read
-     the record  (.rec, .label)              dates, measures, what the machine reports
+   prose.css — the two voices and the few shared pieces set in them.
+     the ink     (.title, .deck, .h-brush, .brush, .num)   names, titles, a title's sentence, figures
+     the text    (body, .lead, .say, .rec, .label)          everything read, and what the machine reports
    Emphasis comes from size and place, never from weight.
    ========================================================================== */
 
@@ -16,8 +15,8 @@
 }
 /* a page's title, at the head of its paper */
 .title {
-  font: 500 var(--t-place) / 1 var(--font-ink);
-  letter-spacing: -0.02em;
+  font: 500 var(--t-place) / 1.04 var(--font-ink);
+  letter-spacing: -0.022em;
   font-synthesis: none;
   color: var(--ink);
   text-wrap: balance;
@@ -30,6 +29,21 @@
   line-height: 1.08;
   letter-spacing: -0.015em;
   max-width: 22ch;
+}
+/* the sentence that shares a title's row (styles/shell.css .page-head), and a part's (.sec-head): the page's own
+   words about itself, in the ink, in full ink. Two or three even lines. */
+.deck {
+  font: 500 var(--t-deck) / 1.42 var(--font-ink);
+  letter-spacing: -0.006em;
+  font-synthesis: none;
+  color: var(--ink);
+  text-wrap: balance;
+}
+/* (beside the title it fills its columns; under the title, on a narrow window, its lines are evened) */
+@media (min-width: 62rem) {
+  .deck {
+    text-wrap: pretty;
+  }
 }
 /* the line under a title */
 .title__under {
@@ -132,13 +146,12 @@
   color: inherit;
 }
 
-/* ---------- a way on: words on their rule, and the mark after them ----------
-   (components/ui/Go, Way, Arrow.) The mark is a chevron cut by the brush: two flicks that meet in a point, pressed
-   where they meet and thinning as they leave. It has no shaft, and it is the same mark whether the way stays on the
-   site or leaves it. It is as tall as the capitals it follows: its size is its font-size, so a row's end makes it
-   larger by giving it one. Whatever takes it (a link or button under the pointer or focused, a row: anything that
-   sets --arrow-run to 1) moves it on a little.
-   A way on's words (.go__words) are underlined as every link on the site is, the mark after the last of them. */
+/* ---------- a way on: its words, underlined, and the mark after them ----------
+   (components/ui/Go, Way, Arrow.) Every link's words are underlined (base.css). A link that stands alone (.go: not
+   in a sentence, not a row of a list) carries one mark after its words: a plain arrow drawn at the weight of the
+   letters beside it, as tall as their x-height; one that leaves the site points up and out (.arrow--out). It is the
+   one drawing of an arrow on the site. Whatever takes it (a link or button under the pointer or focused: anything
+   that sets --arrow-run to 1) moves it on a little, the way it points. A row of a list carries no arrow. */
 .go {
   display: inline-flex;
   align-items: center;
@@ -163,15 +176,24 @@
   text-decoration-color: currentColor;
 }
 .arrow {
+  --run: calc(var(--arrow-run, 0) * 0.2em);
   display: inline-block;
   flex: none;
-  width: 0.73em;
+  width: 0.9em;
   height: 0.9em;
   overflow: visible;
-  /* (in a line of words: its middle at the middle of the capitals) */
-  vertical-align: -0.11em;
-  fill: currentColor;
-  translate: calc(var(--arrow-run, 0) * 0.22em) 0;
+  /* (in a line of words: its shaft at the middle of the small letters) */
+  vertical-align: -0.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  translate: var(--run) 0;
+}
+.arrow--out {
+  rotate: -45deg;
+  translate: calc(var(--run) * 0.7) calc(var(--run) * -0.7);
 }
 :is(a, button):is(:hover, :focus-visible) {
   --arrow-run: 1;
@@ -181,7 +203,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.is-still) .arrow {
-    transition: translate 320ms var(--ease-ink);
+    transition: translate 240ms var(--ease-out);
   }
 }
 

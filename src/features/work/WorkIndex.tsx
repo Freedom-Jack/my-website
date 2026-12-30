@@ -4,12 +4,15 @@ import { workCraft } from '@content/pages/work-craft';
 import { Inscription } from '@/components/page/Inscription';
 import { PageMain } from '@/components/page/PageMain';
 import { Arrow } from '@/components/ui/Arrow';
+import { buildCraft } from '@/features/craft/build';
+import type { PieceKind } from '@/features/craft/client/Piece';
 import { Album, type Leaf } from '@/features/projects/Album';
 import styles from '@/features/projects/projects.module.css';
 import { openProjects, type Project } from '@/features/projects/source';
 import { Inline, InlineLink } from '@/lib/inline';
 import type { CaseMeta } from './cases';
 import { allCases } from './cases';
+import { Hoods, type HoodItem } from './Hoods';
 import { collectionLd } from './jsonld';
 
 /**
@@ -18,16 +21,21 @@ import { collectionLd } from './jsonld';
  * of that stands here, and neither page links to the other.
  *
  * On the paper:
- *   the page's head: the title, and what the page is beside it;
- *   01, In the open: his open projects as an album (features/projects/Album): the repositories pinned on his
- *       GitHub profile, in his order, and no others (his choice of what to show is made there, not here). Each
- *       project tells itself: its words and its picture are its own repository's `.showcase/` folder
- *       (docs/SHOWCASE.md), read on the server (features/projects/source), so a newly pinned project appears without
- *       a change here. The index's last row is the way to the rest: his GitHub, for whoever wants the tour;
- *   02, At scale (`index.section`): the six professional projects as one ruled list on its sheet (a ledger:
+ *   the head   the page's title, and beside it the page's own sentence: what is in the open, and why most of the
+ *              work is not;
+ *   In the open   his open projects as an album (features/projects/Album), straight under the head: the
+ *       repositories pinned on his GitHub profile, in his order, and no others (his choice of what to show is made
+ *       there, not here). Each project tells itself: its words and its picture are its own repository's
+ *       `.showcase/` folder (docs/SHOWCASE.md), read on the server (features/projects/source), so a newly pinned
+ *       project appears without a change here. The index's last row is the way to the rest: his GitHub, for whoever
+ *       wants the tour;
+ *   At scale (`index.section`)   the six professional projects as one ruled list on a sheet (a ledger:
  *       styles/leaves.css), newest first, each row its case's link (and its old anchor, /work/#rag-assistant): its
- *       place in the list, its title, what runs live on its page, and what it is (the case's summary). Each case's
- *       own page keeps everything: its figure, years, role, story and evidence;
+ *       title, what it is (the case's summary), and what runs live on its page, which is the way down to that
+ *       piece. Each case's own page keeps everything: its figure, years, role, story and evidence;
+ *   Under the hood (`hood`)   the three live pieces of those projects, on one sheet, one open at a time (./Hoods):
+ *       a grammar holding a model's output, the site search grading itself, and the record of where the site's
+ *       words came from. Each runs in the reader's browser, and is asked for only when the reader reaches it.
  * Words: content/pages/work.ts, content/work/*.mdx, and each open project's own showcase.
  */
 
@@ -39,23 +47,31 @@ function day(iso: string, year = true): string {
 }
 const present = (v: string | null): v is string => v !== null && v !== '';
 
-/** What a case has running live on its own page ("Under the hood"), by the case's slug. */
-const LIVE = new Map<string, string>(
-  (Object.keys(hood) as Array<keyof typeof hood>).map((kind) => [hood[kind].case, workCraft.hood[kind].title]),
-);
+/** The live pieces ("Under the hood"), in the order they are shown. */
+const KINDS: PieceKind[] = ['mask', 'eval', 'lineage'];
+/** What a case has running live on its own page, by the case's slug. */
+const LIVE = new Map<string, PieceKind>(KINDS.map((kind) => [hood[kind].case, kind]));
 
 export async function WorkIndex() {
   const [cases, open] = await Promise.all([allCases(), openProjects()]);
   const { index } = work;
   const words = work.open;
+  const craft = buildCraft();
+  const pieces: HoodItem[] = KINDS.filter((kind) => kind !== 'mask' || craft.mask).map((kind) => ({
+    kind,
+    title: workCraft.hood[kind].title,
+    tie: <Inline text={hood[kind].tie} />,
+    from: <Inline text={cases.find((c) => c.slug === hood[kind].case)?.title ?? ''} />,
+    size: craft.sizes[kind],
+  }));
+  /** the pieces this build shows: a row leads down only to a piece that is there */
+  const shown = new Set(pieces.map((p) => p.kind));
 
   const leaf = (p: Project): Leaf => ({
     repo: p.repo,
     title: p.title,
     line: p.line,
-    state: p.state,
     stateLabel: p.state ? words.states[p.state] : null,
-    language: p.language,
     when: day(p.pushed, p.pushed.slice(0, 4) !== open.read.slice(0, 4)),
     kick: [p.state ? words.states[p.state] : null, p.tag, words.since.replace('{year}', String(p.since))].filter(
       present,
@@ -67,89 +83,93 @@ export async function WorkIndex() {
   });
 
   return (
-    <PageMain page="work" className={styles.root} ld={[collectionLd(cases)]}>
+    <PageMain page="work" ld={[collectionLd(cases)]}>
       <Inscription>
         <h1 className="title" id="work-title">
           {work.title}
         </h1>
-        <p className="title__under">
+        <p className="deck">
           <Inline text={work.intro} />
         </p>
       </Inscription>
 
-      {/* 01: in the open, each project told by its own repository */}
-      <section className={`row sec ${styles.first}`} id="open" aria-labelledby="open-title">
-        <header className={`sec-head ${styles.headNote}`}>
-          <span className="sec-head__n">01</span>
-          <h2 className="sec-head__title" id="open-title">
-            {words.title}
-          </h2>
-          <span className={`sec-head__note ${styles.read}`}>
-            <i aria-hidden="true" />
-            {words.read.replace('{date}', day(open.read))}
-          </span>
-        </header>
-        {open.projects.length ? (
+      {/* in the open, each project told by its own repository */}
+      {open.projects.length ? (
+        <section className="row sec" id="open" aria-labelledby="open-title">
           <Album
             leaves={open.projects.map(leaf)}
-            words={{
-              heads: words.heads,
-              repo: words.repo,
-              try: words.try,
-              about: words.about,
-              control: words.control,
-            }}
+            words={{ repo: words.repo, try: words.try, about: words.about, control: words.control }}
+            head={{ id: 'open-title', title: words.title, note: words.read.replace('{date}', day(open.read)) }}
             foot={words.all}
           />
-        ) : null}
-      </section>
+        </section>
+      ) : null}
 
-      {/* 02: at scale, the professional projects. (Each row keeps its case's anchor: /work/#rag-assistant.) */}
+      {/* at scale, the professional projects. (Each row keeps its case's anchor: /work/#rag-assistant.) */}
       <section className="row sec" aria-labelledby="six-title">
-        <header className={`sec-head ${styles.headNote}`}>
-          <span className="sec-head__n">02</span>
+        <header className="sec-head">
           <h2 className="sec-head__title" id="six-title">
             {index.section}
           </h2>
+          <p className="sec-head__deck">
+            <Inline text={index.intro} />
+          </p>
           <span className="sec-head__note">{index.title}</span>
         </header>
-        <p className={`say ${styles.clientsIntro}`}>
-          <Inline text={index.intro} />
-        </p>
-        <ol className={`ledger ${styles.cases}`} role="list">
-          {cases.map((c, i) => (
-            <Row c={c} n={i + 1} key={c.slug} />
-          ))}
-        </ol>
+        <div className={`sheet ledger ledger--sheet ${styles.cases}`}>
+          <p className={`ledger__head ${styles.casesHead}`} aria-hidden="true">
+            <span>{index.heads.project}</span>
+            <span>{index.heads.what}</span>
+            <span data-js-only="">{index.heads.live}</span>
+          </p>
+          <ol role="list">
+            {cases.map((c) => {
+              const live = LIVE.get(c.slug);
+              return <Row c={c} live={live && shown.has(live) ? live : undefined} key={c.slug} />;
+            })}
+          </ol>
+        </div>
       </section>
+
+      {/* under the hood: the three live pieces of those projects, one open at a time. (Without the page's script no
+          piece can run: the part, and the rows' ways down to it, are not offered: data-js-only, styles/base.css.) */}
+      {pieces.length ? (
+        <section className="row sec" id="hood" aria-labelledby="hood-title" data-js-only="">
+          <header className="sec-head">
+            <h2 className="sec-head__title" id="hood-title">
+              {workCraft.hood.title}
+            </h2>
+            <p className="sec-head__deck">
+              <Inline text={work.hood.intro} />
+            </p>
+            <span className="sec-head__note">{work.hood.note}</span>
+          </header>
+          <Hoods items={pieces} words={{ index: work.hood.index, from: work.hood.from }} />
+        </section>
+      ) : null}
     </PageMain>
   );
 }
 
-/** One client project: a ruled row, the whole of it its case's link: its place in the list, its title and what
- *  runs live on its page, and what it is (the case's summary). */
-function Row({ c, n }: { c: CaseMeta; n: number }) {
-  const live = LIVE.get(c.slug);
+/** One project at scale: a ruled row, the whole of it its case's link: its title, what it is (the case's summary),
+ *  what runs live on its page (the way down to that piece, on this page), and the mark of a way on. */
+function Row({ c, live }: { c: CaseMeta; live: PieceKind | undefined }) {
   return (
     <li className={`ledger__row ${styles.case}`} id={c.slug}>
-      <span className={styles.caseN} aria-hidden="true">
-        {String(n).padStart(2, '0')}
-      </span>
-      <div className={styles.caseName}>
-        <h3 className={styles.caseHead}>
-          <InlineLink href={c.href} className={`ledger__to ${styles.caseTitle}`}>
-            <Inline text={c.title} />
-          </InlineLink>
-        </h3>
-        {live ? (
-          <p className={styles.hood}>
-            <i aria-hidden="true" />
-            {workCraft.hood.title}: {live}
-          </p>
-        ) : null}
-      </div>
+      <h3 className={styles.caseHead}>
+        <InlineLink href={c.href} className={`ledger__to ${styles.caseTitle}`}>
+          <Inline text={c.title} />
+        </InlineLink>
+      </h3>
       <p className={styles.caseLine}>
         <Inline text={c.summary} />
+      </p>
+      <p className={styles.caseLive} data-js-only="">
+        {live ? (
+          <a className={styles.caseHood} href={`#hood-${live}`}>
+            {workCraft.hood[live].title}
+          </a>
+        ) : null}
       </p>
       <Arrow className={`arrow ${styles.caseGo}`} />
     </li>

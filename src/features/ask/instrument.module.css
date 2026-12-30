@@ -1,0 +1,484 @@
+/* "Ask the painting": the instrument (Instrument.tsx), in its two settings.
+     page    on Home, part of the page: three parts on the page's twelve columns, as Projects' album is. At the left
+             its name, the question line and a few questions to try, as ruled rows; in the middle what was found,
+             his own line in the ink; at the right how it was found, step by step.
+     sheet   in the header's panel (Sheet.tsx): the question line across the top, what was found under it, how it
+             was found in the margin.
+   No box in either: a hairline, the columns and the room around them. */
+
+.ask {
+  align-items: start;
+}
+
+/* ---------- the question line: the ink, no box, a hairline under it ---------- */
+.line {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-4);
+  border-bottom: 1px solid var(--line-2);
+  transition: border-color var(--dur-hover) var(--ease-out);
+}
+.line:focus-within {
+  border-bottom-color: var(--ink);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 3rem;
+  padding: 0 0 0.3rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 500 var(--t-deck) / 1.2 var(--font-ink);
+  letter-spacing: -0.012em;
+  font-synthesis: none;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  caret-color: var(--ink);
+}
+.input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+  text-overflow: ellipsis;
+}
+:global(html) .input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.go {
+  flex: none;
+  margin-bottom: 0.1rem;
+  font-size: var(--t-small);
+}
+
+/* ---------- what was found ---------- */
+.out > :global(.label) {
+  margin-bottom: var(--s-2);
+}
+/* his own line, word for word */
+.answer blockquote {
+  display: grid;
+  row-gap: var(--s-2);
+}
+.said,
+.no {
+  max-width: 34em;
+  font: 500 var(--said, var(--t-lead)) / 1.32 var(--font-ink);
+  letter-spacing: -0.012em;
+  font-synthesis: none;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.answer[data-long] .said {
+  font-size: var(--t-deck);
+  line-height: 1.42;
+  letter-spacing: -0.006em;
+}
+.beside {
+  color: var(--ink-3);
+}
+/* the seal, pressed at the end of a line that has just been found */
+.seal {
+  display: inline-block;
+  width: 0.82em;
+  margin-left: 0.4em;
+  vertical-align: -0.08em;
+}
+.seal :global(.seal) {
+  display: block;
+  width: 100%;
+}
+.from {
+  display: grid;
+  row-gap: var(--s-1);
+  margin-top: var(--s-4);
+}
+.from a {
+  position: relative;
+  color: var(--ink);
+}
+/* (its hit area reaches a finger's height without moving the line) */
+.from a::after {
+  content: '';
+  position: absolute;
+  inset: -0.8125rem 0;
+}
+.from a:hover {
+  color: var(--indigo);
+}
+.note,
+.hint {
+  font-size: var(--t-note);
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+/* places: where the visitor's words appear, strongest first. Links, never answers. */
+.places li {
+  border-top: 1px solid var(--line);
+}
+.place {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  column-gap: var(--gap);
+  align-items: baseline;
+  padding-block: 0.5rem 0.55rem;
+  text-decoration: none;
+}
+.where {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.24em;
+  transition:
+    color var(--dur-hover) var(--ease-out),
+    text-decoration-color var(--dur-hover) var(--ease-out);
+}
+.place:hover {
+  color: inherit;
+}
+.place:hover .where {
+  color: var(--indigo);
+  text-decoration-color: currentColor;
+}
+.snippet {
+  color: var(--ink-2);
+}
+/* the matched words: ink and a hairline under, never a yellow box */
+.snippet mark {
+  background: linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 0.08em;
+  color: var(--ink);
+}
+/* the closer reading, offered at its price: the first words beside the places */
+.offer {
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+.closer {
+  margin-top: var(--s-1);
+  font-size: var(--t-small);
+}
+.closer:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+/* an honest no: as plain as a yes */
+.more {
+  margin-top: var(--s-3);
+  max-width: 60ch;
+}
+.nearest {
+  margin-top: var(--s-5);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.nearest ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s-6);
+  margin-top: var(--s-1);
+}
+.nearest a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink);
+}
+.nearest a:hover {
+  color: var(--indigo);
+}
+
+/* ---------- how it was found: the real steps, ruled, with their real numbers ---------- */
+.margin :global(.label) {
+  margin-bottom: 0.625rem;
+}
+.trace li {
+  padding-block: 0.4rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-note);
+  line-height: 1.45;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.trace li:first-child {
+  border-top-color: var(--line-2);
+}
+
+/* ==========================================================================
+   On Home: part of the page
+   ========================================================================== */
+.ask[data-variant='page'] {
+  --said: clamp(1.375rem, 1.78vw, 1.6875rem);
+  row-gap: 0;
+}
+/* (the one hairline over all three parts) */
+.ask[data-variant='page']::before {
+  content: '';
+  grid-column: 1 / -1;
+  margin-bottom: clamp(0.75rem, 1.2vw, 1rem);
+  border-top: 1px solid var(--line-2);
+}
+.ask[data-variant='page'] > * {
+  grid-column: 1 / -1;
+}
+[data-variant='page'] .name {
+  margin-bottom: 0.375rem;
+}
+/* (the line is a third of the page wide there: its letters are sized so the question it suggests is read whole) */
+[data-variant='page'] .input {
+  font-size: clamp(1.0625rem, 1.32vw, 1.3125rem);
+}
+/* the questions to try: ruled rows under the line; the one whose answer is shown wears the brush's mark */
+[data-variant='page'] .tries :global(.ledger__row) {
+  border-top-color: var(--line);
+}
+[data-variant='page'] .tries :global(.ledger__row):first-child {
+  border-top: 0; /* (the question line's own hairline is over it) */
+}
+[data-variant='page'] .tries {
+  border-bottom: 1px solid var(--line);
+}
+[data-variant='page'] .tries button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 3rem;
+  padding-block: 0.375rem;
+  text-align: left;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+[data-variant='page'] .tries button:is(:hover, [aria-current]) {
+  color: var(--ink);
+}
+[data-variant='page'] .out {
+  margin-top: var(--s-6);
+  scroll-margin-block: calc(var(--header-h) + 1rem) 1rem;
+}
+[data-variant='page'] .margin {
+  margin-top: var(--s-6);
+}
+@media (min-width: 62rem) {
+  .ask[data-variant='page'] {
+    grid-template-rows: auto auto 1fr;
+  }
+  [data-variant='page'] .name {
+    grid-column: 1 / span 4;
+    grid-row: 2;
+  }
+  [data-variant='page'] .form {
+    grid-column: 1 / span 4;
+    grid-row: 3;
+  }
+  [data-variant='page'] .out {
+    grid-column: 5 / span 5;
+    grid-row: 2 / span 2;
+    min-height: 13rem; /* kept for an answer, so nothing under it moves when one comes */
+    margin-top: -0.3rem; /* (its first line's capitals level with the two names beside it) */
+  }
+  [data-variant='page'] .out > :global(.label) {
+    margin-top: 0.3rem;
+  }
+  [data-variant='page'] .margin {
+    grid-column: 10 / -1;
+    grid-row: 2 / span 2;
+    margin-top: 0;
+  }
+}
+/* (the narrowest three columns, a tablet on its side: the line keeps the suggested question whole by setting it a
+   size down, and its button is the arrow alone; the button keeps its name) */
+@media (min-width: 62rem) and (max-width: 71.99rem) {
+  [data-variant='page'] .input {
+    font-size: 1rem;
+  }
+  [data-variant='page'] .goWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ==========================================================================
+   In the header's panel
+   ========================================================================== */
+.ask[data-variant='sheet'] {
+  row-gap: clamp(1.25rem, 2.6vh, 2rem);
+}
+[data-variant='sheet'] .name {
+  grid-column: 1 / span 2;
+  grid-row: 1;
+  padding-top: 1.45rem; /* on the question line's own line */
+}
+.close {
+  grid-column: 10 / -1;
+  grid-row: 1;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.3rem;
+  font-size: var(--t-note);
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.24em;
+  transition:
+    color var(--dur-hover) var(--ease-out),
+    text-decoration-color var(--dur-hover) var(--ease-out);
+}
+.close:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+[data-variant='sheet'] .form {
+  grid-column: 3 / span 7;
+  grid-row: 1;
+}
+[data-variant='sheet'] .line {
+  gap: var(--s-5);
+}
+[data-variant='sheet'] .input {
+  height: 3.25rem;
+  font-size: clamp(1.75rem, 2.5vw, 2.375rem);
+  letter-spacing: -0.02em;
+}
+/* the examples: plain words to press, on one row */
+[data-variant='sheet'] .tries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: clamp(1rem, 1.6vw, 1.5rem);
+  margin-top: 0.125rem;
+  margin-right: -11rem; /* (one row: it may run on under "Close", which stands on the line above) */
+  font-size: var(--t-small);
+}
+[data-variant='sheet'] .tries button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink-2);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.24em;
+  transition:
+    color var(--dur-hover) var(--ease-out),
+    text-decoration-color var(--dur-hover) var(--ease-out);
+}
+[data-variant='sheet'] .tries button:hover {
+  color: var(--indigo);
+  text-decoration-color: currentColor;
+}
+[data-variant='sheet'] .out {
+  grid-column: 3 / span 7;
+  grid-row: 2;
+  min-height: 11rem; /* kept for the answer, so nothing moves when it comes */
+}
+[data-variant='sheet'] .margin {
+  grid-column: 10 / -1;
+  grid-row: 2;
+  align-self: stretch;
+  padding-left: var(--s-4);
+  border-left: 1px solid var(--line);
+}
+/* (a whole reading, nine steps, stands in the panel's margin) */
+[data-variant='sheet'] .trace li {
+  padding-block: 0.3rem;
+  font-size: 0.75rem;
+}
+/* tablets: one column of twelve; the margin's note goes under what it describes */
+@media (max-width: 61.99rem) {
+  [data-variant='sheet'] .name {
+    grid-column: 1 / span 8;
+    padding-top: 0.95rem;
+  }
+  .close {
+    grid-column: 9 / -1;
+    margin-top: 0;
+  }
+  [data-variant='sheet'] :is(.form, .out, .margin) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .ask[data-variant='sheet'] {
+    row-gap: var(--s-4);
+  }
+  [data-variant='sheet'] .tries {
+    margin-right: 0;
+  }
+  [data-variant='sheet'] .margin {
+    margin-top: var(--s-2);
+    padding: var(--s-3) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+/* phones */
+@media (max-width: 39.99rem) {
+  [data-variant='sheet'] .input {
+    height: 3rem;
+    font-size: clamp(1.5rem, 6.6vw, 1.75rem);
+  }
+  /* (the example in the line is shown whole beside "Ask": a browser does not shorten it while the line is in use) */
+  [data-variant='sheet'] .input::placeholder {
+    font-size: min(1em, 5.3vw);
+  }
+  [data-variant='sheet'] .line {
+    gap: var(--s-3);
+  }
+  [data-variant='sheet'] .tries {
+    column-gap: 1.125rem;
+  }
+  [data-variant='sheet'] .out {
+    min-height: 9rem;
+  }
+  .place {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.2rem;
+  }
+}
+
+/* ---------- motion: what was found is set down; a step is set down; the seal is pressed ---------- */
+@keyframes set {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* (what it rests on, before anything is asked, is simply there) */
+  :global(html:not(.is-still)) .out[data-live] > * {
+    animation: set 260ms var(--ease-out) both;
+  }
+  :global(html:not(.is-still)) .trace li {
+    animation: set 240ms var(--ease-out) both;
+  }
+  :global(html:not(.is-still)) .seal {
+    animation: press 340ms var(--ease-ink) 120ms both;
+  }
+}
+@media (forced-colors: active) {
+  .snippet mark {
+    background: none;
+    text-decoration: underline;
+  }
+}

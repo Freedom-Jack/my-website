@@ -17,9 +17,10 @@
  *   3. the phone profile (Playwright and CDP: 390 × 844 at DPR 2, CPU 4× slower, slow 4G; the still is the painting
  *      and no engine byte is fetched), one visit per route: the load and six seconds after it (LCP, CLS, every long
  *      task), a scripted scroll from top to bottom in four seconds (the gaps between frames), then two real
- *      interactions with their INP: the Ask sheet opened from its door, and a tap on a nav word, which is also the
- *      travel to another place (its frames and long tasks until the new page has settled), then a second, longer
- *      travel with the strip already fetched (the flight);
+ *      interactions with their INP: the Ask opened from its door (the sheet; on Home, which carries the line in its
+ *      page, that line taking the focus), and a tap on a nav word, which is also the travel to another place (its
+ *      frames and long tasks until the new page has settled), then a second, longer travel with the strip already
+ *      fetched (the flight);
  *   4. the laptop profile (1440 × 900 at DPR 2, nothing throttled, the page's own probe deciding: the live painting):
  *      the same visit: the load and eight seconds after it, the scroll with the live painting, the door, and the two
  *      travels, which are the engine's pans;
@@ -604,7 +605,8 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
       })`)) as Frames;
       const scroll = { ...frames, longMax: (await page.evaluate(`${longSince}(${t1})`)) as number };
 
-      // the door: the Ask sheet opened from the header, then closed
+      // the door: the Ask sheet opened from the header, then closed (a page that carried the line itself would take
+      // the focus there instead, and no sheet would open)
       await page.evaluate('scrollTo(0, 0)');
       await calm(page, 6000);
       await page.waitForTimeout(400);
@@ -614,7 +616,16 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
         const t2 = await now(page);
         await (profile === 'phone' ? doorEl.tap({ timeout: 5000 }) : doorEl.click({ timeout: 5000 })).catch(() => {});
         door.done = await page
-          .waitForSelector('[role="dialog"][aria-modal="true"]', { state: 'visible', timeout: 10_000 })
+          .waitForFunction(
+            `(() => {
+              const sheet = document.querySelector('[role="dialog"][aria-modal="true"]');
+              if (sheet && sheet.getClientRects().length) return true;
+              const at = document.activeElement;
+              return !!at && at.matches('[data-ask-here] input');
+            })()`,
+            undefined,
+            { timeout: 10_000 },
+          )
           .then(
             () => true,
             () => false,
@@ -678,7 +689,7 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
           BAR.scrollOver20,
           pct,
         );
-        must('phone: the Ask sheet opens from its door', where, row.door.done, 'the sheet did not open');
+        must('phone: the Ask opens from its door', where, row.door.done, 'neither the sheet nor the page’s own line');
         if (row.door.inp !== null) atMost('bar', 'phone INP, the Ask door', where, row.door.inp, BAR.inp, ms);
         for (const v of row.travels) {
           const hop = `${where} to ${v.to}`;
@@ -707,7 +718,7 @@ async function profileAll(profile: Profile): Promise<ProfileRow[]> {
           pct,
         );
         atMost('bar', 'laptop longest task (load, scroll, door, travel)', where, longAll, BAR.longTask, ms);
-        must('laptop: the Ask sheet opens from its door', where, row.door.done, 'the sheet did not open');
+        must('laptop: the Ask opens from its door', where, row.door.done, 'neither the sheet nor the page’s own line');
         if (row.door.inp !== null) atMost('bar', 'laptop INP, the Ask door', where, row.door.inp, BAR.inp, ms);
         for (const v of row.travels) {
           const hop = `${where} to ${v.to}`;

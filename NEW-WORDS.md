@@ -499,3 +499,45 @@ there was one), all waiting for your yes:
   {total} notes", the properties Includes, Reading time and Year with their choices (A chart, A picture, A table, A
   quotation, Code, Commits; 1 min, 2–3 min, 4–7 min, 8 min or more), and the list's Project column. A post's project
   is still in its facts.
+
+## 19. The final redesign, first part: the tall painting, the sword formation, Games on ink (2026-12-10)
+
+Your brief, and your correction of its first build: the painting is tall again at a page's top and draws away as
+the page is read, a block that is a thing in itself lies on a sheet, Home is personal, and Projects shows the live
+pieces. Built so far: the design system, the header and footer, Home and Projects. No sentence of yours was
+rewritten. What changed in words, all waiting for your yes:
+
+**Home** shows the sword formation in the painting's own sky, your name with the opening beside it, then Games. The
+Ask is not on Home: it is the header's door, the same on every page (section 1 stands as written).
+
+- **new** `swords.hint` (`content/pages/home.ts`, under the opening, where there is a pointer): The swordsman up in
+  the sky is out of one. Move through the sky and his swords follow you; press, and they strike. ("One" is the long
+  xianxia novel your opening ends on.)
+- **new** `swords.hintTouch` (the same line on a phone): The swordsman up in the sky is out of one. Touch the sky and
+  his swords come.
+- **gone** the Ask's words on Home (`ask.tries`, `ask.placeholder`, `ask.hint`), with the Ask itself.
+- **new** the place's name in the Ask's trace ("The painting travels to {place}"), for About: his house. The list
+  in `src/features/craft/corpus.ts` had no name for About's place, so every place after it was named one too early.
+- **changed** `games.go`, "Play together", is the head over the three games you play with others, not words on each
+  link: a game's name is its link to Contact. "Lately on console" heads the other list, as before.
+- **off Home:** the sword flight, the game, with its caption, hint, buttons, realms and label (section 14). The
+  words are still in `content/pages/home.ts` (`flight`) and the component in `src/features/home/flight/`; no page
+  shows them. The swordsman in the sky is the game's own figure, drawn again for the formation. Say whether the game
+  should stand somewhere else on the site or live only in `ink-arcade`, and they go or stay.
+
+**Projects** (`content/pages/work.ts`): the list at scale lies on a sheet under the names of its columns, and "Under
+the hood" is a part of the page: the three live pieces together, one open at a time.
+
+- **new** `index.heads` (over the list at scale): Project · What it is · Live on this page
+- **new** `hood.intro` (beside "Under the hood"): Three working pieces of those projects, running in your browser:
+  a grammar that holds a model's output, this site's search grading itself, and the record of where its words came
+  from.
+- **new** `hood.note` (at the end of that row): Runs in your browser
+- **new** `hood.index` (over the pieces' names): Three live pieces
+- **new** `hood.from` (before the project a piece comes from): From
+- Each piece's sentence is the one it already has on its project's page (`content/craft/hood.ts`, DRAFT there).
+- `intro` stands beside the title, and "Read from GitHub, {date}" beside "In the open". The coloured dots are gone:
+  a project's state is its word (In use, Building, Prototype).
+
+**Every page:** no new words. The header's door is "Ask the painting" with its key on a laptop and a lens on a
+phone, and it opens the sheet on every page.

@@ -29,6 +29,8 @@
   margin-top: clamp(1rem, 2.4vw, 2rem);
   padding-top: var(--s-5);
   border-top: 1px solid var(--line);
+  /* a piece goes by the room it is given, not by the window: Projects stands it beside its index on a sheet */
+  container: piece / inline-size;
 }
 /* a piece keeps about its loaded height from the start, so nothing under it moves when its data arrives */
 .piece[data-piece='mask'] {
@@ -155,9 +157,11 @@
   max-width: 58ch;
   color: var(--ink);
 }
+/* (the step is the piece's one button, the site's own .btn; what else it offers stays words on an underline) */
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0 var(--s-5);
 }
 /* the candidates at this step, in score order: a token, its share as a stroke that long, its share in figures; a
@@ -577,6 +581,26 @@
 }
 :global(html.is-still) .fresh::after {
   display: none;
+}
+
+/* ============================== a piece in less than its full width ==============================
+   (beside its index on Projects' sheet, and on a tablet) The candidates keep the room their strokes need: four of the
+   ten columns, and a token's own column no wider than the longest token (69 px), so a share is still drawn as a
+   stroke that long. Where the window stacks the piece (below), that rule is the later one and holds. */
+@container piece (max-width: 56rem) {
+  .maskTokens {
+    grid-column: 7 / -1;
+  }
+  .tokens li {
+    grid-template-columns: 5rem minmax(0, 1fr) 3.6rem;
+  }
+}
+/* (on a phone the step takes the row to itself, as wide as the thumb, and the rest stand under it from the start:
+   "Start again" joins them there, so nothing under the actions moves when it does) */
+@container piece (max-width: 21rem) {
+  .actions > :global(.btn) {
+    flex: 1 0 100%;
+  }
 }
 
 /* ============================== tablets and phones ============================== */

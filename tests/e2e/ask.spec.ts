@@ -3,11 +3,14 @@ import { ask } from '../../content/pages/ask';
 import { requests, settle } from './support/pages';
 
 /**
- * "Ask the painting" (features/ask), on any page: the door in the header opens the sheet; an example is a filed
- * question, answered at once with one of his own lines and no model; a typed question is searched by word over the
- * site's own passages and shown as places; nothing is asked of another origin; "/" opens it, Escape closes it and
- * focus goes back to the door. The 38 MB model is fetched only when the visitor asks for the closer reading: never
- * here (ASK_MODEL=1 runs the test that does).
+ * "Ask the painting" (features/ask), in its two settings.
+ *   - On Home it is part of the page: the line, a few questions to try, and one of them already answered in the
+ *     served page (no script, nothing fetched). "/" and the header's door go to that line while it is in the window.
+ *   - On every other page (and on Home once its line has been read past) the header's door opens the panel.
+ * In both: an example is a filed question, answered at once with one of his own lines and no model; a typed question
+ * is searched by word over the site's own passages and shown as places; nothing is asked of another origin. Escape
+ * closes the panel and focus goes back to the door. The 38 MB model is fetched only when the visitor asks for the
+ * closer reading: never here (ASK_MODEL=1 runs the test that does).
  */
 const MODEL = /\/models\//;
 const INDEX = /\/ask\/index\.json/;
@@ -15,8 +18,8 @@ const INDEX = /\/ask\/index\.json/;
 const door = (page: Page) => page.getByRole('button', { name: ask.label, exact: true });
 const sheet = (page: Page) => page.locator('#ask-sheet');
 const elsewhere = (page: Page, urls: string[]) => {
-  const here = new URL(page.url()).origin;
-  return urls.filter((u) => /^https?:/.test(u) && new URL(u).origin !== here);
+  const origin = new URL(page.url()).origin;
+  return urls.filter((u) => /^https?:/.test(u) && new URL(u).origin !== origin);
 };
 
 test('the door opens the sheet; an example is answered at once, in his own words, with no model', async ({ page }) => {
@@ -44,7 +47,7 @@ test('the door opens the sheet; an example is answered at once, in his own words
 test('a typed question is searched over these pages and shown as places; "/" opens, Escape closes', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/about/');
   await settle(page);
   const urls = requests(page);
   await page.keyboard.press('/');
@@ -69,7 +72,7 @@ test('a typed question is searched over these pages and shown as places; "/" ope
 test('the closer reading: the model is fetched from this site only when it is asked for', async ({ page }) => {
   test.skip(!process.env.ASK_MODEL, 'fetches the 38 MB model: run with ASK_MODEL=1');
   test.setTimeout(180_000);
-  await page.goto('/');
+  await page.goto('/about/');
   await settle(page);
   const urls = requests(page);
   await door(page).click();

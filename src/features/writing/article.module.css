@@ -43,6 +43,9 @@
 
 /* ---------- the head: centred ---------- */
 .head.head {
+  /* (over the clearing's halo, below: the title stays in full ink) */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;

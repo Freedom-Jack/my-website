@@ -3,7 +3,7 @@
 Version 1 (2026-12-01). The one format in which a project of Jack's describes itself to the Projects page. Built into
 the site and running, from a committed copy: the folders are not in their repositories yet, so the page does not
 read GitHub yet (`showcaseLive` in `content/site.ts`). What he has said about it is in [DIRECTION.md](DIRECTION.md),
-"Work, to be redesigned".
+"Projects".
 
 ## The idea
 

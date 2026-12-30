@@ -40,7 +40,7 @@ export function Flight() {
       data-phone={parts(STILL.phone)}
       data-words={JSON.stringify({ realms: flight.realms, trial: flight.trial, ascended: flight.ascended })}
     >
-      {/* (the invitation first, then the painting to fly in) */}
+      {/* (the invitation, read first; it stands under the painting to fly in: home.module.css) */}
       <figcaption className={styles.flightCaption}>
         <p>
           {flight.caption}{' '}

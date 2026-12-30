@@ -1,181 +1,125 @@
 /* Projects (/work/, the river town): the album of open projects, then the ruled list of the projects at scale.
-   The album (Album.tsx): every open project in a compact index, and one leaf open at a time. A wide window shows the
-   index on the left and the open leaf on the right, the rows sharing the leaf's height; a narrow one shows the index
-   alone and unfolds the open leaf under its row. A leaf is the project's own picture on a mounted sheet, what the
-   picture shows, then the project's words and facts.
-   Both lists are ledgers (styles/leaves.css .ledger): their rows lie on a sheet of the lighter paper, and the sheet,
-   the rules, the brush stroke and the wash of the row that is taken are the site's, not this page's. */
-
-.root {
-  --silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Crect width='14' height='14' fill='%23c9d3d6'/%3E%3Cpath d='M7 0L14 7L7 14L0 7Z' fill='none' stroke='%23bdc8cc' stroke-width='.8'/%3E%3Cpath d='M7 4.5L9.5 7L7 9.5L4.5 7Z' fill='%23d3dcde'/%3E%3C/svg%3E");
-}
-
-/* the page's first section stands close under its head */
-.first {
-  padding-top: clamp(2rem, 4.5vw, 4rem);
-}
-/* beside a section's name: when the list was read (the mark is what is live) */
-.read i {
-  display: inline-block;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  margin-right: 0.45rem;
-  border-radius: 50%;
-  background: var(--jade);
-  vertical-align: 0.06em;
-}
+   The album (Album.tsx): every open project in a compact index, and one leaf open at a time. A wide window shows
+   three parts on the page's twelve columns: the index, the open project's picture, and its words. A narrow one shows
+   the index alone and unfolds the open leaf under its row.
+   Both lists are ledgers (styles/leaves.css .ledger): the rules, and the brush's mark at the head of the row that is
+   taken, are the site's, not this page's. Nothing here is a card: a hairline, the columns, and the room around. */
 
 /* ============================== the album ============================== */
 .album {
-  --album-gap: clamp(1.75rem, 3.6vw, 3.75rem);
   position: relative;
   grid-column: 1 / -1;
 }
-/* the index's sheet (a .ledger): narrow, the whole album lies on it, the open leaf unfolded on it under its row;
-   wide, it lies under the index's column. It is the album's first child, and what lies on it is positioned as it
-   is, so the page's own order puts the sheet under the words (no negative z-index: the a11y check reads the stack
-   by that order too, and can then tell the words' contrast from the styles) */
-.back {
-  position: absolute;
-  inset: 0;
-}
-.head,
-.rowHead,
-.leaf {
-  position: relative;
+/* (the one hairline over all three parts) */
+.album::before {
+  content: '';
+  display: block;
+  grid-column: 1 / -1;
+  margin-bottom: clamp(0.75rem, 1.2vw, 1rem);
+  border-top: 1px solid var(--line-2);
 }
 .item {
   display: block;
 }
+/* over the index: the part's name, and when the list was read */
 .head {
-  display: none;
+  flex-wrap: wrap;
+  row-gap: 0.125rem;
+}
+.head > * {
+  white-space: nowrap;
+}
+.head > h2 {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+/* (when it was read: a note, in plain words, as a part's head has at its row's end) */
+.head > span {
+  font: 400 var(--t-note) / 1.2 var(--font-text);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .rowHead {
   display: grid;
   margin: 0;
 }
 
-/* a row of the index (a .ledger__row: the sheet's inset, the rule over it, the open row's stroke and wash) */
+/* a row of the index (a .ledger__row): the project's name, where it stands, its last commit */
 .row {
   display: grid;
-  grid-template-columns: 1.8125rem minmax(0, 1fr) auto;
-  column-gap: var(--s-3);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto 3.75rem;
+  column-gap: var(--s-4);
+  align-items: baseline;
   width: 100%;
-  min-height: 4.5rem;
-  padding-block: 0.75rem;
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
   text-align: left;
 }
 .head + .item .row {
   --ledger-rule: 0px;
 }
-/* the index's last row, on its sheet: the way to the rest, his GitHub, for whoever wants the tour. Quieter than a
-   project's row (the words in the text face, small), the whole row its link, the mark (as tall as its words) where the dates stand */
-.foot {
-  display: grid;
-  grid-template-columns: 1.8125rem minmax(0, 1fr) auto;
-  column-gap: var(--s-3);
-  align-items: center;
-  min-height: 3.5rem;
-  margin: 0;
-  padding-block: 0.75rem;
-  font: 500 var(--t-small) / 1.3 var(--font-text);
-  color: var(--ink-2);
-  transition: color var(--dur-hover);
-}
-.foot:is(:hover, :has(:focus-visible)) {
-  color: var(--ink);
-}
-.footTo {
-  grid-column: 2;
-  color: inherit;
-}
-.footArrow {
-  grid-column: 3;
-}
-.n {
-  font: 500 0.8125rem/1 var(--font-text);
-  letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-3);
-  transition: color var(--dur-hover);
-}
 .name {
-  display: block;
-  font: 500 clamp(1.25rem, 1.75vw, 1.5rem) / 1.2 var(--font-ink);
-  letter-spacing: -0.01em;
+  overflow: hidden;
+  font: 500 var(--t-body) / 1.3 var(--font-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--ink-2);
-  transition: color var(--dur-hover);
+  transition: color var(--dur-hover) var(--ease-out);
 }
-.sub {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.35rem;
-  font-size: var(--t-note);
-  line-height: 1.2;
-  color: var(--ink-3);
-}
-.sub span + span::before {
-  content: '·';
-  margin-right: 0.5rem;
-  color: var(--ink-4);
-}
+.state,
 .when {
   font-size: var(--t-note);
-  color: var(--ink-3);
+  line-height: 1.3;
   white-space: nowrap;
+  color: var(--ink-3);
+}
+.when {
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 /* the open leaf's row, and the one under the pointer: its name in full ink */
-.row[aria-expanded='true'] .name,
-.row[aria-expanded='true'] .n,
-.row:hover .name {
+.row:is([aria-expanded='true'], :hover) .name {
   color: var(--ink);
 }
 .row:focus-visible {
-  outline: 2px solid var(--azure);
-  outline-offset: -0.25rem;
-  border-radius: calc(var(--r) - 0.25rem);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: 2px;
   box-shadow: none;
 }
-/* where a project stands: open (not yet), jade (in use), grey (finished) */
-.mark {
-  flex: none;
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink-3);
+/* the index's last row: the way to the rest, his GitHub, for whoever wants the tour. The whole row is its link. */
+.foot {
+  display: flex;
+  align-items: center;
+  min-height: calc(2.75rem + 2px); /* (a finger's height between its two rules) */
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-small);
+  line-height: 1.3;
 }
-.markLive {
-  border-color: var(--jade);
-  background: var(--jade);
+.footTo {
+  color: var(--ink-2);
+  transition: color var(--dur-hover) var(--ease-out);
 }
-.markDone {
-  border-color: var(--ink-4);
-  background: var(--ink-4);
+.foot:is(:hover, :has(:focus-visible)) .footTo {
+  color: var(--ink);
 }
 
-/* a leaf */
+/* ---------- a leaf: the project's picture, what it shows, and its words ---------- */
 .leaf {
   display: grid;
   align-content: start;
-  gap: 0.875rem;
+  row-gap: var(--s-4);
   min-width: 0;
-  padding: 0.25rem var(--ledger-pad) var(--s-6);
+  padding-block: 0.25rem var(--s-6);
 }
 .leaf[hidden] {
   display: none;
 }
-/* the plate: a sheet on its silk mount (Writing's plate), the project's own picture on it */
+/* the plate: the project's own picture, held by a hairline. A drawing is drawn on a sheet of its own tone, and the
+   plate is that tone, so a drawing narrower than the plate has no seam beside it. */
 .plate {
-  padding: 0.6875rem;
-  background: var(--silk);
-  border: 1px solid #a9b5ba;
-  box-shadow: 0 30px 44px -34px rgb(12 21 28 / 0.5);
-}
-.sheet {
   position: relative;
   display: grid;
   place-items: center;
@@ -183,19 +127,28 @@
   background: #f4f2ec;
   overflow: hidden;
 }
-/* the paper's tooth lies over the picture, so a film and a drawing sit on one sheet */
-.sheet::after {
+/* (the paper's tooth lies over the picture, so a film and a drawing are of one sheet; then the hairline, over the
+   picture's edge) */
+.plate::before,
+.plate::after {
   content: '';
   position: absolute;
-  z-index: 1;
   inset: 0;
-  background: url('./grain.svg') 0 0 / 256px 256px;
   pointer-events: none;
 }
-.sheetWords {
+.plate::before {
+  z-index: 1;
+  background: url('./grain.svg') 0 0 / 256px 256px;
+}
+.plate::after {
+  z-index: 3;
+  border: 1px solid rgb(12 21 28 / 0.2);
+}
+/* a project with no picture: its line stands on the plate */
+.plateWords {
   max-width: 24ch;
   padding: 1.5rem;
-  font: 500 clamp(1.25rem, 2.2vw, 1.875rem) / 1.3 var(--font-ink);
+  font: 500 clamp(1.25rem, 2vw, 1.75rem) / 1.3 var(--font-ink);
   letter-spacing: -0.01em;
   text-align: center;
   text-wrap: balance;
@@ -205,7 +158,7 @@
   position: absolute;
   inset: 0;
 }
-/* a drawing is shown whole; a film (and its still) is cut to fill the sheet */
+/* a drawing is shown whole; a film (and its still) is cut to fill the plate */
 .media {
   position: absolute;
   inset: 0;
@@ -226,12 +179,12 @@ video.media {
 video.media[data-dip] {
   opacity: 0;
 }
-/* play it, pause it, draw it again: the one control on a sheet */
+/* play it, pause it, draw it again: the one control on a plate */
 .again {
   position: absolute;
   z-index: 2;
-  left: 0.75rem;
-  bottom: 0.75rem;
+  left: 0.5rem;
+  bottom: 0.5rem;
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -247,7 +200,7 @@ video.media[data-dip] {
 .again::before {
   content: '';
   position: absolute;
-  inset: 0.3125rem;
+  inset: 0.375rem;
   border-radius: 50%;
   border: 1px solid rgb(12 21 28 / 0.2);
   background: rgb(249 250 248 / 0.84);
@@ -259,8 +212,8 @@ video.media[data-dip] {
 .again svg {
   position: relative;
   display: none;
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 0.8125rem;
+  height: 0.8125rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -277,222 +230,313 @@ video.media[data-dip] {
   stroke-width: 1;
 }
 .again:focus-visible {
-  outline: 2px solid var(--azure);
+  outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
 /* what the picture shows */
 .cap {
-  display: flex;
-  align-items: baseline;
-  gap: 0.625rem;
+  margin-top: 0.5rem;
   font-size: var(--t-note);
   line-height: 1.5;
   color: var(--ink-3);
+  text-wrap: pretty;
 }
-.cap::before {
-  content: '';
-  flex: none;
-  width: 1.25rem;
-  height: 1px;
-  background: var(--line-2);
-  translate: 0 -0.3em;
-}
+/* the project's words: its name, its line, its facts, its ways out */
 .body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--s-3);
-  align-items: start;
+  align-content: start;
+  justify-items: start;
+  row-gap: 0.5rem;
 }
 /* (narrow: the row over the leaf already says the project's name) */
 .title {
   display: none;
-  font: 500 var(--t-title) / 1.08 var(--font-ink);
-  letter-spacing: -0.018em;
+  font: 500 var(--t-h2) / 1.15 var(--font-ink);
+  letter-spacing: -0.014em;
   color: var(--ink);
 }
 .line {
-  max-width: 40ch;
-  font-size: var(--t-say);
-  line-height: 1.5;
+  max-width: 44ch;
+  font-size: var(--t-small);
+  line-height: 1.55;
   color: var(--ink-2);
-}
-.facts {
-  display: grid;
-  justify-items: start;
-  gap: 0.625rem;
+  text-wrap: pretty;
 }
 .kick,
 .meta {
+  --point: 1.3em; /* the room between two facts, the point in its middle */
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  row-gap: 0.3rem;
+  align-items: baseline;
+  row-gap: 0.2rem;
+  /* (each fact has the point before it, in a gutter; the gutter at the head of every line is cut away, so a line
+     that wraps neither begins nor ends on a point) */
+  margin-left: calc(var(--point) * -1);
+  clip-path: inset(0 0 0 var(--point));
 }
 .kick {
-  font: 600 var(--t-label) / 1 var(--font-text);
-  letter-spacing: 0.16em;
+  margin-top: 0.375rem;
+  font: 500 var(--t-label) / 1.4 var(--font-text);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
-.kick .mark {
-  margin-right: 0.6rem;
-}
 .meta {
-  font-size: var(--t-small);
+  font-size: var(--t-note);
+  line-height: 1.45;
   color: var(--ink-3);
 }
 .kick > span,
 .meta > span {
+  position: relative;
+  padding-left: var(--point);
   white-space: nowrap;
 }
-/* (the dot rides at the end of a fact, so a line that wraps never begins with one) */
-.kick > span:not(:last-child)::after,
-.meta > span:not(:last-child)::after {
+.kick > span::before,
+.meta > span::before {
   content: '·';
-  margin-inline: 0.75rem;
+  position: absolute;
+  left: 0;
+  width: var(--point);
+  letter-spacing: 0;
+  text-align: center;
   color: var(--ink-4);
 }
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s-5);
+  margin-top: -0.125rem;
+}
 .way {
-  margin-top: -0.25rem;
+  font-size: var(--t-small);
 }
 
-/* ============================== the projects at scale: one ruled list, on its sheet ============================== */
-.clientsIntro {
-  grid-column: 1 / -1;
-  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
-  color: var(--ink-2);
-}
+/* ============================== the projects at scale: one ruled list, on a sheet ==============================
+   (styles/leaves.css .sheet, .ledger--sheet: the lighter paper, the rules, the taken row's wash and stroke.) */
 .cases {
   grid-column: 1 / -1;
 }
-/* a row (a .ledger__row): its place in the list, its title (and what runs live on its page), what it is, and the way in */
+/* the names of its columns */
+.casesHead {
+  display: none;
+}
+/* a row (a .ledger__row): its title, which is the row's link; what it is; what runs live on its page; the way on */
 .case {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-  column-gap: var(--s-3);
-  row-gap: 0.35rem;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.4rem;
   align-items: baseline;
-  padding-block: 1.2rem;
-}
-.caseN {
-  font: 500 0.8125rem/1 var(--font-text);
-  letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-3);
-}
-.caseName {
-  grid-column: 2;
-  display: grid;
-  gap: 0.2rem;
+  padding-block: 1.125rem 1.2rem;
+  padding-right: calc(var(--sheet-pad) + 1.75rem);
 }
 .caseHead {
   margin: 0;
   font: inherit;
 }
-/* (the whole row takes the pointer: the title is the row's link, a .ledger__to) */
 .caseTitle {
   font: 500 var(--t-h3) / 1.28 var(--font-ink);
   letter-spacing: -0.008em;
   color: var(--ink);
+  transition: color var(--dur-hover) var(--ease-out);
 }
 .case:hover .caseTitle {
   color: var(--indigo);
 }
 .caseLine {
-  grid-column: 2;
   max-width: 62ch;
   font-size: var(--t-small);
   line-height: 1.55;
   color: var(--ink-2);
+  text-wrap: pretty;
 }
-/* a case with something live on its page */
-.hood {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin-top: 0.3rem;
-  font: 400 var(--t-note) / 1.4 var(--font-record);
+/* a case with something live: the piece's name, which is the way down to it (it stands over the row's own link) */
+.caseLive {
+  font-size: var(--t-note);
+  line-height: 1.5;
   color: var(--ink-3);
 }
-.hood i {
-  flex: none;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: var(--jade);
-  translate: 0 -0.08em;
+.caseLive:empty {
+  display: none;
 }
-/* the way in, at the row's end */
+/* (its hit area is a finger tall, the line it stands in no taller for it) */
+.caseHood {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  margin-block: -0.8125rem;
+  padding-block: 0.8125rem;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.24em;
+}
+.caseHood:hover {
+  color: var(--indigo);
+  text-decoration-color: currentColor;
+}
 .caseGo {
-  grid-column: 3;
-  grid-row: 1;
-  align-self: center;
-  justify-self: end;
-  font-size: 1.0625rem;
+  position: absolute;
+  right: var(--sheet-pad);
+  top: 1.5rem;
   color: var(--ink-3);
-  transition: color var(--dur-hover);
+  transition: color var(--dur-hover) var(--ease-out);
 }
-/* (in full ink while its row is taken, under the pointer or holding the focus, as the album's last row's is) */
 .case:is(:hover, :has(:focus-visible)) .caseGo {
   color: var(--ink);
 }
 
-/* ============================== wider windows ============================== */
-@media (min-width: 40rem) {
-  .sheet {
-    aspect-ratio: 2 / 1;
+/* ============================== under the hood: the three live pieces, on a sheet ==============================
+   The album's own three parts: an index (the pieces' names, the open one's tie under them), and the open piece
+   beside it (features/craft: its own styles). */
+/* (without the page's script no piece can run: the part is not offered: data-js-only, styles/base.css) */
+.hoods {
+  position: relative;
+  grid-column: 1 / -1;
+  padding: var(--sheet-pad);
+}
+/* (each piece's anchor: a row of the list at scale leads here, clear of the header) */
+.hoodAt {
+  position: absolute;
+  top: calc((var(--header-h) + 5.5rem) * -1);
+}
+.hoodHead {
+  display: block;
+}
+.hoodRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  text-align: left;
+}
+.hoodHead + .hoodRow {
+  --ledger-rule: 0px;
+}
+.hoodName {
+  font: 500 var(--t-body) / 1.3 var(--font-text);
+  color: var(--ink-2);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.hoodRow:is([aria-expanded='true'], :hover) .hoodName {
+  color: var(--ink);
+}
+.hoodRow:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: 2px;
+  box-shadow: none;
+}
+/* the open piece's tie to its project, in his words, and the project it comes from */
+.hoodTie {
+  padding-block: var(--s-5) 0.25rem;
+}
+.hoodSay {
+  max-width: 34ch;
+  font: 500 var(--t-h3) / 1.42 var(--font-ink);
+  letter-spacing: -0.004em;
+  font-synthesis: none;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.hoodFrom {
+  max-width: 40ch;
+  margin-top: var(--s-3);
+  font-size: var(--t-note);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.hoodFrom > span {
+  margin-right: 0.35em;
+  font: 500 var(--t-label) / 1.4 var(--font-text);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.hoodStage {
+  margin-top: var(--s-5);
+}
+/* The first piece's room, kept from the start. Its module comes only as the reader nears (./Hoods), and nothing
+   under the sheet may move when it does: a reader already at the page's end would be pushed off the footer. These
+   are the piece's own heights in this stage, measured at every window width (it is all words, so its height goes
+   by steps as its lines wrap): each number is the tallest of its range, a line's height over it at most. A piece
+   opened by the reader's own hand takes the room it needs. */
+.hoodPanel[data-kind='mask'] {
+  min-height: 71.625rem;
+}
+@media (min-width: 23.4375rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 67.5rem;
   }
 }
+@media (min-width: 24.625rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 66rem;
+  }
+}
+@media (min-width: 25.75rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 61.5rem;
+  }
+}
+@media (min-width: 30.625rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 58.5rem;
+  }
+}
+@media (min-width: 40rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 39.375rem;
+  }
+}
+@media (min-width: 41.5rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 36.125rem;
+  }
+}
+@media (min-width: 50.25rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 33.125rem;
+  }
+}
+/* (the piece stands on the sheet: the rule and the room a case's page gives it are that page's. The first piece
+   fills the room its panel keeps, so it is reached, and comes, from under it as from over it) */
+.hoodStage [data-piece] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.hoodStage .hoodPanel[data-kind='mask'] [data-piece] {
+  min-height: inherit;
+}
+
+/* ============================== narrow windows ============================== */
 @media (max-width: 39.99rem) {
-  /* a section's head with a note beside its name: the note goes under the name */
-  .headNote {
-    flex-wrap: wrap;
-    row-gap: 0.4rem;
-  }
-  .headNote > :global(.sec-head__note) {
-    order: 4;
-    flex-basis: 100%;
-  }
   .plate {
-    padding: 0.5rem;
-  }
-  .sheet {
     aspect-ratio: 16 / 10;
   }
-  .row,
-  .foot {
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-  }
 }
-/* the index on the left, the open leaf on the right, the rows sharing the leaf's height */
+/* ============================== the three parts, on the page's twelve columns ============================== */
 @media (min-width: 62rem) {
   .album {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    grid-template-rows: auto repeat(var(--rows), minmax(4.5rem, 1fr)) auto;
-    column-gap: var(--album-gap);
-  }
-  /* (the sheet under the index's column: a third of the album, less the gap's share) */
-  .back {
-    inset: 0 auto 0 0;
-    width: calc((100% - var(--album-gap)) / 3);
+    grid-template-columns: subgrid;
+    grid-template-rows: auto auto repeat(var(--rows), auto) auto 1fr;
   }
   .item {
     display: contents;
   }
-  .head {
-    grid-column: 1;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
+  .head,
   .rowHead,
   .foot {
-    grid-column: 1;
+    grid-column: 1 / span 4;
   }
   .leaf {
-    grid-column: 2;
-    grid-row: 1 / -1;
+    grid-column: 5 / -1;
+    grid-row: 2 / -1;
+    grid-template-columns: subgrid;
+    row-gap: 0;
     padding: 0;
   }
   /* (the leaves lie on one another: the album is as tall as its tallest leaf, whichever is open, so nothing moves
@@ -501,34 +545,81 @@ video.media[data-dip] {
     display: grid !important;
     visibility: hidden;
   }
+  .shown {
+    grid-column: 1 / span 5;
+    margin-top: 0.1875rem; /* (the plate's top edge level with the capitals of the index's name) */
+  }
   .body {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    column-gap: var(--gap);
-    margin-top: var(--s-3);
+    grid-column: 6 / -1;
   }
   .title {
     display: block;
+    margin-top: -0.25rem; /* (its capitals level with the index's name) */
+    margin-bottom: 0.125rem;
   }
-  .line {
-    margin-top: var(--s-3);
-  }
-  .facts {
-    padding-top: 0.7rem;
-  }
-  /* the client list: the title on the left, what it is on the right */
+  /* the list at scale, on the page's own columns: the title at the left, what it is in the middle, what runs live
+     at the right, the way on at the row's end */
+  .cases,
+  .cases > ol,
+  .casesHead,
   .case {
-    grid-template-columns: 2.75rem minmax(0, 5fr) minmax(0, 6fr) auto;
-    column-gap: var(--gap);
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+  .casesHead > :nth-child(1),
+  .caseHead {
+    grid-column: 1 / span 4;
+    padding-left: var(--sheet-pad);
+  }
+  .casesHead > :nth-child(2),
+  .caseLine {
+    grid-column: 5 / span 5;
+  }
+  .casesHead > :nth-child(3),
+  .caseLive {
+    grid-column: 10 / -1;
+  }
+  .case {
+    padding-right: 0;
   }
   .caseLine {
-    grid-column: 3;
-    font-size: var(--t-body, 1.0625rem);
+    font-size: var(--t-body);
   }
-  .caseGo {
-    grid-column: 4;
+  .caseLive {
+    padding-right: calc(var(--sheet-pad) + 1.75rem);
   }
-  .clientsIntro {
-    grid-column: 1 / span 7;
+  .caseLive:empty {
+    display: block;
+  }
+  /* under the hood: the index and the open piece's tie at the left, the piece beside them */
+  .hoods {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: start;
+    padding-inline: 0;
+  }
+  .hoodIndex {
+    grid-column: 1 / span 4;
+    padding-left: var(--sheet-pad);
+  }
+  .hoodStage {
+    grid-column: 5 / -1;
+    margin-top: 0;
+    padding-right: var(--sheet-pad);
+  }
+  .hoodPanel[data-kind='mask'] {
+    min-height: 36.125rem;
+  }
+}
+@media (min-width: 65.75rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 34.625rem;
+  }
+}
+@media (min-width: 75.25rem) {
+  .hoodPanel[data-kind='mask'] {
+    min-height: 33.375rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

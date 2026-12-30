@@ -58,6 +58,20 @@ export const work = {
     title: 'Six projects, newest first',
     intro:
       'Each project has its own page: what it was, what I did, and what changed. Where a public page exists, it’s linked.',
+    /** NEW WORDS (for Jack): the names of the list's columns */
+    heads: { project: 'Project', what: 'What it is', live: 'Live on this page' },
+  },
+
+  /** 03: "Under the hood" (its name and the pieces' names: content/pages/work-craft.ts; each piece's tie to its
+   *  project: content/craft/hood.ts): the three live pieces of the projects at scale, shown together here. NEW WORDS
+   *  (for Jack), all four: the section's sentence, the note at its end, the name over the pieces' list, and the word
+   *  before the project a piece comes from. */
+  hood: {
+    intro:
+      'Three working pieces of those projects, running in your browser: a grammar that holds a model’s output, this site’s search grading itself, and the record of where its words came from.',
+    note: 'Runs in your browser',
+    index: 'Three live pieces',
+    from: 'From',
   },
 
   /** Under every brush diagram (the two cases that have one): its text equivalent, behind this fold. */

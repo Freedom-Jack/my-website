@@ -177,6 +177,13 @@
   color: var(--indigo);
   vertical-align: 0.6em;
 }
+/* (the Journal's own line, over the list it describes) */
+.allIntro {
+  max-width: 42rem;
+  margin-top: var(--s-4);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
 .tools {
   display: none;
 }

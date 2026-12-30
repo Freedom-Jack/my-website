@@ -2,26 +2,29 @@
 
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Arrow } from '@/components/ui/Arrow';
-import { Way } from '@/components/ui/Way';
+import { afterFirstScreen } from '@/features/chrome/first-screen';
 import { quiet } from '@/features/chrome/still';
 import type { Figure } from './source';
-import type { State } from './showcase';
 import styles from './projects.module.css';
 
 /**
- * The album of open projects (Projects, 01): every project in a compact index, and one leaf open at a time.
- *   - a wide window: the index on the left, the open leaf on the right; passing the pointer over a row, or focusing
- *     it, opens its leaf (the arrow keys walk the index). The leaves lie on one another there, so the album is as
- *     tall as its tallest leaf whichever is open, and nothing moves under the pointer as the leaves change;
+ * The album of open projects (Projects' first part): every project in a compact index, and one leaf open at a time.
+ *   - a wide window: three parts on the page's twelve columns. The index at the left (a ruled list: a project's
+ *     name, where it stands, its last commit); the open project's picture in the middle, with what the picture shows
+ *     under it; its name, its line, its facts and its ways out at the right. Passing the pointer over a row, or
+ *     focusing it, opens its leaf (the arrow keys walk the index). The leaves lie on one another there, so the album
+ *     is as tall as its tallest leaf whichever is open, and nothing moves under the pointer as the leaves change;
  *   - a narrow window: the index alone, the open leaf unfolded under its row; a press on a row opens it and the row
  *     keeps its place under the finger;
- *   - without script: every leaf is shown beside its row (the <noscript> rules at the end).
- * The index's last row, on its sheet, can be a way out (`foot`): the page's to his GitHub, for the tour of the rest
- * (Jack, 2026-12-02: alone under the album it "feels like it has its own row and feels weird").
+ *   - without script: every leaf is shown under its row (the <noscript> rules at the end).
+ * Over the index its name and when the list was read (`head`); its last row can be a way out (`foot`): the page's
+ * to his GitHub, for the tour of the rest.
  * A picture moves once when its leaf is open and it is in the window, then rests: a drawing draws itself in, a film
  * plays through twice. Where nothing may move (reduced motion, "Still the landscape") it is its still, and only the
- * control on the sheet starts it. A film is fetched only when it is about to play, and never on a data-saving
- * connection unless asked. Nothing runs when nothing moves.
+ * control on the plate starts it. A film is fetched only when it is about to play, and never on a data-saving
+ * connection unless asked. A picture that stands in the page's first window waits for the first screen to be done
+ * (the page has loaded, and a beat), so its film never takes a share of the painting's and the fonts' line. Nothing
+ * runs when nothing moves.
  *
  * Every word comes in as a prop: the page's own from content/pages/work.ts, a project's from its showcase.
  */
@@ -29,10 +32,8 @@ export interface Leaf {
   repo: string;
   title: string;
   line: string;
-  /** where it stands, and how the page says it; null for a pinned project with no showcase */
-  state: State | null;
+  /** where it stands, as the page says it; null for a pinned project with no showcase */
   stateLabel: string | null;
-  language: string | null;
   /** the row's date: "Dec 1" */
   when: string;
   /** over the leaf's facts: its state, its latest tag, the year it began */
@@ -44,7 +45,6 @@ export interface Leaf {
   figure: Figure | null;
 }
 export interface AlbumWords {
-  heads: { project: string; touched: string };
   repo: string;
   try: string;
   about: string;
@@ -52,16 +52,17 @@ export interface AlbumWords {
 }
 
 const WIDE = '(min-width: 62rem)';
-const mark = (state: State) =>
-  `${styles.mark} ${state === 'in-use' ? styles.markLive : state === 'finished' ? styles.markDone : ''}`;
 
 export function Album({
   leaves,
   words,
+  head,
   foot,
 }: {
   leaves: Leaf[];
   words: AlbumWords;
+  /** over the index: the part's name (the section's heading, `id`) and a note at the row's end */
+  head: { id: string; title: string; note: string };
   /** the index's last row: a way out, the whole row its link */
   foot?: { label: string; href: string };
 }) {
@@ -96,11 +97,9 @@ export function Album({
 
   return (
     <div className={styles.album} style={{ '--rows': leaves.length } as CSSProperties}>
-      {/* the index's sheet (styles/leaves.css .ledger): the rows lie on it */}
-      <div className={`ledger ${styles.back}`} aria-hidden="true" />
       <div className={`ledger__head ${styles.head}`}>
-        <span>{words.heads.project}</span>
-        <span>{words.heads.touched}</span>
+        <h2 id={head.id}>{head.title}</h2>
+        <span>{head.note}</span>
       </div>
       {leaves.map((p, i) => (
         <div className={styles.item} key={p.repo}>
@@ -141,23 +140,16 @@ export function Album({
                 choose(to);
               }}
             >
-              <span className={styles.n}>{String(i + 1).padStart(2, '0')}</span>
-              <span>
-                <span className={styles.name}>{p.title}</span>
-                <span className={styles.sub}>
-                  {p.state ? <i className={mark(p.state)} /> : null}
-                  {p.stateLabel ? <span>{p.stateLabel}</span> : null}
-                  {p.language ? <span>{p.language}</span> : null}
-                </span>
-              </span>
+              <span className={styles.name}>{p.title}</span>
+              <span className={styles.state}>{p.stateLabel}</span>
               <span className={styles.when}>{p.when}</span>
             </button>
           </h3>
           <article className={styles.leaf} id={`leaf-${p.repo}`} aria-labelledby={`row-${p.repo}`} hidden={i !== open}>
-            <div className={styles.plate}>
-              <div className={styles.sheet}>
+            <div className={styles.shown}>
+              <div className={styles.plate}>
                 {!p.figure ? (
-                  <p className={styles.sheetWords}>{p.line || p.title}</p>
+                  <p className={styles.plateWords}>{p.line || p.title}</p>
                 ) : looked.has(i) ? (
                   <Picture figure={p.figure} active={i === open} words={words.control} />
                 ) : (
@@ -168,29 +160,26 @@ export function Album({
                   </noscript>
                 )}
               </div>
+              {p.figure?.caption ? <p className={styles.cap}>{p.figure.caption}</p> : null}
             </div>
-            {p.figure?.caption ? <p className={styles.cap}>{p.figure.caption}</p> : null}
             <div className={styles.body}>
-              <div>
-                <p className={styles.title}>{p.title}</p>
-                {p.line ? <p className={styles.line}>{p.line}</p> : null}
-              </div>
-              <div className={styles.facts}>
-                <p className={styles.kick}>
-                  {p.state ? <i className={mark(p.state)} /> : null}
-                  {p.kick.map((k) => (
-                    <span key={k}>{k}</span>
-                  ))}
-                </p>
-                <p className={styles.meta}>
-                  {p.facts.map((f) => (
-                    <span key={f}>{f}</span>
-                  ))}
-                </p>
+              <p className={styles.title}>{p.title}</p>
+              {p.line ? <p className={styles.line}>{p.line}</p> : null}
+              <p className={styles.kick}>
+                {p.kick.map((k) => (
+                  <span key={k}>{k}</span>
+                ))}
+              </p>
+              <p className={styles.meta}>
+                {p.facts.map((f) => (
+                  <span key={f}>{f}</span>
+                ))}
+              </p>
+              <p className={styles.ways}>
                 <Out href={p.url}>{words.repo}</Out>
                 {p.links.try ? <Out href={p.links.try}>{words.try}</Out> : null}
                 {p.links.read ? <Out href={p.links.read}>{words.about}</Out> : null}
-              </div>
+              </p>
             </div>
           </article>
         </div>
@@ -199,24 +188,29 @@ export function Album({
         <p className={`ledger__row ${styles.foot}`}>
           <a className={`ledger__to ${styles.footTo}`} href={foot.href}>
             {foot.label}
+            {'\u00A0'}
+            <Arrow className="arrow arrow--out" />
           </a>
-          <Arrow className={`arrow arrow--out ${styles.footArrow}`} />
         </p>
       ) : null}
-      {/* without script: every leaf beside its own row, one under another, the whole album on the one sheet (and no
-          row marked as the open one: they all are) */}
+      {/* without script: every leaf under its own row, one after another (and no row marked as the open one: they
+          all are) */}
       <noscript>
-        <style>{`.${styles.leaf}[hidden]{display:grid!important;visibility:visible!important}.${styles.album}{display:block!important}.${styles.item}{display:grid!important;grid-template-columns:minmax(0,1fr)}.${styles.again}{display:none}.${styles.row}::before,.${styles.row}::after{opacity:0!important}@media ${WIDE}{.${styles.back}{inset:0!important;width:auto!important}.${styles.head}{width:calc((100% - var(--album-gap)) / 3)}.${styles.item}{grid-template-columns:minmax(0,4fr) minmax(0,8fr);column-gap:var(--album-gap);align-items:start;padding-block:var(--s-6)}.${styles.leaf}{grid-column:auto!important;grid-row:auto!important;padding-right:var(--ledger-pad)!important}}`}</style>
+        <style>{`.${styles.leaf}[hidden]{display:grid!important;visibility:visible!important;grid-column:1/-1!important;grid-row:auto!important}.${styles.album}{display:block!important}.${styles.item}{display:block!important}.${styles.again}{display:none}.${styles.row}::before{opacity:0!important}`}</style>
       </noscript>
     </div>
   );
 }
 
-/** A way out to another site: its words on the site's underline, and the mark after them (components/ui/Way). */
+/** A way out to another site: its words on the site's underline, and the mark that leaves after them. */
 function Out({ href, children }: { href: string; children: string }) {
   return (
     <a className={`go ${styles.way}`} href={href}>
-      <Way>{children}</Way>
+      <span className="go__way">
+        <span className="go__words">{children}</span>
+        {'\u00A0'}
+        <Arrow className="arrow arrow--out" />
+      </span>
     </a>
   );
 }
@@ -234,12 +228,22 @@ const textOf = (src: string) => {
 };
 let turn = 0;
 const saving = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+/** The page's first screen is done (features/chrome/first-screen): from then on a picture moves as soon as it is seen. */
+let settled = false;
+let first: Promise<void> | null = null;
+const firstScreen = () =>
+  (first ??= new Promise<void>((done) => {
+    afterFirstScreen(() => {
+      settled = true;
+      done();
+    });
+  }));
 const inWindow = (el: Element) => {
   const r = el.getBoundingClientRect();
   return r.height > 0 && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) >= r.height / 2;
 };
 
-/** The picture on a leaf's sheet: its still, and over it the drawing in motion or the film, when it plays. */
+/** The picture on a leaf's plate: its still, and over it the drawing in motion or the film, when it plays. */
 function Picture({ figure, active, words }: { figure: Figure; active: boolean; words: AlbumWords['control'] }) {
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -288,13 +292,24 @@ function Picture({ figure, active, words }: { figure: Figure; active: boolean; w
   // open and in the window: it moves, once; closed, or gone from the window: it rests
   useEffect(() => {
     alive.current = true;
+    void firstScreen();
     const el = box.current;
     if (!active || !el) return;
     let seen = false;
+    let here = true;
+    let waiting = false;
+    const start = () => {
+      if (seen && here && !quiet() && !(figure.kind === 'film' && saving())) void play();
+    };
     const come = () => {
       if (seen) return;
       seen = true;
-      if (!quiet() && !(figure.kind === 'film' && saving())) void play();
+      // (in the page's first window it waits for the first screen: the still is what the page arrives with)
+      if (settled) start();
+      else if (!waiting) {
+        waiting = true;
+        void firstScreen().then(start);
+      }
     };
     if (inWindow(el)) come();
     const watch = new IntersectionObserver(
@@ -315,6 +330,7 @@ function Picture({ figure, active, words }: { figure: Figure; active: boolean; w
     document.addEventListener('ink:still', still);
     return () => {
       alive.current = false;
+      here = false;
       watch.disconnect();
       document.removeEventListener('ink:still', still);
       rest();

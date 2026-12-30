@@ -141,7 +141,7 @@ export function MaskFold({ data }: { data: Data }) {
           {!ended ? (
             <button
               type="button"
-              className={styles.act}
+              className="btn"
               onClick={() => {
                 setRun('paused');
                 step();

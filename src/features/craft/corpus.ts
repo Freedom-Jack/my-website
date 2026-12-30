@@ -51,7 +51,16 @@ interface SourceFile {
   bytes: number;
 }
 
-const PLACE_NAMES = ['his mountain', 'the river town', 'the lake', 'the terraces', 'the crossing', 'the lone peak'];
+/** The places by their stretch, in the scroll's order (places.ts), as the Ask's trace names where the painting goes. */
+const PLACE_NAMES = [
+  'his mountain',
+  'his house',
+  'the river town',
+  'the lake',
+  'the terraces',
+  'the crossing',
+  'the lone peak',
+];
 
 const ROOT = process.cwd();
 const sha8 = (buf: Buffer | string) => createHash('sha256').update(buf).digest('hex').slice(0, 8);

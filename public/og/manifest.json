@@ -5,8 +5,8 @@
       "width": 2400,
       "height": 1260,
       "alt": "About me · Qijin Xu: the page's title in the sky of an ink-wash painting of blue peaks above a sea of mist in the morning light.",
-      "words": "2dcea34e724a4e5aec0c7f6d339e200a50471e8d824be8952891b4b80bf0fe8c",
-      "sha256": "0606e292d37524a59c4a8a7dd8016d66f605341886e5f8ced5e408e5d0408b9d"
+      "words": "e813a3535bc27ab655ba315efb7d2a33e671e91bc9574ba69f16992179f2f0e9",
+      "sha256": "21240fb443a32462a57813380db7b262cda53c03465f82cf8b17332845630ea4"
     },
     "contact": {
       "file": "contact.jpg",
@@ -37,8 +37,8 @@
       "width": 2400,
       "height": 1260,
       "alt": "Projects · Qijin Xu: the page's title in the sky of an ink-wash painting of a river town at its arched bridge.",
-      "words": "58a52a19fc91de1125b4321c47dc85e8e7d89438df2fc815abc9bcc086f96812",
-      "sha256": "b2a956513cb294c52eb1993b3e9675d0ed1755dd57d952b32f5359780ac47143"
+      "words": "7caebf0c96b35cd540a912edeed2ab300b0b35c3834e99c56113a8bacadf3d77",
+      "sha256": "8595dc88d70872bc288ff66c364d7c140c0d576e4fdcfcc9d504df5e5f91a4c4"
     },
     "work-data-operations": {
       "file": "work-data-operations.jpg",
@@ -93,8 +93,8 @@
       "width": 2400,
       "height": 1260,
       "alt": "Journal · Qijin Xu: the page's title in the sky of an ink-wash painting of a still lake with a small pavilion under a pine.",
-      "words": "995f38e1d78e9493b6d0ffd62227e4d442791485f758c3045f70f1fcd132bfc8",
-      "sha256": "3f99c96e1d00eca7aea19a75e20f04e2bda06d4d0a49cf3537ff3c62f862c853"
+      "words": "ca66f89b06c5434885238395e9a55ecc795887d00985d50469aab9e557ff88de",
+      "sha256": "bcb3ccec96ecac918305ba9d24d9e7a2e88c1ff6b82d6c4cd51a7db2f556f651"
     }
   }
 }

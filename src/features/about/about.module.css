@@ -18,6 +18,14 @@
   row-gap: var(--s-4);
   color: var(--ink-2);
 }
+/* (his title line heads the column, level with the large line's first) */
+.role {
+  font: 500 clamp(1.0625rem, 1.3vw, 1.1875rem) / 1.35 var(--font-ink);
+  color: var(--ink);
+}
+.role > span {
+  display: block;
+}
 
 .brief {
   padding-top: 0;

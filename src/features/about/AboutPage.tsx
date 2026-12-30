@@ -11,8 +11,8 @@ import styles from './about.module.css';
  * About (/about/): inside his mountain, at the hut on the ridge. Everything about him that is not a project or a
  * date (those are Work and the Résumé).
  *
- * On the paper: the page's head (the title, his title line); his own account of himself, its first paragraph as the
- * page's large line and the rest beside it; and 01, In brief: a handful of facts, each on a small leaf.
+ * On the paper: the page's title; his own account of himself, its first paragraph as the page's large line and the
+ * rest beside it, his title line at its head; and 01, In brief: a handful of facts, each on a small leaf.
  * Words: content/pages/home.ts `about` (his approved paragraphs), content/pages/about.ts, content/resume.json.
  */
 export function AboutPage() {
@@ -30,7 +30,6 @@ export function AboutPage() {
         <h1 className="title" id="about-title">
           {title}
         </h1>
-        <p className="title__under">{home.first.title}</p>
       </Inscription>
 
       <section className={`row sec ${styles.story}`} aria-labelledby="about-title">
@@ -38,6 +37,12 @@ export function AboutPage() {
           <Inline text={paragraphs[0]!} />
         </p>
         <div className={styles.rest}>
+          <p className={styles.role}>
+            {/* (his role, then where: a line each) */}
+            {home.first.title.split(', ').map((part, i, all) => (
+              <span key={part}>{i < all.length - 1 ? `${part},` : part}</span>
+            ))}
+          </p>
           {paragraphs.slice(1).map((p) => (
             <p key={p} className="say">
               <Inline text={p} />

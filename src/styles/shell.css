@@ -21,7 +21,7 @@
   letter-spacing: 0.005em;
 }
 /* its paper: at a page's top it has none and stands on the painting's sky; it takes it as the page's first line
-   reaches it (below: the motion). Where nothing moves it is always there. */
+   reaches it (below: the motion). Where nothing moves it is always there. The paper and one hairline: no shadow. */
 .site-header::before {
   content: '';
   position: absolute;
@@ -30,7 +30,6 @@
   border-bottom: 1px solid var(--line);
   background: var(--paper) var(--paper-tile, url('./svg/paper.svg')) 0 0 / var(--paper-tile-size, 256px)
     var(--paper-tile-size, 256px);
-  box-shadow: 0 14px 26px -24px rgb(12 21 28 / 0.5);
   pointer-events: none;
 }
 .site-header a,
@@ -40,7 +39,7 @@
 }
 /* (on the sky the bar's words keep a breath of the paper round them: a summit that rises behind the bar on a short
    window never takes a word; on the bar's own paper it shows nothing) */
-.site-header a {
+.site-header :is(a, button) {
   text-shadow:
     0 0 0.2em var(--paper),
     0 0 0.6em var(--paper);
@@ -51,8 +50,8 @@
    name is still the button's, for a reader who cannot see it. The places and the Ask never give way
    (.site-header__side). */
 .site-header__home {
-  --seal: 1.625rem;
-  --home-end: 0.8rem;
+  --seal: 1.5rem;
+  --home-end: 0.25rem;
   flex: 0 1 auto;
   display: inline-flex;
   flex-wrap: wrap;
@@ -60,26 +59,17 @@
   align-content: flex-start;
   gap: 0 0.55rem;
   height: 2.75rem;
-  min-width: calc(var(--seal) + 0.5rem + var(--home-end));
+  min-width: calc(var(--seal) + var(--home-end));
   overflow: hidden;
-  margin-left: -0.5rem;
-  padding: 0 var(--home-end) 0 0.5rem;
-  border-radius: 999px;
+  padding: 0 var(--home-end) 0 0;
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
-  transition: background-color var(--dur-hover) var(--ease-out);
+  transition: opacity 260ms var(--ease-out);
 }
 .site-header__home .seal {
   width: var(--seal);
   margin-block: calc((2.75rem - var(--seal)) / 2);
-  transition: transform 320ms var(--ease-ink);
-}
-.site-header__home:hover {
-  background: rgb(255 255 255 / 0.6);
-}
-.site-header__home:hover .seal {
-  transform: rotate(-6deg) scale(1.06);
 }
 .site-header__name {
   position: relative;
@@ -97,6 +87,10 @@
   min-height: 2.75rem;
   color: var(--ink-2);
   transition: color var(--dur-hover) var(--ease-out);
+}
+.site-nav__list a:focus-visible,
+.site-header__home:focus-visible {
+  outline-offset: -2px;
 }
 .site-nav__list a:hover {
   color: var(--ink);
@@ -173,9 +167,6 @@
     font-size: 0.875rem;
     gap: var(--s-2);
   }
-  .site-header__home {
-    --home-end: 0.4rem;
-  }
   .site-header__side,
   .site-nav__list {
     gap: 0.7rem;
@@ -198,7 +189,6 @@
     padding-inline: clamp(0.375rem, 14vw - 2.425rem, var(--edge));
   }
   .site-header__home {
-    --home-end: 0.25rem;
     flex: none;
   }
   .site-header__side {
@@ -228,7 +218,7 @@
     font-size: 0.75rem;
   }
   .site-header__home {
-    --seal: 1.5rem;
+    --seal: 1.375rem;
   }
 }
 
@@ -238,6 +228,9 @@ main {
   z-index: 1; /* over the painting and its veil */
   display: block;
   padding-top: var(--band-flow); /* the room the band takes at the page's top */
+  /* (with a last part's own room under it, the page ends at least --tail-fade above the tail: the painting thins
+     out over that much paper, never over the page's last line) */
+  padding-bottom: clamp(0.75rem, 2.2vw, 1.5rem);
   min-height: 100svh;
 }
 /* the engine's anchor: the strip's box at the page's top, out of the flow (features/landscape/band.ts) */
@@ -261,14 +254,16 @@ main {
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
+/* a part of a page: room over and under it. Its head (leaves.css .sec-head) carries the hairline. */
 .sec {
-  padding-block: clamp(3rem, 6.4vw, 6rem);
+  padding-block: clamp(1.75rem, 3vw, 2.75rem);
 }
-/* (a page's first section, where it has no head: it starts in the mist at the band's foot) */
-.sec--first {
-  padding-top: var(--band-lead);
+/* (a page's first part: it stands close under the page's head, or, where the page has none, under the painting) */
+.sec--first,
+.page-head + .sec {
+  padding-top: clamp(1.25rem, 1.9vw, 1.75rem);
 }
-/* a section's name stands in the left rail; what it holds takes the other ten columns */
+/* a part's name stands in the left rail; what it holds takes the other ten columns */
 .sec__rail {
   grid-column: 1 / span 2;
   padding-top: 0.5rem;
@@ -287,15 +282,17 @@ main {
   }
 }
 
-/* ---------- a page's head (components/page/Inscription): its title and the line under it, the first thing on the
-   page, in the mist at the painting's foot (on a laptop lifted into it: tokens.css --band-flow, band.css
-   .band__mist::before) ---------- */
+/* ---------- a page's head (components/page/Inscription): the first thing on the page, on clear paper at the
+   painting's foot. One row: the page's title at the left, and beside it, on the title's own baseline, the page's
+   sentence about itself (prose.css .deck), where the page has one. Narrower than a laptop the sentence stands under
+   the title. A long title (a case, a post) runs wider and keeps its line under it. ---------- */
 .page-head {
-  row-gap: var(--s-4);
-  align-items: end;
-  padding-top: var(--band-lead);
+  position: relative;
+  z-index: 1; /* (over what flies in Home's sky: features/home/swords) */
+  align-items: last baseline;
+  row-gap: var(--s-2);
 }
-/* (what follows it without a section's own room, Writing's featured note, keeps clear of the title) */
+/* (what follows it without a part's own room, the Journal's featured post, keeps clear of the title) */
 .page-head + :not(.sec) {
   margin-top: clamp(1.25rem, 2.6vw, 2.25rem);
 }
@@ -304,25 +301,23 @@ main {
 }
 @media (min-width: 62rem) {
   .page-head > .title {
-    grid-column: 1 / span 7;
+    grid-column: 1 / span 4;
   }
+  .page-head > .deck,
   .page-head > .title__under {
-    grid-column: 8 / -1;
-    padding-bottom: 0.6em;
+    grid-column: 5 / -1;
   }
   .page-head > .title--long {
     grid-column: 1 / span 9;
   }
   .page-head > .title--long + .title__under {
     grid-column: 1 / span 9;
-    padding-bottom: 0;
   }
 }
 
 /* ---------- the tail (components/layout/Tail): the whole scroll, and the colophon ----------
    The page ends on clean paper (the painting behind the page thins out under its top edge). On it lies the whole
-   scroll in miniature, as a handscroll: the painting on its mount, its stave at the left end and, at the right, the
-   roll with what is still wound on it. Under it the colophon. */
+   scroll in miniature: one flat strip of the painting, open between its two staves. Under it the colophon. */
 .tail {
   position: relative;
   z-index: 1; /* over the painting and its veil */
@@ -337,18 +332,18 @@ main {
   left: 0;
   right: 0;
   bottom: 100%;
-  height: clamp(4rem, 10vw, 8rem);
+  height: clamp(3rem, 6vw, 5rem);
   background: linear-gradient(to bottom, rgb(239 241 238 / 0), var(--paper));
   pointer-events: none;
 }
-/* the colophon: its words run the row's width (one line on a wide window, two evenly broken below that), the build
-   stamp under them; what is pressed stands at the right, on the words' middle */
+/* the colophon, kept low: its words at the left (one line on a wide window), the build stamp under them; what is
+   pressed stands at the right, on the words' first line */
 .tail__base {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--s-6);
   row-gap: var(--s-3);
-  align-items: center;
-  margin-top: clamp(1rem, 2.2vw, 1.75rem);
+  align-items: start;
+  margin-top: clamp(1.25rem, 2.4vw, 2rem);
 }
 .tail__words {
   color: var(--ink-3);
@@ -365,22 +360,23 @@ main {
   align-items: center;
   justify-content: flex-end;
   gap: var(--s-3) var(--s-5);
-  font-size: var(--t-small);
+  font-size: var(--t-note);
+  line-height: 1.6;
 }
 .tail__side .seal {
-  width: 2.25rem;
+  width: 1.75rem;
 }
 /* (the email's hit area reaches 44 px without moving the row) */
 .tail__side a {
   position: relative;
+  color: var(--ink-2);
 }
 .tail__side a::after {
   content: '';
   position: absolute;
-  inset: -0.625rem 0;
+  inset: -0.75rem 0;
 }
 .tail__still {
-  font-size: var(--t-note);
   color: var(--ink-3);
 }
 @media (max-width: 61.99rem) {
@@ -402,21 +398,17 @@ main {
 }
 
 /* ---------- the tail's handscroll (components/layout/ScrollMap): one scroll, open at this page's place ----------
-   The whole painting as one strip on its mount, wound at both ends on its own two rollers. The window between them
-   shows --show stretches of it (fewer on a narrow screen, so the painting keeps a height it can be read at); the
-   rest is wound, and the strip rolls sideways under the hand (.scrollmap__pan). The roll at each end is as thick as
-   what is wound on it: the two follow the pan's own scroll timeline (below: the motion). Each place's name stands
-   under it. */
+   The whole painting as one flat strip between two hairlines, held open by its two staves: a plain stroke of ink
+   at each end of the window, a little taller than the strip. The window shows --show stretches of it (fewer on a
+   narrow screen, so the painting keeps a height it can be read at); the rest lies beyond the staves, and the strip
+   rolls sideways under the hand (.scrollmap__pan). Each place's name stands under it. */
 .scrollmap {
   --show: 3.4; /* stretches of the scroll in the window */
-  --mount: clamp(0.375rem, 0.7vw, 0.625rem); /* the mount's border over and under the painting */
-  --names: 3rem; /* the row of names under the strip */
-  --roll: clamp(1.25rem, 2.3vw, 2.25rem); /* a roll at its thickest */
-  --knob: clamp(0.4375rem, 0.7vw, 0.625rem); /* how far a roller's ends stand out of it */
+  --names: 2.75rem; /* the row of names under the strip */
+  --stave: 0.375rem; /* how far a stave stands out over and under the strip */
   position: relative;
-  width: min(100% - 2 * (var(--gutter) + var(--roll)), var(--max) - 2 * (var(--gutter) + var(--roll)));
+  width: min(100% - 2 * var(--gutter), var(--max) - 2 * var(--gutter));
   margin-inline: auto;
-  timeline-scope: --scrollmap-roll;
 }
 @media (max-width: 61.99rem) {
   .scrollmap {
@@ -433,89 +425,48 @@ main {
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  scroll-timeline: --scrollmap-roll inline;
+  /* (room for the staves' ends over the strip) */
+  padding-top: var(--stave);
+  margin-top: calc(var(--stave) * -1);
 }
 .scrollmap__pan::-webkit-scrollbar {
   display: none;
 }
-/* (the strip: its content box is the painting's window; its padding is the mount) */
 .scrollmap__strip {
   position: relative;
-  box-sizing: content-box;
   width: calc(var(--strip-shown) / var(--show) * 100%);
   aspect-ratio: var(--strip-ratio);
-  padding-block: var(--mount);
   margin-bottom: var(--names);
-  background: linear-gradient(rgb(12 21 28 / 0.07), rgb(12 21 28 / 0.07)), var(--paper);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 16px 22px -18px rgb(12 21 28 / 0.6);
 }
 .scrollmap__window {
   position: absolute;
-  inset: var(--mount) 0;
+  inset: 0;
   overflow: hidden;
   background: var(--paper);
-  box-shadow: 0 0 0 1px var(--line-2);
+  border-block: 1px solid var(--line-2);
 }
 .scrollmap__art {
   position: absolute;
   left: 0;
   max-width: none;
 }
-/* the two rolls: the scroll's own ends. Each is the paper wound on its roller (pale, shaded round, two edges of the
-   winding where the sheet comes off it), the roller's dark ends standing out above and below, and its shadow on the
-   painting beside it. It grows outward from the window's edge: thin where little is wound, thick where much is. */
+/* the two staves */
 .scrollmap::before,
 .scrollmap::after {
-  --wood: linear-gradient(to right, #0c151c 0%, #5d6f78 34%, #1b262d 68%, #0c151c 100%);
-  --cast: calc(var(--roll) * 0.7); /* its shadow's reach over the painting */
   content: '';
   position: absolute;
   z-index: 2;
-  top: calc(var(--knob) * -1);
-  bottom: calc(var(--names) - var(--knob));
-  width: calc(var(--roll) + var(--cast));
-  background-repeat: no-repeat;
-  background-size:
-    calc(var(--roll) * 0.44) calc(var(--knob) + 2px),
-    calc(var(--roll) * 0.44) calc(var(--knob) + 2px),
-    1px calc(100% - 2 * var(--knob)),
-    1px calc(100% - 2 * var(--knob)),
-    var(--roll) calc(100% - 2 * var(--knob)),
-    var(--cast) calc(100% - 2 * var(--knob) - 2px);
-  transform: scaleX(0.6);
+  top: calc(var(--stave) * -1);
+  bottom: calc(var(--names) - var(--stave));
+  width: 2px;
+  background: var(--ink);
   pointer-events: none;
 }
 .scrollmap::before {
-  left: calc(var(--roll) * -1);
-  transform-origin: var(--roll) 50%;
-  background-image:
-    var(--wood), var(--wood), linear-gradient(var(--line-2), var(--line-2)), linear-gradient(var(--line), var(--line)),
-    linear-gradient(to left, #a7b1b3 0%, #dfe4e2 16%, #f8f9f7 40%, #e2e6e4 68%, #a3adb0 100%),
-    linear-gradient(to right, rgb(12 21 28 / 0.3), rgb(12 21 28 / 0.08) 45%, rgb(12 21 28 / 0));
-  background-position:
-    left calc(var(--roll) * 0.28) top 0,
-    left calc(var(--roll) * 0.28) bottom 0,
-    left calc(var(--roll) * 0.88) top var(--knob),
-    left calc(var(--roll) * 0.76) top var(--knob),
-    left 0 top var(--knob),
-    right 0 top calc(var(--knob) + 1px);
+  left: -1px;
 }
 .scrollmap::after {
-  right: calc(var(--roll) * -1);
-  transform-origin: var(--cast) 50%;
-  background-image:
-    var(--wood), var(--wood), linear-gradient(var(--line-2), var(--line-2)), linear-gradient(var(--line), var(--line)),
-    linear-gradient(to right, #a7b1b3 0%, #dfe4e2 16%, #f8f9f7 40%, #e2e6e4 68%, #a3adb0 100%),
-    linear-gradient(to left, rgb(12 21 28 / 0.3), rgb(12 21 28 / 0.08) 45%, rgb(12 21 28 / 0));
-  background-position:
-    right calc(var(--roll) * 0.28) top 0,
-    right calc(var(--roll) * 0.28) bottom 0,
-    right calc(var(--roll) * 0.88) top var(--knob),
-    right calc(var(--roll) * 0.76) top var(--knob),
-    right 0 top var(--knob),
-    left 0 top calc(var(--knob) + 1px);
+  right: -1px;
 }
 .scrollmap ol {
   position: absolute;
@@ -531,7 +482,7 @@ main {
   inset: 0;
   text-decoration: none;
   color: var(--ink-3);
-  font-size: var(--t-small);
+  font-size: var(--t-note);
   font-weight: 500;
 }
 /* (a place's link is its whole reach of the strip, clipped by the pan: the focus ring stands round its name) */
@@ -578,8 +529,8 @@ main {
     rgb(239 241 238 / 0.389) calc(44.4% + var(--at) * 55.6%), rgb(239 241 238 / 0.211) calc(55.6% + var(--at) * 44.4%),
     rgb(239 241 238 / 0.062) calc(66.8% + var(--at) * 33.2%), rgb(239 241 238 / 0) calc(78% + var(--at) * 22%);
   position: absolute;
-  top: var(--mount);
-  bottom: calc(var(--names) + var(--mount));
+  top: 0;
+  bottom: var(--names);
   left: calc(var(--at) * -100%);
   width: 200%;
   background: linear-gradient(to right, var(--rise), var(--fall)) 0 0 / 100% 100% no-repeat;
@@ -650,23 +601,7 @@ main {
   transform: scale(1);
 }
 
-/* ---------- the motion: the header's paper and the tail's two rolls, on the compositor ---------- */
-@keyframes scrollmap-roll-w {
-  from {
-    transform: scaleX(0.3);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-@keyframes scrollmap-roll-e {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0.3);
-  }
-}
+/* ---------- the motion: the header's paper, on the compositor ---------- */
 @keyframes header-in {
   from {
     opacity: 0;
@@ -686,16 +621,6 @@ main {
     /* (a page change eases it away itself: features/navigation/band.ts) */
     html.is-lifting:not(.is-still) .site-header::before {
       animation: none;
-    }
-    /* the two rolls follow the scroll as it is rolled: the west one thickens as the strip goes west under the
-       window, the east one thins (the pan's own scroll timeline; where a browser has none, both stand half wound) */
-    html:not(.is-still) .scrollmap::before {
-      animation: scrollmap-roll-w linear both;
-      animation-timeline: --scrollmap-roll;
-    }
-    html:not(.is-still) .scrollmap::after {
-      animation: scrollmap-roll-e linear both;
-      animation-timeline: --scrollmap-roll;
     }
   }
 }

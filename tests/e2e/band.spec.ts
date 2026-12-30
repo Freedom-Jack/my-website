@@ -13,11 +13,13 @@ import {
 
 /**
  * THE BAND (styles/band.css, components/layout/Band): the painting.
- *   - at a page's top it is a band across the top of the window, with that page's still loaded (every device, before
- *     and without any script); the page begins at its foot, its title in the mist there (on a laptop lifted into the
- *     painting's foot, about the middle of the window; narrower, right under the painting);
- *   - as the page is read it sinks into the paper and lies behind the page as its background (it grows a little, the
- *     veil comes up over it), still unrolling west; it does not stay on top and nothing of it stands over the words;
+ *   - at a page's top it is a tall band across the top of the window (most of a laptop's window, never all of it),
+ *     with that page's still loaded (every device, before and without any script); the page begins at its foot,
+ *     where the painting has become the paper: its title there, the opening whole in the first window and the
+ *     page's first part begun under it;
+ *   - as the page is read it goes back into the distance and lies behind the page as its background (it draws away
+ *     to the scroll's upper left, smaller, while a sheet of the page's paper comes up over it from its foot), still
+ *     unrolling west; it does not stay on top and nothing of it stands over the words;
  *   - under reduced motion, or with "Still the landscape", it is a band at the page's top that leaves with the page,
  *     and nothing moves;
  *   - the engine is for wide screens with a hardware GPU only: a phone, a tablet, a quiet page, a page on Save-Data
@@ -27,8 +29,9 @@ import {
  * CI has no GPU: there the probe keeps every page on its still, and the tests about the live engine skip.
  */
 
-/** The band as it stands now: its box, its own scale, the paper over it, how far its still has travelled west, what
- *  its still shows. */
+/** The band as it stands now: its box, its own scale, the paper over it (`veil`: how much of the window the sheet
+ *  covers, from the window's foot up, 0 where there is none; `paper`: how much of the paper the sheet is; `edge`:
+ *  where its upper edge stands in the window), how far its still has travelled west, what its still shows. */
 const bandNow = (page: Page) =>
   page.evaluate(() => {
     const band = document.querySelector<HTMLElement>('.band')!;
@@ -37,8 +40,12 @@ const bandNow = (page: Page) =>
     const img = still?.querySelector('img') ?? null;
     const m = (el: Element | null) => (el ? new DOMMatrixReadOnly(getComputedStyle(el).transform) : null);
     const veil = document.querySelector<HTMLElement>('.band-veil');
+    const sheet = veil && getComputedStyle(veil).display !== 'none' ? veil : null;
+    const edge = sheet ? sheet.getBoundingClientRect().top : innerHeight;
     return {
-      veil: veil && getComputedStyle(veil).display !== 'none' ? Number(getComputedStyle(veil).opacity) : 0,
+      veil: Math.min(1, Math.max(0, 1 - edge / innerHeight)),
+      paper: sheet ? Number(getComputedStyle(sheet).opacity) : 0,
+      edge,
       top: r.top,
       left: r.left,
       width: r.width,
@@ -119,26 +126,42 @@ for (const size of [
       }
     });
 
-    test('read one screen down, the painting has sunk into the paper: the page’s background, unrolling west', async ({
+    test('read one screen down, the painting has gone back into the paper: the page’s background, unrolling west', async ({
       page,
     }) => {
       for (const r of ROUTES.filter((x) => ['home', 'work', 'case', 'note', 'resume'].includes(x.id))) {
         await page.goto(r.path);
         await settle(page);
         const top = await bandNow(page);
-        // (at the top it is the painting itself: nothing over it)
-        expect(top.veil, r.id).toBe(0);
+        // (at the top it is the painting itself: the paper's edge lies at its foot, under the page's title, and
+        // everything above that edge is clear)
+        expect(top.edge, r.id).toBeGreaterThan(top.height * 0.8);
+        expect(top.edge, r.id).toBeLessThanOrEqual(top.height);
+        // on the way down the paper keeps ahead of the page: its edge is never under the page's first words
+        const lead = () =>
+          page.evaluate(() => {
+            const title = document.querySelector('main .title')!.getBoundingClientRect();
+            const veil = document.querySelector('.band-veil')!.getBoundingClientRect();
+            return { title: title.top, edge: veil.top };
+          });
+        for (const part of [0.25, 0.5, 0.75]) {
+          await scrollTo(page, top.edge * part);
+          const now = await lead();
+          expect(now.edge, `${r.id}: the paper’s edge, ${part} of the way up`).toBeLessThanOrEqual(now.title);
+        }
         await scrollTo(page, top.window[1]);
         const read = await bandNow(page);
-        // it has not gone with the page: still at the window's top, grown a little about the window's middle...
+        // it has not gone with the page: still at the window's top, drawn away to its upper left, smaller, and
+        // still as wide as the window...
         expect(read.top, r.id).toBeCloseTo(0, 0);
-        expect(read.scale, r.id).toBeGreaterThan(1.05);
-        expect(read.scale, r.id).toBeLessThan(1.4);
-        expect(read.left, r.id).toBeLessThan(0);
+        expect(read.left, r.id).toBeCloseTo(0, 0);
+        expect(read.scale, r.id).toBeGreaterThan(0.7);
+        expect(read.scale, r.id).toBeLessThan(0.95);
         expect(read.left + read.width, r.id).toBeGreaterThanOrEqual(read.window[0]);
-        // ...with most of the paper over it, and some of the painting left
-        expect(read.veil, r.id).toBeGreaterThan(0.7);
-        expect(read.veil, r.id).toBeLessThan(0.95);
+        // ...with the paper over the whole window: most of the paper, and some of the painting left
+        expect(read.veil, r.id).toBe(1);
+        expect(read.paper, r.id).toBeGreaterThan(0.7);
+        expect(read.paper, r.id).toBeLessThan(0.95);
         // ...and it has unrolled west
         expect(read.west, `${r.id}: the still has travelled west`).toBeLessThan(-10);
         // the words lie over it: where a line of the page stands inside the painting's box, what is at that point
@@ -163,11 +186,11 @@ for (const size of [
         }
         expect(over, `${r.id}: no words stood over the painting`).not.toBeNull();
         expect(over!.inPage, `${r.id}: "${over!.text}" is on the page`).toBe(true);
-        // back at the top it is the band again
+        // back at the top it is the band again, the paper's edge back at its foot
         await scrollTo(page, 0);
         const back = await bandNow(page);
         expect(back.scale, r.id).toBeCloseTo(1, 3);
-        expect(back.veil, r.id).toBe(0);
+        expect(back.edge, r.id).toBeCloseTo(top.edge, 0);
       }
     });
 
@@ -198,8 +221,9 @@ for (const size of [
   });
 }
 
-/** Where the page's opening stands in the first window: its title, the block that holds it, what is inscribed
- *  (Home's brush script), the header's foot and the painting's (the band's box at the page's top). */
+/** Where the page's opening stands in the first window: its title, the block that holds it, what comes next on the
+ *  page under it, what is inscribed (Home's brush script), the header's foot and the painting's (the band's box at
+ *  the page's top: --band-h; the engine's anchor is taller). */
 const openingNow = (page: Page) =>
   page.evaluate(() => {
     const box = (e: Element) => {
@@ -209,12 +233,19 @@ const openingNow = (page: Page) =>
     // (the page's title: the first thing set in the ink; the Résumé's h1 is his name, lower, in the sheet)
     const title = document.querySelector('main .title')!;
     const art = document.querySelector('main .inscription__art');
+    const next = title.parentElement!.nextElementSibling;
+    const probe = document.createElement('i');
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--band-h)';
+    document.body.append(probe);
+    const band = probe.getBoundingClientRect().height;
+    probe.remove();
     return {
       title: box(title),
       head: box(title.parentElement!),
+      next: next ? box(next) : null,
       art: art ? box(art) : null,
       bar: document.querySelector('.site-header')!.getBoundingClientRect().bottom,
-      band: document.querySelector('.band-anchor')!.getBoundingClientRect().bottom,
+      band,
       win: [innerWidth, innerHeight] as const,
     };
   });
@@ -228,7 +259,7 @@ for (const use of [
   { width: 1728, height: 880 },
   { width: 1024, height: 768 },
 ]) {
-  test(`a laptop’s first window, ${use.width} × ${use.height}: the page’s opening stands in the mist at the painting’s foot, about the middle of the window`, async ({
+  test(`a laptop’s first window, ${use.width} × ${use.height}: the painting is tall, the page’s opening stands whole at its foot, and the page has begun under it`, async ({
     page,
   }) => {
     await page.setViewportSize(use);
@@ -236,15 +267,21 @@ for (const use of [
       await page.goto(r.path);
       await fontsReady(page);
       const at = await openingNow(page);
-      // the title begins inside the painting's own box, in the last of it, where the mist has gathered: lifted into
-      // the painting's foot, not set under it
-      expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band);
-      expect(at.title.top, `${r.id}: the title’s top`).toBeGreaterThan(at.band * 0.78);
-      // ...about the middle of the window, never in its bottom third (Jack: "the text is too bottom")
-      expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeGreaterThan(0.4);
-      expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeLessThan(0.6);
-      // the opening is whole in the window, with room under it for the page's next line
-      expect(at.head.bottom / at.win[1], `${r.id}: the opening’s foot`).toBeLessThan(0.9);
+      // the painting is tall: most of the window, and never all of it (no curtain)
+      expect(at.band / at.win[1], `${r.id}: the painting’s height`).toBeGreaterThan(0.54);
+      expect(at.band / at.win[1], `${r.id}: the painting’s height`).toBeLessThan(0.66);
+      // the title begins at the painting's foot, where it has just become the paper: in the last of its box or
+      // right under it, never up in the painting and never a gap below it
+      expect(at.title.top, `${r.id}: the title’s top`).toBeGreaterThan(at.band * 0.9);
+      expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band + 64);
+      // ...and never in the window's bottom third: the eye finds where to start reading
+      expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeLessThan(0.66);
+      // the opening (the title and the line with it) is whole in the first window, clear of its foot...
+      expect(at.head.bottom / at.win[1], `${r.id}: the opening’s foot`).toBeLessThan(0.82);
+      // ...and the page has begun under it: what comes next starts in the window, with a seventh of it or more
+      expect(at.next, `${r.id}: what comes after the opening`).not.toBeNull();
+      expect(at.next!.top, `${r.id}: the next part’s top`).toBeGreaterThan(at.head.bottom - 1);
+      expect(at.next!.top / at.win[1], `${r.id}: the next part’s top`).toBeLessThan(0.86);
     }
   });
 }
@@ -258,9 +295,9 @@ for (const use of [TABLET.viewport, PHONE.viewport, SMALL_PHONE.viewport, { widt
       await page.goto(r.path);
       await fontsReady(page);
       const at = await openingNow(page);
-      // (at the painting's foot, in its mist: a note's title stands under its kicker)
-      expect(at.title.top, `${r.id}: the title’s top`).toBeGreaterThanOrEqual(at.band * 0.95);
-      expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band + 64);
+      // (at the painting's foot, where it has become the paper: a note's title stands under its kicker)
+      expect(at.title.top, `${r.id}: the title’s top`).toBeGreaterThan(at.band * 0.9);
+      expect(at.title.top, `${r.id}: the title’s top`).toBeLessThan(at.band + 96);
       expect(at.title.top / at.win[1], `${r.id}: the title’s top`).toBeLessThan(0.62);
       expect(at.title.bottom / at.win[1], `${r.id}: the title’s foot`).toBeLessThan(0.9);
     }
@@ -268,8 +305,8 @@ for (const use of [TABLET.viewport, PHONE.viewport, SMALL_PHONE.viewport, { widt
 }
 
 test('Home’s inscription ends above his name, however short the window', async ({ page }) => {
-  // (the brush script and its seal stand in the sky; his name stands at the painting's foot, on a laptop lifted into
-  // it: in a short window the script is drawn smaller, styles/band.css .inscription__art)
+  // (the brush script and its seal stand in the sky; his name stands at the painting's foot: in a short window the
+  // script is drawn smaller, styles/band.css .inscription__art)
   for (const use of [
     { width: 1512, height: 777 },
     { width: 1512, height: 560 },
@@ -394,7 +431,8 @@ test('the tail carries the whole scroll: six places named, each a link, the stri
 }) => {
   for (const use of [PHONE.viewport, { width: 1440, height: 900 }]) {
     await page.setViewportSize(use);
-    await page.goto('/work/');
+    // (the Résumé: a long page, so the tail is far from the first window whatever the window)
+    await page.goto('/resume/');
     await settle(page);
     const map = page.locator('.tail nav.scrollmap');
     await expect(map).toHaveCount(1);
@@ -430,9 +468,9 @@ test('the tail carries the whole scroll: six places named, each a link, the stri
       .toEqual([
         ['/', 1],
         ['/about/', 1],
-        ['/work/', 0],
+        ['/work/', 1],
         ['/writing/', 1],
-        ['/resume/', 1],
+        ['/resume/', 0],
         ['/contact/', 1],
       ]);
     // (the mists reach no further than the strip: the pan is exactly as long as the strip)

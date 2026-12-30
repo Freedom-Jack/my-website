@@ -134,7 +134,7 @@ function altOf(c: Card, w: { title: string; under: string }) {
 // ------------------------------------------------------------------------------------------------ in the page
 /** Set before the engine mounts: the band is the card. */
 const CSS = `
-:root { --band-h: ${CARD.height}px !important; --band-sea: 0px !important; --band-zoom: 1 !important; --edge: ${SAFE + 12}px !important; }
+:root { --band-h: ${CARD.height}px !important; --band-scale: 100vw !important; --band-water: 0.66 !important; --band-sea: 0px !important; --band-zoom: 1 !important; --edge: ${SAFE + 12}px !important; }
 .site-header, .skip-link, .band__mist, nextjs-portal { display: none !important; }
 body > :not(.band, main), main * { visibility: hidden !important; }
 main .inscription, main .inscription * { visibility: visible !important; }
@@ -146,6 +146,11 @@ main:not(:has(.inscription)) .page-head { position: absolute !important; z-index
 /* (the title's line is as tall as its type, so a letter that dips, the j of "Projects", the g of "Writing", would
    reach into the line under it: that line stands a little clear) */
 main:not(:has(.inscription)) .page-head .title__under { margin-top: 1rem !important; }
+/* (a card carries the page's title, and the line under a long one; the sentence that shares the title's row on the
+   page is the page's own and stays there) */
+main .page-head .deck { display: none !important; }
+/* (a place's title is set at the card's own size, whatever the page sets it at: a preview is shown small) */
+main:not(:has(.inscription)) .page-head .title:not(.title--long) { font-size: 4.65rem !important; }
 `;
 const INIT = `window.__inkLive = true;
 try { localStorage.setItem('ink:still', '1'); } catch {}

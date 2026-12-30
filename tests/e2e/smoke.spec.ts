@@ -67,9 +67,9 @@ for (const size of SIZES) {
         expect(await page.locator('a[href*="github.com"][href*="my-website" i]').count()).toBe(0);
 
         // you are here: the header's word and the tail's map mark this page (or its section) once each; the 404,
-        // which lies off the map, marks nothing
+        // which lies off the map, marks nothing (a list on the page may mark its own taken row: Home's questions)
         const current = await page
-          .locator('[aria-current]')
+          .locator(':is(.site-header, .tail) [aria-current]')
           .evaluateAll((els) => els.map((e) => `${e.closest('nav, header')?.classList[0]}:${e.getAttribute('href')}`));
         if (r.current === null) expect(current).toEqual([]);
         else

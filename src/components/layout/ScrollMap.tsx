@@ -13,12 +13,12 @@ import { bandFile } from '@/features/landscape/band-files';
  * The tail's handscroll (styles/shell.css): the whole painting as one scroll, open at the place this page stands on.
  * It is one strip (public/scenes/band/transit.webp, cut from the engine in the same run as every page's own stills
  * by tools/build-band.ts, at a low density: the same painting as the band's, small; the same strip flies past when a
- * page changes where the engine does not run), on its mount, wound at both ends on its own two rollers. The strip is
- * asked for only as the tail nears, and never with the page's first screen: once that is done and the tail is
- * within a window of the reader, or at once where the tail is itself in the window (features/chrome/first-screen;
- * without a script, the browser's own lazy loading). The window between the rollers shows a few stretches of it; the rest is wound, and comes
- * under the hand: the strip rolls sideways (a finger, a trackpad, the keyboard), and the two rolls thicken and thin
- * with what is wound on each (the pan's own scroll timeline, shell.css).
+ * page changes where the engine does not run), flat between two hairlines and held open by its two staves, a plain
+ * stroke of ink at each end. The strip is asked for only as the tail nears, and never with the page's first screen:
+ * once that is done and the tail is within a window of the reader, or at once where the tail is itself in the
+ * window (features/chrome/first-screen; without a script, the browser's own lazy loading). The window between the
+ * staves shows a few stretches of it; the rest lies beyond them and comes under the hand: the strip rolls sideways
+ * (a finger, a trackpad, the keyboard).
  * It opens on the current place, and rolls to it when the page changes. Each page's name stands under its own place
  * (the manifest's `places`), and the reach of the strip round a place is that page's link: a press rolls the scroll
  * there and changes the page without leaving the tail (features/navigation).

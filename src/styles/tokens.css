@@ -29,10 +29,11 @@
   --font-record: var(--font-text);
 
   /* ---- Sizes. The ink is large; the text is ordinary; a label is small. ---- */
-  --t-name: clamp(2.75rem, 6.2vw, 5.25rem); /* his name, at the head of Home and the Résumé */
-  --t-place: clamp(2.75rem, 6.2vw, 5.25rem); /* a place's title: Work, Writing, Contact */
+  --t-name: clamp(2.5rem, 5vw, 4.5rem); /* his name, at the head of Home and the Résumé */
+  --t-place: clamp(2.5rem, 5vw, 4.5rem); /* a place's title: Projects, Journal, Contact */
   --t-title: clamp(2rem, 3.7vw, 3.25rem); /* a long title: a case, a note */
-  --t-h2: clamp(1.625rem, 2.5vw, 2.25rem);
+  --t-deck: clamp(1.1875rem, 1.5vw, 1.4375rem); /* the sentence that shares a title's row, and a row's name */
+  --t-h2: clamp(1.375rem, 1.85vw, 1.75rem);
   --t-h3: clamp(1.1875rem, 1.45vw, 1.3125rem);
   --t-num: clamp(3.25rem, 5.6vw, 5rem); /* a figure */
   --t-lead: clamp(1.25rem, 1.72vw, 1.5625rem); /* a page's opening sentence */
@@ -64,8 +65,8 @@
   /* where the page's words begin from the window's left edge */
   --edge: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
 
-  /* ---- THE BAND (styles/band.css, features/landscape/band.ts). The root layout sets --band-zoom and
-          --band-zoom-narrow from band.ts; the rest follows from the window. ---- */
+  /* ---- THE BAND (styles/band.css, features/landscape/band.ts). The painting is the page's opening: a tall band
+          across the top of the window, one stretch of the scroll to the window's width. ---- */
   --band-zoom: 0.64;
   --band-scale: min(100vw, 1700px); /* one stretch of the scroll, as a length (the engine's wide rule) */
   /* the strip's box at the page's top: the engine's anchor (its last term: never taller than the still has sky
@@ -77,20 +78,20 @@
   --band-mist: calc(var(--band-h) * 0.18);
   --band-sea: calc(var(--band-h) * 0.06);
   --band-clip: calc(var(--band-h) + var(--band-sea)); /* the band's whole height at the page's top */
-  /* the page begins in that mist, where the painting has just gone into the paper: its title stands at the
-     painting's foot, one picture with it, and the page's opening is whole in the first window (wider windows lift
-     it into the painting's foot: below). Over the first --band-run of the page's scroll (until the page's first line
-     reaches the header) the painting sinks into the paper and becomes the page's background: it grows a little
-     (--band-grow) and the paper comes up over it (--band-veil: how much of the paper, 0 to 1) */
+  /* the page begins in that mist, where the painting has just gone into the paper: its title's row stands at the
+     painting's foot, one picture with it (a laptop sets it a little higher in the mist: below). As the page is read
+     the painting goes back into the distance: over the first --band-run of the scroll it draws away to the scroll's
+     upper left (--band-far: its size there) while the page's own paper comes up over it from its foot (the veil:
+     --band-veil of the paper, 0 to 1, its upper edge a mist --veil-rise deep, --veil-lead times as fast as the
+     page), and from there it lies faint behind the page */
   --band-flow: calc(var(--band-h) * 0.975);
-  /* the mist that gathers where a lifted opening stands (styles/band.css .band__mist::before): how far above the
-     opening's first line it begins */
-  --open-mist: calc(var(--band-h) * 0.14);
-  --band-lead: clamp(0.25rem, 0.8vw, 0.75rem); /* the page's first line under that */
   --band-rest: var(--header-h); /* what stays over the page while it is read: the header */
   --band-run: calc(var(--band-flow) - var(--header-h));
-  --band-grow: 1.16;
+  --band-far: 0.84;
   --band-veil: 0.87;
+  --veil-top: calc(var(--band-flow) - 0.25rem); /* where the paper's edge lies at the page's top */
+  --veil-rise: calc(var(--band-h) * 0.2);
+  --veil-lead: 1.18;
 
   /* ---- Motion ---- */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -112,15 +113,11 @@
   --z-skip: 50;
 }
 
-/* From a small laptop's width up (where a page's title keeps to the left columns: styles/shell.css .page-head) the
-   page's opening is lifted into the painting's foot: its words begin --band-flow down the painting's box, in the
-   mist gathered at the painting's lower left, a little under the middle of the window and no longer at its foot
-   (Jack, of the title under the painting: "the text is too bottom"). Narrower, the band is lower in the window and
-   the title runs the page's width: it stays under the painting, as it does in a window too short to hold both
-   Home's inscription and his name in the painting's height. The same two conditions: styles/band.css. */
+/* From a small laptop's width up (where a page's title shares its row with the page's sentence: styles/shell.css
+   .page-head) the row stands a little higher, in the last of the painting's mist. */
 @media (min-width: 62rem) and (min-height: 34rem) {
   :root {
-    --band-flow: calc(var(--band-h) * 0.84);
+    --band-flow: calc(var(--band-h) * 0.95);
   }
 }
 /* Tablets: the band is the still alone; one stretch stands a little wider than the window. */
@@ -132,8 +129,7 @@
     --band-water: 0.64;
   }
 }
-/* Phones: the place fills the width, low in a tall band (the sky above it holds the title); the band settles to a
-   quarter of the screen. */
+/* Phones: the place fills the width, low in a tall band (the sky above it holds Home's inscription). */
 @media (max-width: 39.99rem) {
   :root {
     --band-zoom: 0.56;
